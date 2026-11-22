@@ -258,4 +258,5 @@ Residence declarations are **Pending**, **Verified** or **Rejected**.
 | Admin: a hostel appears under **Hostel coverage gaps** | Assign at least one Hostel staff member to it (section 5.1) |
 | Campus Feed: "Hostel complaints require a verified student residence" | Declare your hostel, wing, and floor on **Profile** (section 3.6) and wait for Hostel staff approval |
 | Staff/Admin search shows "No matching complaints" | Use **Clear filters**; staff search is scoped strictly to your department and assigned hostels |
+| "Comments aren't available for this complaint" | The complaint is not yours, or (for staff) not in your department or assigned hostels |
 | A page shows "Couldn't load …" | Check your connection and use **Try again**; if it continues, contact the CCMS team |
