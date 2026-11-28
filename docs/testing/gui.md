@@ -46,7 +46,7 @@ The tests drive a real browser through the real React app and the real FastAPI b
 | 12 | Admin | Hostel coverage gaps panel is shown | ✅ Pass | ✅ Pass | ✅ Pass |
 | | **Total** (plus 4 sign-in setup steps, all passed) | | **15 / 16 passed** | **16 / 16 passed** | **16 / 16 passed** |
 
-Run 2 is the same commit with `backend/app/main.py` taken from the fix branch, to confirm the fix in a real browser. Run 3 is after #120 was merged into `main` and `main` was merged into this branch. In Run 3, test 11 also checks that the card shows "Currently assigned: E2E Hostel" after the reload.
+Run 2 is the same commit with `backend/app/main.py` taken from the fix branch, to confirm the fix in a real browser. Run 3 is after #120 was merged into `main` and `main` was merged into this branch. In Run 3, test 11 also checks that the card shows "Currently assigned: E2E Hostel" after the reload. Run 3 was repeated on 28 Nov 2026 with this branch plus the latest `main` (`326ba75`, a README-only change since): 16 / 16 passed.
 
 ## 4. Defect found
 
