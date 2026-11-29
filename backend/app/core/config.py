@@ -70,8 +70,11 @@ class Settings(BaseSettings):
 
 
     # Email address ownership verification (new student password registrations)
-    EMAIL_PROVIDER: str = "resend"  # resend | smtp | mock (tests only)
+    EMAIL_PROVIDER: str = "resend"  # resend | smtp | gmail_api | mock (tests only)
     RESEND_API_KEY: Optional[str] = None
+    GMAIL_REFRESH_TOKEN: Optional[str] = None
+    GMAIL_CLIENT_SECRET: Optional[str] = None
+    GMAIL_CLIENT_ID: Optional[str] = None
     EMAIL_FROM: str = "CCMS Campus Portal <onboarding@resend.dev>"
     EMAIL_VERIFICATION_URL: str = "http://localhost:5173/verify-email"
     EMAIL_VERIFICATION_TOKEN_TTL_MINUTES: int = 30
@@ -155,8 +158,18 @@ class Settings(BaseSettings):
                 raise ValueError("GOOGLE_OAUTH_REDIRECT_URI must be an absolute HTTP or HTTPS URL")
 
         # No mock/no-op email delivery when users need to verify real ownership.
-        if self.ENVIRONMENT not in ["development", "testing"] and self.EMAIL_PROVIDER.lower() not in {"resend", "smtp"}:
-            raise ValueError("Production email verification requires a real email provider (resend or smtp)")
+        if self.ENVIRONMENT not in ["development", "testing"] and self.EMAIL_PROVIDER.lower() not in {"resend", "smtp", "gmail_api"}:
+            raise ValueError("Production email verification requires a real email provider (resend, smtp or gmail_api)")
+
+        if self.EMAIL_PROVIDER.strip().lower() == "gmail_api":
+            for field in (
+                "GMAIL_CLIENT_ID",
+                "GMAIL_CLIENT_SECRET",
+                "GMAIL_REFRESH_TOKEN",
+            ):
+                value = getattr(self, field)
+                if not value or not value.strip():
+                    raise ValueError(f"{field} is required for Gmail API")
 
         # Non-development restrictions
         if self.ENVIRONMENT not in ["development", "testing"]:
