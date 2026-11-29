@@ -30,6 +30,10 @@ def request_password_reset(db: Session, email: str) -> None:
 
     # Neutral return if user doesn't exist or is deactivated (prevents enumeration)
     if not user or not user.is_active:
+        # Perform constant-time dummy operations to match registered user timing
+        dummy_raw = secrets.token_urlsafe(32)
+        _ = hash_token(dummy_raw)
+        _ = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == "0" * 64).first()
         logger.info("Password reset requested for unknown or inactive email")
         return
 
@@ -63,6 +67,12 @@ def request_password_reset(db: Session, email: str) -> None:
         logger.info("Password reset email sent to user ID %s", user.id)
     except Exception as exc:
         logger.exception("Failed to dispatch password reset email for user %s: %s", user.id, str(exc))
+        from app.services.email_service import EmailDeliveryError
+        if isinstance(exc, EmailDeliveryError):
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Failed to deliver password reset email. Please try again later.",
+            )
 
 
 def reset_password_with_token(db: Session, raw_token: str, new_password: str) -> None:
@@ -125,6 +135,7 @@ def reset_password_with_token(db: Session, raw_token: str, new_password: str) ->
 
     # Update password using existing bcrypt hash utility
     user.password_hash = get_password_hash(new_password)
+    user.email_verified = True
 
     # Invalidate any other outstanding reset tokens for this user
     db.query(PasswordResetToken).filter(
@@ -172,6 +183,15 @@ def change_current_user_password(
         PasswordResetToken.user_id == user.id,
         PasswordResetToken.used_at.is_(None),
     ).update({"used_at": now}, synchronize_session=False)
+
+    # Record session revocation for password change
+    revocation_record = PasswordResetToken(
+        user_id=user.id,
+        token_hash=hash_token(secrets.token_urlsafe(32)),
+        expires_at=now,
+        used_at=now,
+    )
+    db.add(revocation_record)
 
     db.commit()
     logger.info("Password successfully changed for user ID %s", user.id)

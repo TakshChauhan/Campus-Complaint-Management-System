@@ -1092,6 +1092,8 @@ Resets the user's password using the single-use token received in the password r
 - Tokens are cryptographically secure, single-use, and valid for 30 minutes from generation.
 - The raw token is sent only in the email link; the database stores only the SHA-256 hash.
 - Upon successful password reset, the used token is marked `used_at = now()`, and all other outstanding (unused/unexpired) reset tokens for that user are invalidated (`used_at = now()`).
+- All active login sessions (JWT bearer tokens) issued prior to the password reset are immediately invalidated (`401 Unauthorized` on subsequent requests).
+- Google-only accounts (users registered via Google OAuth who initially have no local password) can set a local password through this reset flow; their existing Google identity link (`UserExternalIdentity`) is preserved so both Google and password logins remain enabled.
 - New passwords must be at least 8 characters, at most 72 UTF-8 bytes, and cannot be purely whitespace.
 
 **Request:**

@@ -344,3 +344,151 @@ def test_reset_password_concurrent_token_consumption_safety(db, student_user):
     res2 = db.execute(stmt2)
     db.commit()
     assert res2.rowcount == 0, "Second concurrent attempt must match 0 rows and fail"
+
+
+# ---------------------------------------------------------------------------
+# 5. Google-Only Accounts & Session Invalidation Tests
+# ---------------------------------------------------------------------------
+
+def test_google_only_user_password_reset_preserves_google_identity(client, db, mock_email):
+    """Google-only user (NULL password_hash) can set local password via reset flow without losing Google link."""
+    from app.models.oauth import UserExternalIdentity
+
+    # Create Google-only user with no initial password_hash
+    google_user = User(
+        name="Google Student",
+        email="google.student@dau.ac.in",
+        password_hash=None,
+        role="student",
+        is_active=True,
+        email_verified=True,
+        email_verification_required=False,
+    )
+    db.add(google_user)
+    db.commit()
+    db.refresh(google_user)
+
+    # Link Google identity
+    ext_identity = UserExternalIdentity(
+        user_id=google_user.id,
+        provider="google",
+        provider_user_id="google-sub-123456",
+        email=google_user.email,
+    )
+    db.add(ext_identity)
+    db.commit()
+    db.refresh(google_user)
+
+    assert google_user.password_hash is None
+    assert google_user.google_linked is True
+
+    # Calling change-password without a password returns 400
+    token = create_access_token(subject=str(google_user.id), claims={"role": "student"})
+    change_resp = client.post(
+        "/api/v1/users/me/change-password",
+        json={"current_password": "AnyPassword", "new_password": "NewSecurePassword123!"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert change_resp.status_code == 400
+    assert "local password" in change_resp.json()["detail"].lower()
+
+    # Request password reset
+    forgot_resp = client.post("/api/v1/auth/forgot-password", json={"email": google_user.email})
+    assert forgot_resp.status_code == 202
+    assert len(mock_email.sent_emails) == 1
+
+    reset_token = mock_email.sent_emails[0]["token"]
+
+    # Complete reset
+    new_local_pw = "NewGoogleStudentPass123!"
+    reset_resp = client.post(
+        "/api/v1/auth/reset-password",
+        json={"token": reset_token, "password": new_local_pw},
+    )
+    assert reset_resp.status_code == 200
+
+    # User now has a local password hash and can log in with password
+    db.refresh(google_user)
+    assert google_user.password_hash is not None
+    assert verify_password(new_local_pw, google_user.password_hash)
+
+    # Google external identity link is preserved
+    assert google_user.google_linked is True
+    assert len(google_user.external_identities) == 1
+    assert google_user.external_identities[0].provider_user_id == "google-sub-123456"
+
+    # User can log in with their newly set password
+    login_resp = client.post("/api/v1/auth/login", json={"email": google_user.email, "password": new_local_pw})
+    assert login_resp.status_code == 200
+    assert "access_token" in login_resp.json()
+
+
+def test_password_reset_invalidates_prior_login_sessions(client, db, mock_email, student_user):
+    """Resetting password immediately revokes all prior login sessions (JWT bearer tokens)."""
+    # Create session before password reset
+    old_session_token = create_access_token(
+        subject=str(student_user.id),
+        claims={"role": student_user.role, "email": student_user.email},
+    )
+
+    # Old token works before reset
+    check_before = client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {old_session_token}"})
+    assert check_before.status_code == 200
+
+    # Request and perform password reset
+    client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    reset_token = mock_email.sent_emails[0]["token"]
+
+    new_password = "BrandNewPassword123!"
+    reset_resp = client.post("/api/v1/auth/reset-password", json={"token": reset_token, "password": new_password})
+    assert reset_resp.status_code == 200
+
+    # Request with OLD session token must now be rejected with 401
+    check_after = client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {old_session_token}"})
+    assert check_after.status_code == 401
+    assert "invalidated" in check_after.json()["detail"].lower()
+
+    # Login with new password yields a fresh token that works
+    new_login = client.post("/api/v1/auth/login", json={"email": student_user.email, "password": new_password})
+    assert new_login.status_code == 200
+    new_session_token = new_login.json()["access_token"]
+
+    check_new = client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {new_session_token}"})
+    assert check_new.status_code == 200
+
+
+def test_forgot_password_email_delivery_failure_returns_502(client, student_user, mock_email):
+    """Email provider failure during password reset dispatch returns 502 Bad Gateway."""
+    mock_email.should_fail = True
+    resp = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    assert resp.status_code == 502
+    assert "Failed to deliver password reset email" in resp.json()["detail"]
+
+
+def test_forgot_password_timing_consistency_between_registered_and_unregistered(client, db, student_user):
+    """Response timing between registered and unregistered emails is consistent and minimal."""
+    import time
+
+    registered_times = []
+    unregistered_times = []
+
+    for i in range(3):
+        password_reset_rate_limiter.reset()
+        t0 = time.perf_counter()
+        resp_reg = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+        registered_times.append(time.perf_counter() - t0)
+        assert resp_reg.status_code == 202
+
+        password_reset_rate_limiter.reset()
+        t0 = time.perf_counter()
+        resp_unreg = client.post("/api/v1/auth/forgot-password", json={"email": f"unregistered.{i}@dau.ac.in"})
+        unregistered_times.append(time.perf_counter() - t0)
+        assert resp_unreg.status_code == 202
+
+    reg_avg = sum(registered_times) / len(registered_times)
+    unreg_avg = sum(unregistered_times) / len(unregistered_times)
+
+    # Difference should be under 50 milliseconds
+    diff = abs(reg_avg - unreg_avg)
+    assert diff < 0.05, f"Timing difference too high: {diff * 1000:.2f} ms"
+
