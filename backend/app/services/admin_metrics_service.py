@@ -69,73 +69,57 @@ def get_admin_metrics_summary(db: Session) -> Dict[str, Any]:
     }
 
 def get_feedback_metrics(db: Session) -> Dict[str, Any]:
-    """Build overall and department-wise feedback rating metrics."""
+    """Build all feedback metrics from one consistent database statement."""
 
-    # Overall feedback count and average rating
-    total_count, average_rating = (
-        db.query(
-            func.count(ComplaintFeedback.id),
-            func.avg(ComplaintFeedback.rating),
-        )
-        .select_from(ComplaintFeedback)
-        .one()
-    )
-
-    # Rating distribution (always include ratings 1 through 5)
-    distribution = {rating: 0 for rating in range(1, 6)}
-
-    rating_rows = (
+    rows = (
         db.query(
             ComplaintFeedback.rating,
-            func.count(ComplaintFeedback.id),
+            Department.id.label("department_id"),
+            Department.name.label("department_name"),
+            func.count(ComplaintFeedback.id).over().label("overall_count"),
+            func.avg(ComplaintFeedback.rating).over().label("overall_average"),
+            func.count(ComplaintFeedback.id)
+            .over(partition_by=Department.id)
+            .label("department_count"),
+            func.avg(ComplaintFeedback.rating)
+            .over(partition_by=Department.id)
+            .label("department_average"),
         )
-        .group_by(ComplaintFeedback.rating)
+        .join(Complaint, ComplaintFeedback.complaint_id == Complaint.id)
+        .join(Department, Complaint.department_id == Department.id)
+        .order_by(
+            Department.name.asc(),
+            Department.id.asc(),
+            ComplaintFeedback.id.asc(),
+        )
         .all()
     )
 
-    for rating, count in rating_rows:
-        distribution[int(rating)] = int(count)
+    distribution = {rating: 0 for rating in range(1, 6)}
+    departments = {}
 
-    # Department-wise feedback count and average rating
-    department_rows = (
-        db.query(
-            Department.id,
-            Department.name,
-            func.count(ComplaintFeedback.id),
-            func.avg(ComplaintFeedback.rating),
-        )
-        .join(Complaint, Complaint.department_id == Department.id)
-        .join(
-            ComplaintFeedback,
-            ComplaintFeedback.complaint_id == Complaint.id,
-        )
-        .group_by(Department.id, Department.name)
-        .order_by(Department.name.asc(), Department.id.asc())
-        .all()
-    )
-
-    by_department = [
-        {
-            "department_id": department_id,
-            "department_name": department_name,
-            "count": int(count),
-            "average_rating": (
-                round(float(department_average), 2)
-                if department_average is not None
-                else None
-            ),
+    if not rows:
+        return {
+            "count": 0,
+            "average_rating": None,
+            "distribution": distribution,
+            "by_department": [],
         }
-        for department_id, department_name, count, department_average
-        in department_rows
-    ]
+
+    for row in rows:
+        distribution[int(row.rating)] += 1
+
+        if row.department_id not in departments:
+            departments[row.department_id] = {
+                "department_id": row.department_id,
+                "department_name": row.department_name,
+                "count": int(row.department_count),
+                "average_rating": round(float(row.department_average), 2),
+            }
 
     return {
-        "count": int(total_count),
-        "average_rating": (
-            round(float(average_rating), 2)
-            if average_rating is not None
-            else None
-        ),
+        "count": int(rows[0].overall_count),
+        "average_rating": round(float(rows[0].overall_average), 2),
         "distribution": distribution,
-        "by_department": by_department,
+        "by_department": list(departments.values()),
     }

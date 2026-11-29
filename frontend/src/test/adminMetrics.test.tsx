@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
@@ -38,12 +38,12 @@ const mockMetrics: AdminMetricsSummary = {
 };
 
 const mockFeedback = {
-  count: 3,
-  average_rating: 4,
-  distribution: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 1 },
+  count: 5,
+  average_rating: 3,
+  distribution: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 },
   by_department: [
-    { department_id: 1, department_name: 'Hostel', count: 2, average_rating: 4.5 },
-    { department_id: 2, department_name: 'IT Services', count: 1, average_rating: 3 },
+    { department_id: 1, department_name: 'Hostel', count: 3, average_rating: 3.33 },
+    { department_id: 2, department_name: 'IT Services', count: 2, average_rating: 2.5 },
   ],
 };
 const baseAdmin = {
@@ -58,7 +58,7 @@ const baseAdmin = {
   'GET /api/v1/admin/coverage-gaps': () => ({ body: [] }),
 };
 
-describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
+describe('Sprint 2 Admin Workflow â€” Admin Metrics Dashboard', () => {
   it('loads admin metrics summary and displays complaint counts by status', async () => {
     mockApi(baseAdmin);
     renderAt('/admin');
@@ -90,13 +90,22 @@ describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
     renderAt('/admin');
 
     const section = await screen.findByRole('region', { name: /feedback rating summary/i });
-    expect(await within(section).findByText('4.00 / 5')).toBeInTheDocument();
-    expect(within(section).getByText(/average rating \(3 responses\)/i)).toBeInTheDocument();
+    expect(await within(section).findByText('3.00 / 5')).toBeInTheDocument();
+    expect(within(section).getAllByText('Average rating')).toHaveLength(2);
+    expect(within(section).getByText('Based on 5 responses')).toBeInTheDocument();
+
+    for (const rating of [5, 4, 3, 2, 1]) {
+      expect(within(section).getByText(`${rating} stars`)).toBeInTheDocument();
+
+    }
+
+    expect(within(section).getAllByText('1 responses')).toHaveLength(5);
 
     const table = within(section).getByRole('table', { name: /department-wise feedback ratings/i });
     expect(within(table).getByText('Hostel')).toBeInTheDocument();
-    expect(within(table).getByText('4.50 / 5')).toBeInTheDocument();
+    expect(within(table).getByText('3.33 / 5')).toBeInTheDocument();
     expect(within(table).getByText('IT Services')).toBeInTheDocument();
+    expect(within(table).getByText('2.50 / 5')).toBeInTheDocument();
   });
 
   it('displays an empty state when no feedback has been submitted', async () => {
@@ -154,7 +163,7 @@ describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
     const defBox = screen.getByRole('region', { name: /metric definition/i });
     expect(defBox).toBeInTheDocument();
     expect(
-      within(defBox).getByText(/mean of \(resolved_at − created_at\), in hours/i)
+      within(defBox).getByText(/mean of \(resolved_at âˆ’ created_at\), in hours/i)
     ).toBeInTheDocument();
   });
 
@@ -255,7 +264,7 @@ describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
     expect(screen.getAllByText('Admin Officer').length).toBeGreaterThan(0);
   });
 
-  it('displays dash (—) for department complaint counts when metrics API fails, but keeps 0 when count is zero (Fixes #73)', async () => {
+  it('displays dash (â€”) for department complaint counts when metrics API fails, but keeps 0 when count is zero (Fixes #73)', async () => {
     // 1. When metrics API fails with 500 error
     mockApi({
       ...baseAdmin,
@@ -267,16 +276,16 @@ describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
 
     renderAt('/admin');
 
-    // Table should render departments, but complaint counts must display dash '—', not 0
+    // Table should render departments, but complaint counts must display dash 'â€”', not 0
     const deptTable = await screen.findByRole('table', { name: /department-wise complaint counts/i });
     const errorRows = within(deptTable).getAllByRole('row');
 
     expect(within(errorRows[1]).getByText('Hostel')).toBeInTheDocument();
-    expect(within(errorRows[1]).getByText('—')).toBeInTheDocument();
+    expect(within(errorRows[1]).getByText('â€”')).toBeInTheDocument();
     expect(within(errorRows[1]).queryByText('0')).not.toBeInTheDocument();
 
     expect(within(errorRows[2]).getByText('IT Services')).toBeInTheDocument();
-    expect(within(errorRows[2]).getByText('—')).toBeInTheDocument();
+    expect(within(errorRows[2]).getByText('â€”')).toBeInTheDocument();
     expect(within(errorRows[2]).queryByText('0')).not.toBeInTheDocument();
   });
 });

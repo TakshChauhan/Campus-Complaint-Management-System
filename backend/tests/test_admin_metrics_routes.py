@@ -385,3 +385,62 @@ def test_feedback_metrics_returns_overall_and_department_summary(
             "average_rating": 4.0,
         },
     ]
+from sqlalchemy import event
+from app.services.admin_metrics_service import get_feedback_metrics
+
+
+def test_feedback_metrics_uses_one_consistent_snapshot(
+    db, seeded_departments, student_user
+):
+    it = seeded_departments["it"]
+
+    first_complaint = _add_complaint(
+        db,
+        department_id=it.id,
+        created_by_id=student_user.id,
+        status="resolved",
+    )
+    second_complaint = _add_complaint(
+        db,
+        department_id=it.id,
+        created_by_id=student_user.id,
+        status="resolved",
+    )
+
+    _add_feedback(db, first_complaint, student_user.id, 5)
+    db.flush()
+
+    connection = db.connection()
+    inserted = False
+
+    def insert_during_summary(conn, cursor, statement, parameters, context, executemany):
+        nonlocal inserted
+        normalized = statement.lstrip().lower()
+
+        if (
+            not inserted
+            and normalized.startswith("select")
+            and "complaint_feedback" in normalized
+        ):
+            inserted = True
+            conn.execute(
+                ComplaintFeedback.__table__.insert().values(
+                    complaint_id=second_complaint.id,
+                    student_id=student_user.id,
+                    rating=2,
+                )
+            )
+
+    event.listen(connection, "after_cursor_execute", insert_during_summary)
+
+    try:
+        result = get_feedback_metrics(db)
+    finally:
+        event.remove(connection, "after_cursor_execute", insert_during_summary)
+
+    assert inserted
+    assert result["count"] == 1
+    assert result["average_rating"] == 5.0
+    assert result["distribution"] == {1: 0, 2: 0, 3: 0, 4: 0, 5: 1}
+    assert result["by_department"][0]["count"] == 1
+    assert result["by_department"][0]["average_rating"] == 5.0
