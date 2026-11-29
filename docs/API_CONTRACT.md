@@ -1061,10 +1061,12 @@ interface StaffHostelScopeResponse {
 
 #### `POST /api/v1/auth/forgot-password` — [MAIN]
 
-Requests a single-use password reset link sent to the user's university email address. Always returns `202 Accepted` with a neutral response to prevent user account enumeration.
+Requests a single-use password reset link sent to the user's university email address. Always returns `202 Accepted` with a neutral response to prevent user account enumeration. Email delivery is executed asynchronously off the synchronous request path via a background worker queue with internal retries.
 
 **Access:** Public (`auth: false`).\
-**Rate limiting:** Enforces at most 3 reset requests per email per hour. Applies equally to registered and unregistered emails to prevent email enumeration via timing or rate-limit status.\
+**Rate limiting:**
+- **Per-email address limit:** Enforces at most 3 reset emails dispatched per address per hour (sliding window). Applies equally to registered and unregistered emails. Additional requests for that address are silently suppressed and continue to return the identical neutral `202 Accepted` response to prevent email enumeration via status or response timing.
+- **Per-IP endpoint limit:** The recovery endpoint is protected by a dedicated per-IP rate limiter (at most 30 recovery requests per 60 seconds per IP address, separate from normal login traffic). Exceeding this limit returns `429 Too Many Requests`.\
 **Request:**
 ```json
 {
@@ -1079,7 +1081,7 @@ Requests a single-use password reset link sent to the user's university email ad
 ```
 **Errors:**
 - `422 Unprocessable Entity`: Invalid email format.
-- `429 Too Many Requests`: Rate limit exceeded (`"Too many password reset requests for this email address. Please try again later."`).
+- `429 Too Many Requests`: Rate limit exceeded on recovery IP endpoint (`"Rate limit exceeded: 30 requests per 60s"`).
 
 ---
 
@@ -1091,8 +1093,8 @@ Resets the user's password using the single-use token received in the password r
 **Token rules:**
 - Tokens are cryptographically secure, single-use, and valid for 30 minutes from generation.
 - The raw token is sent only in the email link; the database stores only the SHA-256 hash.
-- Upon successful password reset, the used token is marked `used_at = now()`, and all other outstanding (unused/unexpired) reset tokens for that user are invalidated (`used_at = now()`).
-- All active login sessions (JWT bearer tokens) issued prior to the password reset are immediately invalidated (`401 Unauthorized` on subsequent requests).
+- Upon successful password reset, the used token is marked `used_at = now()`, and all other outstanding (unused/unexpired) reset tokens for that user are expired (`expires_at = now()`).
+- All active login sessions (JWT bearer tokens) issued prior to the password reset or password change are immediately invalidated (`401 Unauthorized` on subsequent requests). Simply requesting additional password reset links does not invalidate existing login sessions.
 - Google-only accounts (users registered via Google OAuth who initially have no local password) can set a local password through this reset flow; their existing Google identity link (`UserExternalIdentity`) is preserved so both Google and password logins remain enabled.
 - New passwords must be at least 8 characters, at most 72 UTF-8 bytes, and cannot be purely whitespace.
 

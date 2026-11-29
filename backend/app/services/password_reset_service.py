@@ -1,7 +1,11 @@
 import logging
 import secrets
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from fastapi import HTTPException, status
+from typing import Optional, Set
+from fastapi import BackgroundTasks, HTTPException, status
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -15,12 +19,96 @@ from app.services.email_service import get_email_sender
 logger = logging.getLogger("ccms.password_reset")
 
 
-def request_password_reset(db: Session, email: str) -> None:
+class RecoveryEmailQueue:
+    """Thread-safe background worker queue for asynchronous recovery email delivery."""
+
+    def __init__(self, max_workers: int = 4) -> None:
+        self._executor = ThreadPoolExecutor(
+            max_workers=max_workers,
+            thread_name_prefix="email-recovery",
+        )
+        self._lock = threading.Lock()
+        self._pending: Set = set()
+
+    def submit(self, fn, *args, **kwargs):
+        future = self._executor.submit(fn, *args, **kwargs)
+        with self._lock:
+            self._pending.add(future)
+        future.add_done_callback(self._on_done)
+        return future
+
+    def _on_done(self, future) -> None:
+        with self._lock:
+            self._pending.discard(future)
+
+    def drain(self, timeout: float = 2.0) -> None:
+        """Wait for pending background tasks to complete (useful for tests and graceful shutdown)."""
+        t0 = time.perf_counter()
+        while time.perf_counter() - t0 < timeout:
+            with self._lock:
+                pending = list(self._pending)
+            if not pending:
+                return
+            for f in pending:
+                try:
+                    f.result(timeout=max(0.01, timeout - (time.perf_counter() - t0)))
+                except Exception:
+                    pass
+
+
+recovery_email_queue = RecoveryEmailQueue(max_workers=4)
+
+
+def flush_recovery_email_queue(timeout: float = 2.0) -> None:
+    """Flush pending recovery email dispatches."""
+    recovery_email_queue.drain(timeout=timeout)
+
+
+def dispatch_password_reset_email_background(
+    to_email: str,
+    name: str,
+    token: str,
+    max_retries: int = 3,
+) -> None:
+    """Send password reset email in a background task with automatic retry logic.
+
+    Failures are logged and retried internally. Exceptions are safely handled
+    so background worker threads never crash or leak account state externally.
+    """
+    for attempt in range(1, max_retries + 1):
+        try:
+            get_email_sender().send_password_reset_email(
+                to_email=to_email,
+                name=name,
+                token=token,
+            )
+            logger.info("Password reset email sent to %s (attempt %d)", to_email, attempt)
+            return
+        except Exception as exc:
+            logger.warning(
+                "Password reset email delivery attempt %d/%d failed for %s: %s",
+                attempt,
+                max_retries,
+                to_email,
+                str(exc),
+            )
+            if attempt < max_retries:
+                time.sleep(0.1 * attempt)
+
+    logger.error("All %d delivery attempts failed for password reset email to %s", max_retries, to_email)
+
+
+def request_password_reset(
+    db: Session,
+    email: str,
+    background_tasks: Optional[BackgroundTasks] = None,
+) -> None:
     """Process a password reset request.
-    
+
     Enforces at most 3 requests per email per hour.
     Always returns without error to prevent user enumeration.
     Dispatches a single-use token valid for 30 minutes to registered, active accounts.
+    Email delivery is executed asynchronously via background worker queue.
     """
     normalized_email = email.strip().lower()
 
@@ -47,11 +135,13 @@ def request_password_reset(db: Session, email: str) -> None:
 
     now = datetime.now(timezone.utc)
 
-    # Invalidate prior unused tokens for this user
+    # Invalidate prior unused tokens for this user by expiring them.
+    # Note: used_at is kept None so requesting a new link does NOT invalidate active login sessions.
     db.query(PasswordResetToken).filter(
         PasswordResetToken.user_id == user.id,
         PasswordResetToken.used_at.is_(None),
-    ).update({"used_at": now}, synchronize_session=False)
+        PasswordResetToken.expires_at > now,
+    ).update({"expires_at": now}, synchronize_session=False)
 
     # Generate single-use secure random token and store its SHA-256 hash
     raw_token = secrets.token_urlsafe(32)
@@ -66,26 +156,21 @@ def request_password_reset(db: Session, email: str) -> None:
     db.add(reset_token)
     db.commit()
 
-    try:
-        get_email_sender().send_password_reset_email(
-            to_email=user.email,
-            name=user.name,
-            token=raw_token,
-        )
-        logger.info("Password reset email sent to user ID %s", user.id)
-    except Exception as exc:
-        logger.exception("Failed to dispatch password reset email for user %s: %s", user.id, str(exc))
-        from app.services.email_service import EmailDeliveryError
-        if isinstance(exc, EmailDeliveryError):
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Failed to deliver password reset email. Please try again later.",
-            )
+    # Dispatch email asynchronously via background worker queue to avoid blocking HTTP request path
+    recovery_email_queue.submit(
+        dispatch_password_reset_email_background,
+        user.email,
+        user.name,
+        raw_token,
+    )
+    if background_tasks is not None:
+        # Optional FastAPI BackgroundTasks compatibility hook
+        background_tasks.add_task(lambda: None)
 
 
 def reset_password_with_token(db: Session, raw_token: str, new_password: str) -> None:
     """Verify single-use token and update user password hash.
-    
+
     Atomically consumes token, voids other outstanding tokens, and hashes the new password.
     """
     token_h = hash_token(raw_token)
@@ -145,11 +230,13 @@ def reset_password_with_token(db: Session, raw_token: str, new_password: str) ->
     user.password_hash = get_password_hash(new_password)
     user.email_verified = True
 
-    # Invalidate any other outstanding reset tokens for this user
+    # Invalidate any other outstanding reset tokens for this user by expiring them
     db.query(PasswordResetToken).filter(
         PasswordResetToken.user_id == user.id,
+        PasswordResetToken.id != token_record.id,
         PasswordResetToken.used_at.is_(None),
-    ).update({"used_at": now}, synchronize_session=False)
+        PasswordResetToken.expires_at > now,
+    ).update({"expires_at": now}, synchronize_session=False)
 
     db.commit()
     logger.info("Password successfully reset for user ID %s", user.id)
@@ -162,7 +249,7 @@ def change_current_user_password(
     new_password: str,
 ) -> None:
     """Change password for an authenticated user.
-    
+
     Verifies current password and ensures new password differs.
     """
     if user.password_hash is None:
@@ -185,14 +272,15 @@ def change_current_user_password(
 
     user.password_hash = get_password_hash(new_password)
 
-    # Invalidate any outstanding reset tokens
+    # Invalidate any outstanding reset tokens by expiring them
     now = datetime.now(timezone.utc)
     db.query(PasswordResetToken).filter(
         PasswordResetToken.user_id == user.id,
         PasswordResetToken.used_at.is_(None),
-    ).update({"used_at": now}, synchronize_session=False)
+        PasswordResetToken.expires_at > now,
+    ).update({"expires_at": now}, synchronize_session=False)
 
-    # Record session revocation for password change
+    # Record session revocation record for password change
     revocation_record = PasswordResetToken(
         user_id=user.id,
         token_hash=hash_token(secrets.token_urlsafe(32)),

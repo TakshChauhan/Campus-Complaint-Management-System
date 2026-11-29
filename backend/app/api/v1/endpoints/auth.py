@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
@@ -128,17 +128,22 @@ def resend_verification(
     summary="Request a single-use password reset link via email",
     description="Dispatches a single-use password reset link valid for 30 minutes. Always returns 202 Accepted without revealing whether the email address is registered.",
     responses={
-        202: {"description": "Password reset request accepted (neutral message)"},
-        429: {"description": "Rate limit exceeded (at most 3 reset requests per email per hour)"},
+        202: {
+            "description": "Password reset request accepted (neutral message). At most 3 reset emails are dispatched per address per hour; subsequent requests continue returning 202 with email dispatch silently suppressed."
+        },
+        429: {
+            "description": "Rate limit exceeded on recovery IP endpoint (at most 30 requests per minute per IP address)."
+        },
     },
 )
 def forgot_password(
     payload: ForgotPasswordRequest,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> ForgotPasswordResponse:
     recovery_rate_limiter.check(request)
-    request_password_reset(db=db, email=payload.email)
+    request_password_reset(db=db, email=payload.email, background_tasks=background_tasks)
     return ForgotPasswordResponse()
 
 

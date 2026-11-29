@@ -29,23 +29,31 @@ from app.core.security import create_access_token, get_password_hash, hash_token
 from app.models.password_reset_token import PasswordResetToken
 from app.models.user import User
 from app.services.email_service import MockEmailSender, set_email_sender_for_testing
+from app.services.password_reset_service import flush_recovery_email_queue
 
 
 @pytest.fixture(autouse=True)
 def mock_email():
-    """Ensure every test has a clean MockEmailSender injected."""
+    """Ensure every test has a clean MockEmailSender injected and drains email queue."""
     sender = MockEmailSender()
     set_email_sender_for_testing(sender)
+    flush_recovery_email_queue()
     yield sender
     set_email_sender_for_testing(None)
+    flush_recovery_email_queue()
 
 
 @pytest.fixture(autouse=True)
 def reset_limiters():
     """Reset rate limiters between tests."""
+    from app.core.rate_limit import recovery_rate_limiter, auth_rate_limiter
     password_reset_rate_limiter.reset()
+    recovery_rate_limiter.reset()
+    auth_rate_limiter.reset()
     yield
     password_reset_rate_limiter.reset()
+    recovery_rate_limiter.reset()
+    auth_rate_limiter.reset()
 
 
 @pytest.fixture
@@ -92,7 +100,8 @@ def test_forgot_password_known_email_returns_202_and_dispatches_email(client, db
     assert resp.status_code == 202
     assert "password reset instructions have been sent" in resp.json()["message"]
 
-    # Email was dispatched
+    # Email was dispatched asynchronously via recovery email queue
+    flush_recovery_email_queue()
     assert len(mock_email.sent_emails) == 1
     email_data = mock_email.sent_emails[0]
     assert email_data["to_email"] == student_user.email
@@ -120,12 +129,14 @@ def test_forgot_password_rate_limiting_enforces_three_requests_per_hour(client, 
         res = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
         assert res.status_code == 202, f"Request {i+1} should succeed with 202"
 
+    flush_recovery_email_queue()
     assert len(mock_email.sent_emails) == 3
 
     # 4th request also returns neutral 202 but email sending is silently suppressed
     res4 = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
     assert res4.status_code == 202
     assert "password reset instructions have been sent" in res4.json()["message"]
+    flush_recovery_email_queue()
     assert len(mock_email.sent_emails) == 3, "4th request must not dispatch a 4th email"
 
 
@@ -135,20 +146,27 @@ def test_forgot_password_rate_limiting_applies_to_unregistered_emails(client, mo
     for i in range(4):
         res = client.post("/api/v1/auth/forgot-password", json={"email": email})
         assert res.status_code == 202
+    flush_recovery_email_queue()
     assert len(mock_email.sent_emails) == 0
 
 
 def test_recovery_traffic_does_not_block_login_from_same_ip(client, student_user):
-    """Recovery traffic uses dedicated limiter so it does not consume login rate limit quota."""
+    """Recovery traffic uses dedicated limiter (30 req/min); exhausting it returns 429 but does not block login."""
     from app.core.rate_limit import recovery_rate_limiter, auth_rate_limiter
     recovery_rate_limiter.reset()
     auth_rate_limiter.reset()
 
-    # Generate recovery traffic from this IP
-    for _ in range(5):
-        client.post("/api/v1/auth/forgot-password", json={"email": "nobody@dau.ac.in"})
+    # 1. Exhaust the 30-request recovery IP limiter
+    for i in range(30):
+        resp = client.post("/api/v1/auth/forgot-password", json={"email": "nobody@dau.ac.in"})
+        assert resp.status_code == 202, f"Request {i+1} should succeed with 202"
 
-    # Normal login from the same IP must still succeed and not be blocked by 429
+    # 2. 31st recovery request from same IP must receive 429 Too Many Requests
+    resp_31 = client.post("/api/v1/auth/forgot-password", json={"email": "nobody@dau.ac.in"})
+    assert resp_31.status_code == 429
+    assert "Rate limit exceeded" in resp_31.json()["detail"]
+
+    # 3. Valid login from the same IP must still succeed with HTTP 200 and return access_token
     login_resp = client.post("/api/v1/auth/login", json={"email": student_user.email, "password": "OldPassword123!"})
     assert login_resp.status_code == 200
     assert "access_token" in login_resp.json()
@@ -162,6 +180,7 @@ def test_reset_password_valid_token_resets_password_and_enables_login(client, db
     """Valid token resets password, allows login with new password, and disables old password."""
     # 1. Request forgot password
     client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    flush_recovery_email_queue()
     raw_token = mock_email.sent_emails[0]["token"]
 
     # 2. Reset password
@@ -207,6 +226,7 @@ def test_reset_password_expired_token_returns_400(client, db, student_user):
 def test_reset_password_single_use_token_cannot_be_reused(client, mock_email, student_user):
     """Token can only be used once; second attempt returns 400."""
     client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    flush_recovery_email_queue()
     raw_token = mock_email.sent_emails[0]["token"]
 
     # First reset succeeds
@@ -223,10 +243,12 @@ def test_reset_password_invalidates_prior_outstanding_tokens(client, db, mock_em
     """When a reset succeeds, all prior outstanding tokens for that user are voided."""
     # First request
     client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    flush_recovery_email_queue()
     token1 = mock_email.sent_emails[0]["token"]
 
     # Second request
     client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    flush_recovery_email_queue()
     token2 = mock_email.sent_emails[1]["token"]
 
     # Token1 was already superseded upon request 2, but let's reset with token2
@@ -241,6 +263,7 @@ def test_reset_password_invalidates_prior_outstanding_tokens(client, db, mock_em
 def test_reset_password_validates_password_rules(client, mock_email, student_user):
     """Reset password applies registration password validation rules."""
     client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    flush_recovery_email_queue()
     token = mock_email.sent_emails[0]["token"]
 
     # Too short (< 8 chars)
@@ -412,6 +435,7 @@ def test_google_only_user_password_reset_preserves_google_identity(client, db, m
     # Request password reset
     forgot_resp = client.post("/api/v1/auth/forgot-password", json={"email": google_user.email})
     assert forgot_resp.status_code == 202
+    flush_recovery_email_queue()
     assert len(mock_email.sent_emails) == 1
 
     reset_token = mock_email.sent_emails[0]["token"]
@@ -454,6 +478,7 @@ def test_password_reset_invalidates_prior_login_sessions(client, db, mock_email,
 
     # Request and perform password reset
     client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    flush_recovery_email_queue()
     reset_token = mock_email.sent_emails[0]["token"]
 
     new_password = "BrandNewPassword123!"
@@ -474,12 +499,101 @@ def test_password_reset_invalidates_prior_login_sessions(client, db, mock_email,
     assert check_new.status_code == 200
 
 
-def test_forgot_password_email_delivery_failure_returns_502(client, student_user, mock_email):
-    """Email provider failure during password reset dispatch returns 502 Bad Gateway."""
+def test_requesting_additional_reset_link_does_not_invalidate_existing_session(client, db, mock_email, student_user):
+    """Requesting additional reset links must not invalidate existing sessions; only password reset invalidates."""
+    # 1. Log in and obtain a JWT
+    login_resp = client.post("/api/v1/auth/login", json={"email": student_user.email, "password": "OldPassword123!"})
+    assert login_resp.status_code == 200
+    jwt_token = login_resp.json()["access_token"]
+    auth_headers = {"Authorization": f"Bearer {jwt_token}"}
+
+    # Verify JWT works
+    me_resp = client.get("/api/v1/users/me", headers=auth_headers)
+    assert me_resp.status_code == 200
+
+    # 2. Request a password reset link
+    resp1 = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    assert resp1.status_code == 202
+    flush_recovery_email_queue()
+    assert len(mock_email.sent_emails) == 1
+
+    # 3. Request another reset link
+    resp2 = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    assert resp2.status_code == 202
+    flush_recovery_email_queue()
+    assert len(mock_email.sent_emails) == 2
+    token_link2 = mock_email.sent_emails[1]["token"]
+
+    # 4. Verify that the original JWT still works
+    me_resp_after_links = client.get("/api/v1/users/me", headers=auth_headers)
+    assert me_resp_after_links.status_code == 200
+    assert me_resp_after_links.json()["email"] == student_user.email
+
+    # 5. Complete a password reset using link 2
+    new_password = "BrandNewSecurePassword456!"
+    reset_resp = client.post("/api/v1/auth/reset-password", json={"token": token_link2, "password": new_password})
+    assert reset_resp.status_code == 200
+
+    # 6. Verify that the original JWT is now rejected with 401
+    me_resp_revoked = client.get("/api/v1/users/me", headers=auth_headers)
+    assert me_resp_revoked.status_code == 401
+    assert "invalidated" in me_resp_revoked.json()["detail"].lower()
+
+    # 7. Log in again with new password and verify that the new JWT works
+    new_login = client.post("/api/v1/auth/login", json={"email": student_user.email, "password": new_password})
+    assert new_login.status_code == 200
+    new_jwt = new_login.json()["access_token"]
+    me_resp_new = client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {new_jwt}"})
+    assert me_resp_new.status_code == 200
+
+
+def test_forgot_password_always_returns_202_even_if_email_delivery_fails(client, student_user, mock_email):
+    """Email delivery failure returns neutral 202 to prevent account enumeration."""
     mock_email.should_fail = True
     resp = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
-    assert resp.status_code == 502
-    assert "Failed to deliver password reset email" in resp.json()["detail"]
+    assert resp.status_code == 202
+    assert resp.json()["message"] == "If this email address is registered, password reset instructions have been sent."
+    flush_recovery_email_queue()
+
+
+def test_forgot_password_unknown_account_matches_registered_response(client, student_user, mock_email):
+    """Unknown account receives the exact same status and response body as a registered account."""
+    resp_reg = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    resp_unreg = client.post("/api/v1/auth/forgot-password", json={"email": "completely.unknown@dau.ac.in"})
+    flush_recovery_email_queue()
+
+    assert resp_reg.status_code == 202
+    assert resp_unreg.status_code == 202
+    assert resp_reg.json() == resp_unreg.json()
+
+
+def test_controlled_email_delay_does_not_distinguish_account_existence(client, student_user, mock_email):
+    """Controlled email delays must not make account existence distinguishable through the request path."""
+    import time
+
+    original_send = mock_email.send_password_reset_email
+
+    def delayed_send(*args, **kwargs):
+        time.sleep(0.2)
+        return original_send(*args, **kwargs)
+
+    mock_email.send_password_reset_email = delayed_send
+
+    # Registered account: HTTP request returns immediately without waiting for the 0.2s delay
+    t0 = time.perf_counter()
+    resp_reg = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+    reg_dur = time.perf_counter() - t0
+    assert resp_reg.status_code == 202
+    assert reg_dur < 0.1, f"Registered account took {reg_dur:.3f}s; email delay leaked into synchronous path!"
+
+    # Unregistered account: HTTP request returns immediately
+    t0 = time.perf_counter()
+    resp_unreg = client.post("/api/v1/auth/forgot-password", json={"email": "nonexistent.user@dau.ac.in"})
+    unreg_dur = time.perf_counter() - t0
+    assert resp_unreg.status_code == 202
+    assert unreg_dur < 0.1, f"Unregistered account took {unreg_dur:.3f}s"
+
+    flush_recovery_email_queue()
 
 
 def test_forgot_password_timing_consistency_between_registered_and_unregistered(client, db, student_user):
