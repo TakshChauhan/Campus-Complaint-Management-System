@@ -22,10 +22,18 @@ def request_password_reset(db: Session, email: str) -> None:
     Always returns without error to prevent user enumeration.
     Dispatches a single-use token valid for 30 minutes to registered, active accounts.
     """
-    # Enforce rate limit (at most 3 per hour per email)
-    password_reset_rate_limiter.check(email)
-
     normalized_email = email.strip().lower()
+
+    # Enforce email rate limit (at most 3 reset emails per hour per address)
+    allowed = password_reset_rate_limiter.allow_request(normalized_email)
+    if not allowed:
+        # Rate limit reached: silently suppress sending and perform dummy work for constant timing
+        dummy_raw = secrets.token_urlsafe(32)
+        _ = hash_token(dummy_raw)
+        _ = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == "0" * 64).first()
+        logger.info("Password reset rate limit exceeded for email: suppressed sending")
+        return
+
     user = db.query(User).filter(User.email == normalized_email).first()
 
     # Neutral return if user doesn't exist or is deactivated (prevents enumeration)

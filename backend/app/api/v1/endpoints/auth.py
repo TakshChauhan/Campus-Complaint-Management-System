@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.core.rate_limit import auth_rate_limiter
+from app.core.rate_limit import auth_rate_limiter, recovery_rate_limiter
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.models.user import User
@@ -137,7 +137,7 @@ def forgot_password(
     request: Request,
     db: Session = Depends(get_db),
 ) -> ForgotPasswordResponse:
-    auth_rate_limiter.check(request)
+    recovery_rate_limiter.check(request)
     request_password_reset(db=db, email=payload.email)
     return ForgotPasswordResponse()
 
@@ -160,7 +160,7 @@ def reset_password(
     request: Request,
     db: Session = Depends(get_db),
 ) -> ResetPasswordResponse:
-    auth_rate_limiter.check(request)
+    recovery_rate_limiter.check(request)
     reset_password_with_token(db=db, raw_token=payload.token, new_password=payload.password)
     return ResetPasswordResponse()
 

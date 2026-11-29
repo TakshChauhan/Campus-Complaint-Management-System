@@ -86,6 +86,13 @@ auth_rate_limiter = InMemoryRateLimiter(
     max_tracked_ips=10000,
 )
 
+# Dedicated rate limiter for password recovery traffic to avoid blocking legitimate logins from the same IP
+recovery_rate_limiter = InMemoryRateLimiter(
+    requests_limit=30,
+    window_seconds=60,
+    max_tracked_ips=10000,
+)
+
 
 class EmailRateLimiter:
     """
@@ -106,6 +113,34 @@ class EmailRateLimiter:
         self.enabled = enabled
         self._records: Dict[str, List[float]] = {}
         self._lock = Lock()
+
+    def allow_request(self, email: str) -> bool:
+        """Atomically enforce per-email sliding window.
+        
+        Returns True if request is allowed (under limit), or False if limit has been reached.
+        Does not raise 429, allowing callers to return neutral 202 responses while suppressing emails.
+        """
+        if not self.enabled:
+            return True
+
+        normalized_email = email.strip().lower()
+        now = time.time()
+        window_start = now - self.window_seconds
+
+        with self._lock:
+            timestamps = self._records.get(normalized_email, [])
+            valid_timestamps = [t for t in timestamps if t > window_start]
+
+            if len(valid_timestamps) >= self.requests_limit:
+                return False
+
+            valid_timestamps.append(now)
+            self._records[normalized_email] = valid_timestamps
+
+            if len(self._records) > self.max_tracked_emails:
+                self._prune_memory(now)
+
+            return True
 
     def check(self, email: str) -> None:
         """Atomically enforce per-email sliding window."""

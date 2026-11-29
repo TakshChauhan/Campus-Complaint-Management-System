@@ -114,27 +114,44 @@ def test_forgot_password_known_email_returns_202_and_dispatches_email(client, db
     assert record_exp <= now + timedelta(minutes=31)
 
 
-def test_forgot_password_rate_limiting_enforces_three_requests_per_hour(client, student_user):
-    """At most 3 reset requests per email per hour. 4th request returns 429."""
+def test_forgot_password_rate_limiting_enforces_three_requests_per_hour(client, student_user, mock_email):
+    """At most 3 reset emails per address per hour. 4th request returns 202 without sending email."""
     for i in range(3):
         res = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
         assert res.status_code == 202, f"Request {i+1} should succeed with 202"
 
-    # 4th request exceeds rate limit
+    assert len(mock_email.sent_emails) == 3
+
+    # 4th request also returns neutral 202 but email sending is silently suppressed
     res4 = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
-    assert res4.status_code == 429
-    assert "Too many password reset requests" in res4.json()["detail"]
+    assert res4.status_code == 202
+    assert "password reset instructions have been sent" in res4.json()["message"]
+    assert len(mock_email.sent_emails) == 3, "4th request must not dispatch a 4th email"
 
 
-def test_forgot_password_rate_limiting_applies_to_unregistered_emails(client):
-    """Rate limit also applies to unregistered emails to prevent enumeration attacks."""
+def test_forgot_password_rate_limiting_applies_to_unregistered_emails(client, mock_email):
+    """Rate limit also applies to unregistered emails returning 202 to prevent enumeration."""
     email = "nonexistent.attacker@dau.ac.in"
-    for i in range(3):
+    for i in range(4):
         res = client.post("/api/v1/auth/forgot-password", json={"email": email})
         assert res.status_code == 202
+    assert len(mock_email.sent_emails) == 0
 
-    res4 = client.post("/api/v1/auth/forgot-password", json={"email": email})
-    assert res4.status_code == 429
+
+def test_recovery_traffic_does_not_block_login_from_same_ip(client, student_user):
+    """Recovery traffic uses dedicated limiter so it does not consume login rate limit quota."""
+    from app.core.rate_limit import recovery_rate_limiter, auth_rate_limiter
+    recovery_rate_limiter.reset()
+    auth_rate_limiter.reset()
+
+    # Generate recovery traffic from this IP
+    for _ in range(5):
+        client.post("/api/v1/auth/forgot-password", json={"email": "nobody@dau.ac.in"})
+
+    # Normal login from the same IP must still succeed and not be blocked by 429
+    login_resp = client.post("/api/v1/auth/login", json={"email": student_user.email, "password": "OldPassword123!"})
+    assert login_resp.status_code == 200
+    assert "access_token" in login_resp.json()
 
 
 # ---------------------------------------------------------------------------
