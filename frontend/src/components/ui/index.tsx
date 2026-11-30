@@ -198,14 +198,25 @@ type TextAreaProps = Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'id
   hint?: React.ReactNode;
   error?: string | null;
   showCounter?: boolean;
+  /**
+   * Counter limit for a field that is NOT capped by the native `maxlength` (which counts UTF-16
+   * code units, so an emoji costs 2). Pair it with `countWith` and enforce the limit yourself.
+   */
+  counterMax?: number;
+  /** How the counter measures the text. Defaults to `.length`. */
+  countWith?: (text: string) => number;
 };
 
 export const TextAreaField = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAreaField(
-  { label, hint, error, required, showCounter, maxLength, value, ...rest },
+  { label, hint, error, required, showCounter, maxLength, counterMax, countWith, value, ...rest },
   ref,
 ) {
   const id = useId();
-  const counter = showCounter && maxLength ? { value: String(value ?? '').length, max: maxLength } : undefined;
+  const counterLimit = counterMax ?? maxLength;
+  const counter =
+    showCounter && counterLimit
+      ? { value: (countWith ?? ((text: string) => text.length))(String(value ?? '')), max: counterLimit }
+      : undefined;
   return (
     <FieldShell id={id} label={label} required={required} hint={hint} error={error} counter={counter}>
       <textarea

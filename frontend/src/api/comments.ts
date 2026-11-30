@@ -11,8 +11,22 @@
  */
 import { apiFetch, apiRequest } from './client';
 
-/** Server limit for a comment body, after stripping (contract 7.16). */
+/**
+ * Server limit for a comment body, after stripping (contract 7.16). The server counts
+ * Unicode characters (code points), not UTF-16 code units: one emoji is 1, not 2.
+ */
 export const COMMENT_MAX_LENGTH = 1000;
+
+/**
+ * Length the way the server measures it: Unicode code points. `String.length` and the native
+ * textarea `maxlength` count UTF-16 code units, which would cut 600 emoji down to 500.
+ * Iterating a string yields whole code points, so surrogate pairs count once.
+ */
+export function countCharacters(text: string): number {
+  let count = 0;
+  for (const _ of text) count += 1; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return count;
+}
 
 /** Largest page the server accepts; the default is 50. */
 export const COMMENT_PAGE_SIZE = 100;
