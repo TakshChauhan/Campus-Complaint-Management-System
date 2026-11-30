@@ -18,7 +18,7 @@ test.describe('Residence declaration and verification', () => {
     await expect(student.getByText('Verification pending')).toBeVisible();
 
     // 2. Hostel staff assigned to that hostel approve only the test student's card.
-    await warden.goto('/staff');
+    await warden.goto('/staff/residences'); // residence requests have their own staff tab
     await expect(warden.getByText('Residence verification queue')).toBeVisible();
     const card = warden
       .locator('article.staff-residence-item')
