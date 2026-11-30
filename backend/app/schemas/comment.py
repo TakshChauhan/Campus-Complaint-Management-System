@@ -22,6 +22,8 @@ class CommentCreate(BaseModel):
     @field_validator("body")
     @classmethod
     def validate_body(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("Comment cannot contain null characters.")
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Comment cannot be blank.")
