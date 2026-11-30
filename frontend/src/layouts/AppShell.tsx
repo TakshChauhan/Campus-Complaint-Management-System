@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from '../lib/router';
 import { useAuth } from '../context/AuthContext';
-import { Icon, IconName } from '../components/ui';
+import { Alert, Button, Icon, IconName } from '../components/ui';
 import { ROLE_LABELS } from '../lib/format';
 import { UserRole } from '../types';
 import './AppShell.css';
@@ -40,7 +40,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuth();
+  const { user, logout, notice, clearNotice } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -163,7 +163,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <main className="shell-main" id="main" tabIndex={-1}>
-        <div className="shell-content">{children}</div>
+        <div className="shell-content">
+          {notice === 'switched_account' ? (
+            <Alert
+              tone="warning"
+              title="Account changed in another tab"
+              className="mb-6"
+              action={
+                <Button size="sm" variant="secondary" onClick={clearNotice}>
+                  Dismiss
+                </Button>
+              }
+            >
+              This browser is now signed in as {user.name} ({user.email}). Every tab uses that account, so
+              anything you had not submitted in this tab was discarded.
+            </Alert>
+          ) : null}
+          {children}
+        </div>
       </main>
     </div>
   );
