@@ -206,7 +206,7 @@ Only staff in the active **Hostel** department can have hostels (non-Hostel rows
 
 The **Hostel coverage gaps** panel on the admin **Dashboard** / **System overview** lists active hostels that have open **Hostel-department** complaints mapped to a hostel floor (`Submitted`, `In progress` or `Reopened`) but no active **Hostel-department** staff member assigned, with the number of open complaints for each. Only assigning an active Hostel-department staff member closes a gap.
 
-No Hostel staff member can see or work on those complaints until someone is assigned, so assign staff to them in **Staff Hostel Assignments** (section 5.1). When every hostel with open complaints has staff, the panel shows "No coverage gaps".
+Unassigned Hostel staff cannot see or work on those complaints from their staff queue until assigned (though published public complaints may still be visible in the **Campus feed** to the affected HMC group). Assign staff to those hostels in **Staff Hostel Assignments** (section 5.1), then reload **Dashboard** / **System overview** to refresh the list. When every hostel with open complaints has assigned staff, the panel shows "No coverage gaps. All hostels with open complaints have assigned staff."
 
 ## 6. Complaint statuses
 
