@@ -319,6 +319,21 @@ def test_body_over_1000_characters_is_422(client: TestClient, world: dict, url_k
     assert client.post(url, json={"body": "a" * 1001}, headers=_headers(user)).status_code == 422
 
 
+@pytest.mark.parametrize("body", ["\x00", " \x00 ", "hello\x00world"])
+@pytest.mark.parametrize("url_kind", ["owner", "staff"])
+def test_body_with_null_character_is_422(
+    client: TestClient, db: Session, world: dict, body: str, url_kind: str
+):
+    complaint = world["it"]
+    if url_kind == "owner":
+        url, user = owner_url(complaint.id), world["users"]["owner"]
+    else:
+        url, user = staff_url(complaint.id), world["users"]["it_staff"]
+    response = client.post(url, json={"body": body}, headers=_headers(user))
+    assert response.status_code == 422
+    assert db.query(ComplaintComment).filter_by(complaint_id=complaint.id).count() == 0
+
+
 def test_body_boundaries_1_and_1000_accepted_after_strip(client: TestClient, world: dict):
     owner = world["users"]["owner"]
     url = owner_url(world["it"].id)
