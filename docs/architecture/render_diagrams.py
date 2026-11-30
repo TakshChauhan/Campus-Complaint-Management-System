@@ -168,8 +168,8 @@ def system_design():
     frame(ax, 3.3, 5.0, 3.7, 4.9, "frontend", "Frontend · Vercel")
     spa = box(ax, 3.6, 7.25, 3.1, 1.95, "layer", "React SPA", [
         "React 18 + TypeScript, Vite build",
-        "pages · components · layouts",
-        "routes/guards (role-based)",
+        "15 pages · workspace UI · guards",
+        "per-tab session isolation (Web Locks)",
     ])
     feclient = box(ax, 3.6, 5.3, 3.1, 1.6, "layer", "api/ client", [
         "fetch + JWT bearer header",
@@ -186,7 +186,7 @@ def system_design():
                ["get_current_user · RoleChecker · get_db"], title_size=10.5)
     services = box(ax, 8.0, 4.2, 4.8, 1.25, "layer", "Services", [
         "business rules + access checks",
-        "lifecycle · hostel scope · feeds · comments",
+        "lifecycle · HMC group policy · search",
     ], title_size=10.5)
     repos = box(ax, 8.0, 2.95, 4.8, 0.95, "layer", "Repositories + SQLAlchemy models",
                 ["schemas (Pydantic) shape every response"], title_size=10.5)
@@ -198,16 +198,16 @@ def system_design():
 
     # Data + external services
     db = box(ax, 13.8, 1.5, 2.9, 2.4, "data", "PostgreSQL 16", [
-        "Supabase",
+        "Supabase (23 HMC groups)",
         "SQLite for local dev/tests",
     ])
     email = box(ax, 13.8, 7.55, 2.9, 1.55, "external", "Email provider", [
-        "SMTP or Resend",
+        "Gmail API · SMTP · Resend",
         "verification links",
     ])
     ml = box(ax, 13.8, 4.45, 2.9, 1.65, "external", "Duplicate detector", [
         "scikit-learn TF-IDF",
-        "in-process (services)",
+        "in-process (HMC-scoped)",
     ])
     google = box(ax, 0.3, 3.2, 2.4, 1.7, "external", "Google OAuth", [
         "optional sign-in",
@@ -236,9 +236,9 @@ def system_design():
     arrow(ax, ci, deploy)
     arrow(ax, deploy, alembic, dashed=True, start=(7.1, 1.3), end=(8.0, 1.9), color=EDGE["ci"])
 
-    ax.text(16.7, 0.25, "Staging live (checked 21 Nov 2026): Render API /health/ready = ready, Supabase operational;\n"
-            "Vercel builds a preview for every PR. Production deploy planned for 2 Dec (S5-17).",
-            ha="right", va="bottom", fontsize=8.5, color=MUTED, style="italic")
+    ax.text(16.7, 0.22, "30 Nov 2026: Gmail API (#127), HMC groups, session isolation & search.\n"
+            "Staging live (Render/Supabase/Vercel); production deploy planned 2 Dec.",
+            ha="right", va="bottom", fontsize=8.2, color=MUTED, style="italic")
     fig.savefig(OUT / "system-design.png", bbox_inches="tight", pad_inches=0.15)
     plt.close(fig)
 
