@@ -80,9 +80,9 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
     mockApi(baseHandlers);
     renderAt('/feed');
 
-    // Page title and privacy banner
+    // Page title and the privacy notice (now one line in the page header)
     expect(await screen.findByRole('heading', { name: /campus public feed/i })).toBeInTheDocument();
-    expect(screen.getByText(/personal identifiers \(names, email addresses, and roll numbers\) are never exposed/i)).toBeInTheDocument();
+    expect(screen.getByText(/student names and emails are never shown/i)).toBeInTheDocument();
 
     // Verify complaint items are displayed
     expect(await screen.findByText('Water cooler leaking near water station')).toBeInTheDocument();

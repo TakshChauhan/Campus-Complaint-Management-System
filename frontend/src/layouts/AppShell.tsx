@@ -28,12 +28,14 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { to: '/profile', label: 'Profile', icon: 'user' },
   ],
   staff: [
-    { to: '/staff', label: 'Staff overview', icon: 'dashboard' },
+    { to: '/staff', label: 'Complaints', icon: 'list', match: (p) => p === '/staff' || p.startsWith('/staff/') },
     { to: '/feed', label: 'Campus feed', icon: 'building' },
     { to: '/profile', label: 'Profile', icon: 'user' },
   ],
   admin: [
-    { to: '/admin', label: 'System overview', icon: 'dashboard' },
+    { to: '/admin', label: 'Overview', icon: 'dashboard' },
+    { to: '/admin/complaints', label: 'Complaints', icon: 'list' },
+    { to: '/admin/staff', label: 'Staff & hostels', icon: 'shield' },
     { to: '/feed', label: 'Campus feed', icon: 'building' },
     { to: '/profile', label: 'Profile', icon: 'user' },
   ],
