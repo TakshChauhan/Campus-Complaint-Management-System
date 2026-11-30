@@ -50,6 +50,8 @@ Run 2 is the same commit with `backend/app/main.py` taken from the fix branch, t
 
 On 29 Nov 2026 (#130), tests 5, 9 and 10 and `e2e/seed_e2e.py` were tightened (duplicate-check HTTP 200 assertion, Hostel complaint visibility + prefix-safe IT complaint absence check, student-card-scoped residence approval, and idempotent E2E-scoped seeding documented in `e2e/README.md`). Two consecutive local runs (fresh DB and `E2E_KEEP_DB=1` against the same DB, Chrome via `E2E_BROWSER_CHANNEL=chrome`) both passed: **16 / 16 passed** in each run.
 
+Following the session-isolation, backend profile/search (#138, #139), redesigned navigation (`/admin/staff`, `/staff/residences`), and HMC visibility updates, `auth.setup.ts`, `admin-assignment.spec.ts`, `residence.spec.ts`, and `staff-status.spec.ts` were adapted directly in `e2e/tests/`, and `e2e/tests/final-features.spec.ts` was added to cover role sidebars, Profile editing, staff/admin search, and the HMC Campus Feed notice.
+
 ## 4. Defect found
 
 **Admin "Save assignments" never reaches the API: CORS rejects PUT** (test 11). **Status: fixed, #120 merged 22 Nov 2026 (`5594351`).**
