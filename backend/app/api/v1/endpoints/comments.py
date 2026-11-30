@@ -29,15 +29,16 @@ staff_router = APIRouter(prefix="/staff/complaints", tags=["Complaint Comments"]
 
 _COMPLAINT_ID = Path(..., gt=0, le=2_147_483_647)
 _LIMIT = Query(50, ge=1, le=100, description="Maximum number of comments to return")
-_OFFSET = Query(0, ge=0, description="Number of comments to skip")
+_OFFSET = Query(0, ge=0, le=2_147_483_647, description="Number of comments to skip")
 
 _LIST_RESPONSES = {
     401: {"description": "Missing or invalid bearer token"},
     404: {"description": "Complaint not found or not visible to the caller"},
+    422: {"description": "Invalid complaint id or pagination parameters"},
 }
 _POST_RESPONSES = {
     **_LIST_RESPONSES,
-    422: {"description": "Body is blank or longer than 1000 characters"},
+    422: {"description": "Body is blank, contains null characters, or exceeds 1000 characters"},
 }
 
 
