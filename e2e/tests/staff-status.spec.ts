@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SEED, storageFor } from './helpers';
+import { escapeRegExp, SEED, storageFor } from './helpers';
 
 test.describe('Staff status update', () => {
   test.use({ storageState: storageFor('itStaff') });
@@ -8,7 +8,7 @@ test.describe('Staff status update', () => {
     await page.goto('/staff');
     await expect(page.getByText('Department complaint queue')).toBeVisible();
 
-    await page.getByRole('button', { name: new RegExp(SEED.openTitle) }).first().click();
+    await page.getByRole('button', { name: new RegExp(escapeRegExp(SEED.openTitle)) }).first().click();
     await expect(page.getByRole('heading', { name: 'Update complaint status' })).toBeVisible();
 
     const save = page.getByRole('button', { name: 'Save status update' });
@@ -26,9 +26,17 @@ test.describe('Staff status update', () => {
 test.describe('Staff department scope', () => {
   test.use({ storageState: storageFor('warden') });
 
-  test('Hostel staff do not see an IT Services complaint', async ({ page }) => {
+  test('Hostel staff see their assigned Hostel complaint and do not see an IT Services complaint', async ({ page }) => {
     await page.goto('/staff');
     await expect(page.getByText('Department complaint queue')).toBeVisible();
-    await expect(page.getByText(SEED.openTitle, { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Loading complaints')).toHaveCount(0);
+
+    // Queue item buttons are prefixed with "#<id> — <title>".
+    await expect(
+      page.getByRole('button', { name: new RegExp(`(?:#\\d+\\s*[—-]\\s*)?${escapeRegExp(SEED.hostelTitle)}`) }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: new RegExp(`(?:#\\d+\\s*[—-]\\s*)?${escapeRegExp(SEED.openTitle)}`) }),
+    ).toHaveCount(0);
   });
 });
