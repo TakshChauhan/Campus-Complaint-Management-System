@@ -27,11 +27,20 @@ test.describe('Raise complaint', () => {
 
   test('unrelated text shows no duplicate warning', async ({ page }) => {
     await page.goto('/complaints/new');
+
+    const duplicateCheckPromise = page.waitForResponse(
+      (response) =>
+        response.url().includes('/complaints/duplicate-suggestions') &&
+        response.request().method() === 'POST',
+    );
+
     await page.getByLabel('Complaint title').fill('Broken basketball hoop');
     await page.getByLabel('Description').fill('The hoop on the outdoor court is bent and the net is missing.');
 
-    // Give the debounced check time to run before asserting that nothing appeared.
-    await page.waitForTimeout(1500);
+    const duplicateResponse = await duplicateCheckPromise;
+    expect(duplicateResponse.status()).toBe(200);
+    const payload = (await duplicateResponse.json()) as { matches: unknown[] };
+    expect(payload.matches).toEqual([]);
     await expect(page.getByRole('region', { name: 'Possible duplicate complaints warning' })).toHaveCount(0);
   });
 });
