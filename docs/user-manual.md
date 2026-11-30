@@ -198,8 +198,9 @@ Open **Staff & Hostel Management** (shown below **System overview** on the earli
 
 1. Find the Hostel-department staff member and tick the hostels they look after under **Assign hostels** (untick a hostel to remove it).
 2. Choose **Save assignments**. A confirmation appears above the list, and **Currently assigned** updates (`No hostels` when none remain).
+3. Open or reload **Dashboard** / **System overview** if you want the **Hostel coverage gaps** panel to refresh after your change.
 
-Only staff in the active **Hostel** department can have hostels. Saving hostels for anyone else shows "User must be staff in the active Hostel department". A Hostel staff member with no hostels sees "No hostels assigned to you yet" until you assign at least one.
+Only staff in the active **Hostel** department can have hostels (non-Hostel rows show that hostel assignment applies to Hostel staff only, and saving for anyone else via the API returns "User must be staff in the active Hostel department"). A Hostel staff member with no hostels sees "No hostels assigned to you yet" until you assign at least one.
 
 ### 5.2 Hostel coverage gaps
 
