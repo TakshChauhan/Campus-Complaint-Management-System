@@ -124,13 +124,15 @@ A public complaint about a hostel location (regardless of department, including 
 
 ![Profile with a verified residence](user-manual/images/08-profile-residence.jpg)
 
-The profile shows your account details and your **hostel residence**:
+Open **Profile** (`/profile`) from your account block at the bottom of the left-hand menu:
 
-1. Choose **Declare residence** (or **Change residence**) and pick your hostel, wing and floor.
-2. Choose **Save residence**. Its status becomes **Pending** until Hostel staff for that hostel review it.
-3. When they approve it, the status becomes **Verified**. If they reject it, their remark is shown; correct your residence and save it again.
+- **Personal information (all roles):** View your full name, university email, role, and department (plus **Assigned hostels** for Hostel staff). Choose **Edit profile** to update your **Full name** (2–100 characters) and **Save changes**; email, role, and department remain read-only.
+- **Hostel residence (students):** Declare and track your verified room so hostel complaints route cleanly and unlock your floor's HMC group on **Campus Feed**:
+  1. Choose **Declare residence** (or **Change residence**) and pick your hostel, wing and floor.
+  2. Choose **Save residence**. Its status becomes **Pending** until Hostel staff for that hostel review it.
+  3. When they approve it, the status becomes **Verified**. If they reject it, their remark is shown; correct your residence and save it again.
 
-Changing a verified residence sends it back to **Pending**, and the earlier decision no longer applies.
+Changing a verified residence sends it back to **Pending** (pausing HMC group feed access until re-verified), and the earlier decision no longer applies.
 
 ## 4. Staff
 
