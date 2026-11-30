@@ -26,7 +26,22 @@ Before any staging run, the script was run once against a local throwaway backen
 
 The check found and fixed two bugs in the script itself: `/departments` needs a signed-in user, and the department feed answers 400 `hostel_feed_required` for the Hostel department by design, so Hostel is excluded from that task.
 
-## 4. Staging results
+## 4. Results
+
+### 4.1 Isolated local staging runs (30 Nov 2026)
+
+Per the 30 Nov allocation, all four profiles were executed against an **isolated local staging server** (`http://127.0.0.1:18020`, single-worker `uvicorn`, SQLite with `alembic upgrade head`, `seed_departments`, `dau_hostels.csv`, `init_hmc_groups.py` 23 groups / 46 mappings, and 5 student pool accounts on the clean patches `01–06` tree, label `wt-clean-01-06`). Hosted Render/Vercel/Supabase URLs were **not** load-tested.
+
+| Date / time | Target / build | Profile | Requests | Avg (ms) | p95 (ms) | Max (ms) | Error rate | Peak req/s | Meets NFR-2? |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30 Nov 2026 16:01 | `wt-clean-01-06` (isolated local) | smoke | 30 | 10 | 17 | 19 | 0.00% | 0.7 | Yes |
+| 30 Nov 2026 16:10 | `wt-clean-01-06` (isolated local) | load | 3502 | 9 | 13 | 57 | 0.00% | 10.9 | Yes |
+| 30 Nov 2026 16:28 | `wt-clean-01-06` (isolated local) | progressive | 8385 | 362 | 20 | 30239 | 0.49% | 51.0 | Yes |
+| 30 Nov 2026 16:04 | `wt-clean-01-06` (isolated local) | spike | 3613 | 10 | 18 | 86 | 0.00% | 50.5 | Yes |
+
+Raw CSV files: `perf/results/smoke-20261130-local_stats.csv`, `perf/results/load-20261130-local_stats.csv`, `perf/results/progressive-20261130-local_stats.csv`, `perf/results/spike-20261130-local_stats.csv`.
+
+### 4.2 Hosted staging (Render) — pending
 
 | Date / time | Commit on staging | Profile | Requests | Avg (ms) | p95 (ms) | Max (ms) | Error rate | Peak req/s | Meets NFR-2? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
