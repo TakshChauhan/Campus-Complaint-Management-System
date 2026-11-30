@@ -20,10 +20,15 @@ export const storageFor = (role: Role) => `.auth/${role}.json`;
 export const SEED = {
   openTitle: 'Projector not working in lab 3',
   resolvedTitle: 'Wi-Fi drops in library reading room',
+  hostelTitle: 'Corridor light flickering on floor 1',
   hostel: 'E2E Hostel',
   wing: 'Wing A',
   floor: 'Floor 1',
 } as const;
+
+export function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.goto('/login');
