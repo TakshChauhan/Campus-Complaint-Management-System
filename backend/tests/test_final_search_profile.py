@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models.complaint import Complaint
 from app.models.user import User
+from app.services.complaint_search import parse_reference
 from tests.test_hostel_scoped_staff_access import _auth_headers, scoped_world  # noqa: F401 (fixture)
 
 STAFF = "/api/v1/staff/complaints"
@@ -215,3 +216,55 @@ def test_profile_update_inactive_account_is_refused(client: TestClient, db: Sess
     student.is_active = False
     db.commit()
     assert client.patch(ME, json={"name": "Still Here"}, headers=_auth_headers(student)).status_code == 403
+
+
+# --------------------------------------------------------------------------- review regressions
+
+
+def test_parse_reference_rejects_non_decimal_unicode_digits(client: TestClient, scoped_world: dict):
+    assert parse_reference("42") == 42
+    assert parse_reference("#42") == 42
+    assert parse_reference("CCMS-42") == 42
+    assert parse_reference("ccms-42") == 42
+    assert parse_reference("0") == 0
+    assert parse_reference("") is None
+    assert parse_reference("1234567890") is None
+    assert parse_reference("²") is None
+    assert parse_reference("#²") is None
+    assert parse_reference("CCMS-²") is None
+
+    it = _auth_headers(scoped_world["users"]["it_staff"])
+    admin = _auth_headers(scoped_world["users"]["admin"])
+    for q in ("²", "CCMS-²"):
+        assert _ids(client.get(STAFF, params={"q": q}, headers=it)) == set()
+        assert _ids(client.get(ADMIN, params={"q": q}, headers=admin)) == set()
+
+
+def test_date_to_max_date_does_not_overflow_and_includes_end_of_max_day(
+    client: TestClient, db: Session, scoped_world: dict
+):
+    student = scoped_world["users"]["student"]
+    it_dept_id = scoped_world["complaints"]["it"].department_id
+    at_max = Complaint(
+        title="Max date boundary complaint",
+        description="Created at the end of 9999-12-31 UTC.",
+        department_id=it_dept_id,
+        created_by_id=student.id,
+        status="submitted",
+        created_at=datetime.max.replace(tzinfo=timezone.utc),
+    )
+    db.add(at_max)
+    db.commit()
+
+    it = _auth_headers(scoped_world["users"]["it_staff"])
+    admin = _auth_headers(scoped_world["users"]["admin"])
+
+    staff_max = client.get(STAFF, params={"date_to": "9999-12-31"}, headers=it)
+    assert at_max.id in _ids(staff_max)
+    staff_before = client.get(STAFF, params={"date_to": "9999-12-30"}, headers=it)
+    assert at_max.id not in _ids(staff_before)
+
+    admin_max = client.get(ADMIN, params={"date_to": "9999-12-31"}, headers=admin)
+    assert at_max.id in _ids(admin_max)
+    admin_before = client.get(ADMIN, params={"date_to": "9999-12-30"}, headers=admin)
+    assert at_max.id not in _ids(admin_before)

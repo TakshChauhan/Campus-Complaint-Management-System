@@ -26,7 +26,7 @@ def parse_reference(term: str) -> Optional[int]:
     cleaned = term.strip().lstrip("#")
     if cleaned.upper().startswith("CCMS-"):
         cleaned = cleaned[5:]
-    if cleaned.isdigit() and 0 < len(cleaned) <= 9:
+    if cleaned.isdecimal() and 0 < len(cleaned) <= 9:
         return int(cleaned)
     return None
 
@@ -73,8 +73,12 @@ def apply_date_range(query: Query, date_from: Optional[date], date_to: Optional[
     if date_from is not None:
         query = query.filter(Complaint.created_at >= datetime.combine(date_from, time.min, tzinfo=timezone.utc))
     if date_to is not None:
-        end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
-        query = query.filter(Complaint.created_at < end)
+        if date_to == date.max:
+            end = datetime.max.replace(tzinfo=timezone.utc)
+            query = query.filter(Complaint.created_at <= end)
+        else:
+            end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
+            query = query.filter(Complaint.created_at < end)
     return query
 
 
