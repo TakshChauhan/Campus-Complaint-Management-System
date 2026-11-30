@@ -8,6 +8,7 @@ const roles: Role[] = ['student', 'itStaff', 'warden', 'admin'];
 for (const role of roles) {
   setup(`sign in as ${role}`, async ({ page }) => {
     await signIn(page, ACCOUNTS[role]);
+    await page.waitForFunction(() => window.localStorage.getItem('ccms_auth_token') !== null);
     await page.context().storageState({ path: storageFor(role) });
   });
 }
