@@ -419,10 +419,29 @@ def test_default_limit_is_50(client: TestClient, db: Session, world: dict):
     assert response.headers["X-Total-Count"] == "55"
 
 
-@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 101}, {"offset": -1}])
-def test_pagination_bounds_are_422(client: TestClient, world: dict, params: dict):
-    response = client.get(owner_url(world["it"].id), params=params, headers=_headers(world["users"]["owner"]))
+@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"offset": 2_147_483_648}, {"offset": 10**20}])
+@pytest.mark.parametrize("url_kind", ["owner", "staff"])
+def test_pagination_bounds_are_422(client: TestClient, world: dict, params: dict, url_kind: str):
+    if url_kind == "owner":
+        url, user = owner_url(world["it"].id), world["users"]["owner"]
+    else:
+        url, user = staff_url(world["it"].id), world["users"]["it_staff"]
+    response = client.get(url, params=params, headers=_headers(user))
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("url_kind", ["owner", "staff"])
+def test_large_valid_offset_returns_empty_page(client: TestClient, db: Session, world: dict, url_kind: str):
+    complaint = world["it"]
+    _add(db, complaint, world["users"]["owner"], "first", datetime(2026, 11, 18, 10, 0, tzinfo=timezone.utc))
+    if url_kind == "owner":
+        url, user = owner_url(complaint.id), world["users"]["owner"]
+    else:
+        url, user = staff_url(complaint.id), world["users"]["it_staff"]
+    response = client.get(url, params={"offset": 2_147_483_647}, headers=_headers(user))
+    assert response.status_code == 200
+    assert response.json() == []
+    assert response.headers["X-Total-Count"] == "1"
 
 
 def test_empty_list(client: TestClient, world: dict):
