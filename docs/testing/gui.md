@@ -58,11 +58,13 @@ Run 4 checks the Comments feature before it is merged. It used a local branch th
 
 | # | Flow | Test | Run 4 |
 | --- | --- | --- | --- |
-| 13 | Comments | Student opens their complaint ("No comments yet") and posts a message (typed with extra spaces, stored trimmed, shown as "You"); IT staff see it as "Student · E2E Student" and reply; after a reload the student sees both, oldest first, the reply as "Staff · E2E IT Staff" | ✅ Pass |
+| 13 | Comments | Student creates a fresh complaint, posts a message (typed with extra spaces, stored trimmed, shown as "You"); IT staff see it as "Student · E2E Student" and reply; after a reload the student verifies the exact trimmed bodies from the API and in the UI | ✅ Pass |
 | 14 | Comments | Whitespace-only text cannot be posted (Post comment stays disabled) | ✅ Pass |
 | | **Total in Run 4** | Tests 1–14 plus 4 sign-in setup steps | **18 / 18 passed** |
 
 This is the first check of the comments UI against the real comments API. #123's own tests mock the API, and #115's tests call it without a browser. After #115 and #123 are merged, `comments.spec.ts` runs with the rest of the suite.
+
+On 29 Nov 2026 (#131), `e2e/tests/comments.spec.ts` was updated to create a fresh complaint per run (by `POST /api/v1/complaints` ID) and verify the exact trimmed comment bodies from the reloaded `GET /comments` API response and UI `.comment__body` text. Combining #115 (`7575410`), #123 (`fb458ca`), #121 (`ebf4e4b`) and #124 in a temporary test worktree, two consecutive local runs (fresh DB and `E2E_KEEP_DB=1` against the same DB, Chrome via `E2E_BROWSER_CHANNEL=chrome`) both passed: **18 / 18 passed** in each run.
 
 ## 4. Defect found
 
