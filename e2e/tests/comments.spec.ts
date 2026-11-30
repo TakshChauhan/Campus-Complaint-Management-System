@@ -40,28 +40,41 @@ test.describe('Complaint comments', () => {
     const post = student.getByRole('button', { name: 'Post comment' });
     await student.getByLabel('Add a comment').fill(`   ${STUDENT_MESSAGE}   `);
     await post.click();
-    const studentItem = thread(student).getByRole('listitem').filter({ hasText: STUDENT_MESSAGE });
+    const studentItem = thread(student).getByRole('listitem').nth(0);
     await expect(studentItem).toBeVisible();
+    await expect(studentItem.locator('.comment__body')).toHaveText(STUDENT_MESSAGE);
     await expect(studentItem.getByText('You', { exact: true })).toBeVisible();
 
     // 3. Staff in the handling department open that exact complaint ID, see it, and reply.
     await staff.goto('/staff');
     await staff.getByRole('button', { name: new RegExp(`^#${complaintId}\\b`) }).click();
-    const fromStudent = thread(staff).getByRole('listitem').filter({ hasText: STUDENT_MESSAGE });
+    const fromStudent = thread(staff).getByRole('listitem').nth(0);
     await expect(fromStudent).toBeVisible();
+    await expect(fromStudent.locator('.comment__body')).toHaveText(STUDENT_MESSAGE);
     await expect(fromStudent.getByText('Student', { exact: true })).toBeVisible();
     await expect(fromStudent.getByText('E2E Student')).toBeVisible();
 
     await staff.getByLabel('Add a comment').fill(STAFF_REPLY);
     await staff.getByRole('button', { name: 'Post comment' }).click();
-    await expect(thread(staff).getByRole('listitem').filter({ hasText: STAFF_REPLY })).toBeVisible();
+    await expect(thread(staff).getByRole('listitem')).toHaveCount(2);
+    await expect(thread(staff).getByRole('listitem').nth(1).locator('.comment__body')).toHaveText(STAFF_REPLY);
 
-    // 3. Student sees the reply after a reload, oldest first, labelled Staff.
+    // 4. Student reloads and verifies the exact stored bodies from the real API and in the UI.
+    const reloadCommentsPromise = student.waitForResponse(
+      (res) =>
+        res.url().includes(`/api/v1/complaints/${complaintId}/comments`) &&
+        res.request().method() === 'GET',
+    );
     await student.reload();
+    const reloadCommentsRes = await reloadCommentsPromise;
+    expect(reloadCommentsRes.status()).toBe(200);
+    const apiComments = (await reloadCommentsRes.json()) as Array<{ body: string }>;
+    expect(apiComments.map((c) => c.body)).toEqual([STUDENT_MESSAGE, STAFF_REPLY]);
+
     const items = thread(student).getByRole('listitem');
     await expect(items).toHaveCount(2);
-    await expect(items.nth(0)).toContainText(STUDENT_MESSAGE);
-    await expect(items.nth(1)).toContainText(STAFF_REPLY);
+    expect(await items.nth(0).locator('.comment__body').textContent()).toBe(STUDENT_MESSAGE);
+    expect(await items.nth(1).locator('.comment__body').textContent()).toBe(STAFF_REPLY);
     await expect(items.nth(1).getByText('Staff', { exact: true })).toBeVisible();
     await expect(items.nth(1).getByText('E2E IT Staff')).toBeVisible();
 
