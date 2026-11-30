@@ -19,8 +19,8 @@ Campus Complaint Management System (CCMS) for Dhirubhai Ambani University. This 
 
 | Role | Who | What they can do |
 | --- | --- | --- |
-| **Student** | Anyone who registers with a university email | Raise complaints, track and reopen their own complaints, declare their hostel residence, read the campus feed |
-| **Staff** | Department staff, created by the CCMS team | Work on complaints in their own department; Hostel staff also verify residence declarations for their assigned hostels |
+| **Student** | Anyone who registers with a university email | Raise complaints, track and reopen their own complaints, comment on them, declare their hostel residence, read the campus feed |
+| **Staff** | Department staff, created by the CCMS team | Work on complaints in their own department and answer students' comments; Hostel staff also verify residence declarations for their assigned hostels |
 | **Admin** | Campus administrators | View campus-wide metrics and service status, search every complaint, manage Hostel staff assignments, and spot uncovered hostels |
 
 The left-hand menu changes with your role:
@@ -136,6 +136,16 @@ Changing a verified residence sends it back to **Pending** (pausing HMC group fe
 
 - **Sign-in & connected accounts:** Shows whether your university email is verified and lets you link Google sign-in when enabled on your deployment.
 
+### 3.7 Comments: talk to staff about a complaint
+
+Open a complaint from **My Complaints**. Under **Status History** there is a **Comments** section where you and the staff handling the complaint can write to each other.
+
+1. Type your message in **Add a comment** (up to 1000 characters; the counter shows how many you have used).
+2. Choose **Post comment**. Your message appears at the bottom of the thread, marked **You**.
+3. Replies from staff are marked **Staff** with the staff member's name. Messages are shown oldest first. Reload the page to see new replies.
+
+Comments stay open in every status, including **Resolved** and **Rejected**, so you can ask why a complaint was closed. A comment cannot be edited or deleted once it is sent. If posting fails, your text is kept so you can try again.
+
 ## 4. Staff
 
 ### 4.1 Complaint Management
@@ -167,6 +177,8 @@ Staff in other departments (IT Services, Library and so on) see their whole depa
 5. Choose **Save status update**. The queue and history refresh.
 
 If CCMS says a complaint is **not in your assigned hostels**, your hostel assignments changed after the queue loaded. Choose **Refresh** to reload the queue.
+
+**Comments.** In the complaint details, above **Update complaint status**, staff can read and answer the student's comments. Messages from the student are marked **Student** with their name; your own are marked **You**. Use comments for questions and updates; the status remark is still required for each status change. Comments cannot be edited or deleted.
 
 ### 4.3 Verify residence declarations (Hostel staff)
 
@@ -230,6 +242,7 @@ Residence declarations are **Pending**, **Verified** or **Rejected**.
 - Hostel-located public complaints follow **HMC group isolation**: verified students see only published complaints mapped to their own canonical wing-pair/floor HMC group; unverified students and unmapped floors fail closed without exposing other groups or hostels.
 - Private complaints are visible only to the student and the staff handling them.
 - Staff see only their own department's complaints; Hostel staff see only their assigned hostels. Items outside your scope behave as if they do not exist.
+- Comments are seen only by the student who raised the complaint and the staff handling it. They never appear in the campus feed, and they show the author's name and role, never an email address.
 
 ## 8. Troubleshooting
 
@@ -245,4 +258,5 @@ Residence declarations are **Pending**, **Verified** or **Rejected**.
 | Admin: a hostel appears under **Hostel coverage gaps** | Assign at least one Hostel staff member to it (section 5.1) |
 | Campus Feed: "Hostel complaints require a verified student residence" | Declare your hostel, wing, and floor on **Profile** (section 3.6) and wait for Hostel staff approval |
 | Staff/Admin search shows "No matching complaints" | Use **Clear filters**; staff search is scoped strictly to your department and assigned hostels |
+| "Comments aren't available for this complaint" | The complaint is not yours, or (for staff) not in your department or assigned hostels |
 | A page shows "Couldn't load …" | Check your connection and use **Try again**; if it continues, contact the CCMS team |
