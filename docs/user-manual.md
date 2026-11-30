@@ -138,7 +138,7 @@ Changing a verified residence sends it back to **Pending** (pausing HMC group fe
 
 ### 3.7 Comments: talk to staff about a complaint
 
-Open a complaint from **My complaints**. Under **Status History** there is a **Comments** section where you and the staff handling the complaint can write to each other.
+Open a complaint from **My Complaints**. Under **Status History** there is a **Comments** section where you and the staff handling the complaint can write to each other.
 
 1. Type your message in **Add a comment** (up to 1000 characters; the counter shows how many you have used).
 2. Choose **Post comment**. Your message appears at the bottom of the thread, marked **You**.
