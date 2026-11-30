@@ -188,18 +188,16 @@ A Hostel staff member with no assigned hostels sees **No hostels assigned to you
 
 ![Admin overview](user-manual/images/14-admin-dashboard.jpg)
 
-The **System overview** page shows:
+The admin workspace is split into focused sidebar destinations:
 
-- **Complaint statistics by status**: total, submitted, in progress, resolved and reopened, across all departments.
-- **Resolution performance (rolling 30 days)**: how many complaints were resolved in the window, and the median, fastest and longest resolution times.
-- **Active departments**: each department's scope and its number of complaints.
-- **Service status**: whether the API and database are healthy, plus the version and environment. Use **Check again** to refresh.
-
-Administrators can also open the **Campus feed**, which shows every published complaint.
+- **Dashboard** (`/admin`): **Admin metrics & system overview**, showing **Complaint statistics by status**, **Resolution performance (rolling 30 days)**, **Complaints by department** / active departments, **Hostel coverage gaps**, and **Service status** (use **Check again** to refresh).
+- **Complaint Management** (`/admin/complaints`): Search across **all** departments by complaint reference, title, description, location, or student name/email, filter by department, status, or hostel, and inspect read-only complaint details and status history.
+- **Staff & Hostel Management** (`/admin/staff`): Assign hostels to Hostel-department staff (section 5.1).
+- **Campus Feed** (`/feed`): Browse published public complaints across all departments and hostels (hostel filter available under the **Hostel** department).
 
 ### 5.1 Assign hostels to Hostel staff
 
-Open **Staff & Hostel Management** (shown below **System overview** on the earlier layout). The **Staff Hostel Assignments** panel lists every staff member with their email, department and **Currently assigned** hostels.
+Open **Staff & Hostel Management** (`/admin/staff`). The **Staff Hostel Assignments** panel lists every staff member with their email, department and **Currently assigned** hostels.
 
 1. Find the Hostel-department staff member and tick the hostels they look after under **Assign hostels** (untick a hostel to remove it).
 2. Choose **Save assignments**. A confirmation appears above the list, and **Currently assigned** updates (`No hostels` when none remain).
@@ -209,9 +207,9 @@ Only staff in the active **Hostel** department can have hostels (non-Hostel rows
 
 ### 5.2 Hostel coverage gaps
 
-The **Hostel coverage gaps** panel on the admin **Dashboard** / **System overview** lists active hostels that have open **Hostel-department** complaints mapped to a hostel floor (`Submitted`, `In progress` or `Reopened`) but no active **Hostel-department** staff member assigned, with the number of open complaints for each. Only assigning an active Hostel-department staff member closes a gap.
+The **Hostel coverage gaps** panel on admin **Dashboard** (`/admin`) lists active hostels that have open **Hostel-department** complaints mapped to a hostel floor (`Submitted`, `In progress` or `Reopened`) but no active **Hostel-department** staff member assigned, with the number of open complaints for each. Only assigning an active Hostel-department staff member closes a gap.
 
-Unassigned Hostel staff cannot see or work on those complaints from their staff queue until assigned (though published public complaints may still be visible in the **Campus feed** to the affected HMC group). Assign staff to those hostels in **Staff Hostel Assignments** (section 5.1), then reload **Dashboard** / **System overview** to refresh the list. When every hostel with open complaints has assigned staff, the panel shows "No coverage gaps. All hostels with open complaints have assigned staff."
+Unassigned Hostel staff cannot see or work on those complaints from their staff queue until assigned (though published public complaints may still be visible in the **Campus feed** to the affected HMC group). Assign staff to those hostels in **Staff Hostel Assignments** (section 5.1), then return to or reload **Dashboard** (`/admin`) to refresh the list. When every hostel with open complaints has assigned staff, the panel shows "No coverage gaps. All hostels with open complaints have assigned staff."
 
 ## 6. Complaint statuses
 
