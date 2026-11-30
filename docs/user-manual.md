@@ -136,7 +136,7 @@ Changing a verified residence sends it back to **Pending** (pausing HMC group fe
 
 ## 4. Staff
 
-### 4.1 Staff overview
+### 4.1 Complaint Management
 
 ![Staff overview for a staff member with two hostels](user-manual/images/09-staff-dashboard.jpg)
 
@@ -144,8 +144,8 @@ Changing a verified residence sends it back to **Pending** (pausing HMC group fe
 
 **Hostel department staff** work only on the hostels assigned to them:
 
-- The header and **Assigned hostels** show which hostels you cover.
-- The complaint queue and the residence queue contain only those hostels.
+- The header **Assigned hostels** line (and your **Profile**) lists the hostels you cover, with **Complaints** (`/staff`) and **Residence requests** (`/staff/residences`) tabs matching the **Complaint Management** and **Residence Verification** sidebar links.
+- Both queues contain only your assigned hostels.
 - **Filter by hostel** lists only your hostels. **All my hostels** shows all of them together.
 - Hostel assignments are set by an administrator. If yours look wrong, contact an administrator.
 
@@ -155,7 +155,7 @@ Staff in other departments (IT Services, Library and so on) see their whole depa
 
 ![Complaint details for staff](user-manual/images/10-staff-complaint-detail.jpg)
 
-1. Use **Filter by status** (and **Filter by hostel** for Hostel staff) to narrow the queue. The queue shows 20 complaints per page; use **Previous** and **Next** to move between pages.
+1. Use **Search complaints** (by reference such as `CMP-8`, title, description, or location) along with **Filter by status**, date range, sort order, and **Filter by hostel** (Hostel staff) to narrow the queue (choose **Clear filters** to reset). Results stay strictly within your department and assigned hostels, shown 20 per page.
 2. Select a complaint to see its details, location and status history. Reopened complaints are marked **Reopened complaint**.
 
 ![Updating a complaint's status](user-manual/images/11-staff-status-update.jpg)
@@ -170,7 +170,7 @@ If CCMS says a complaint is **not in your assigned hostels**, your hostel assign
 
 ![Residence verification queue](user-manual/images/12-staff-residence-queue.jpg)
 
-The **Residence verification queue** lists students' residence declarations for your hostels.
+Open **Residence Verification** (`/staff/residences`, or switch to the **Residence requests** tab). The **Residence verification queue** lists students' residence declarations for your hostels; approving a declaration grants the student verified access to that floor's HMC group in **Campus Feed**.
 
 1. Use the status filter to see **Pending verification**, **Verified** or **Rejected** declarations.
 2. For a pending declaration, check the student's hostel, wing and floor.
