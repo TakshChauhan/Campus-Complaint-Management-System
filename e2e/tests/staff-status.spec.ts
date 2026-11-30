@@ -6,7 +6,7 @@ test.describe('Staff status update', () => {
 
   test('department staff move a complaint to in progress with a remark', async ({ page }) => {
     await page.goto('/staff');
-    await expect(page.getByText('Department complaint queue')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Complaints', level: 1 })).toBeVisible();
 
     await page.getByRole('button', { name: new RegExp(escapeRegExp(SEED.openTitle)) }).first().click();
     await expect(page.getByRole('heading', { name: 'Update complaint status' })).toBeVisible();
@@ -28,7 +28,7 @@ test.describe('Staff department scope', () => {
 
   test('Hostel staff see their assigned Hostel complaint and do not see an IT Services complaint', async ({ page }) => {
     await page.goto('/staff');
-    await expect(page.getByText('Department complaint queue')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Complaints', level: 1 })).toBeVisible();
     await expect(page.getByLabel('Loading complaints')).toHaveCount(0);
 
     // Queue item buttons are prefixed with "#<id> — <title>".
