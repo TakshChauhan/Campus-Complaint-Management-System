@@ -20,6 +20,8 @@ Playwright tests for CCMS in `e2e/tests/`.
 
 Running `seed_e2e.py` resets only those E2E accounts, `e2e.warden`/`e2e.new.warden` hostel assignments, `e2e.student`'s residence declaration, and `e2e.student`'s complaints. No other user, hostel, assignment, or complaint is modified or deleted.
 
+The suite covers the redesigned routes (`/admin/staff`, `/staff/residences`, `/admin/complaints`, `/profile`) and includes `tests/final-features.spec.ts` for role-specific sidebars, Profile display-name editing, scoped staff/admin complaint search, and fail-closed HMC Campus Feed behaviour.
+
 ## Local runs
 
 1. Install dependencies once:
