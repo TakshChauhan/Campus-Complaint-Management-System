@@ -57,6 +57,8 @@ def _list(
 ) -> tuple[list[CommentOut], int]:
     query = db.query(ComplaintComment).filter(ComplaintComment.complaint_id == complaint_id)
     total = query.count()
+    if offset >= total:
+        return [], total
     comments = (
         query.options(joinedload(ComplaintComment.author))
         .order_by(ComplaintComment.created_at.asc(), ComplaintComment.id.asc())
