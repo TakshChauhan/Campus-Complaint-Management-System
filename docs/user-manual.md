@@ -225,6 +225,7 @@ Residence declarations are **Pending**, **Verified** or **Rejected**.
 ## 7. Privacy
 
 - Public complaints never show the student's name, email or roll number.
+- Hostel-located public complaints follow **HMC group isolation**: verified students see only published complaints mapped to their own canonical wing-pair/floor HMC group; unverified students and unmapped floors fail closed without exposing other groups or hostels.
 - Private complaints are visible only to the student and the staff handling them.
 - Staff see only their own department's complaints; Hostel staff see only their assigned hostels. Items outside your scope behave as if they do not exist.
 
@@ -240,4 +241,6 @@ Residence declarations are **Pending**, **Verified** or **Rejected**.
 | Staff: "not in your assigned hostels" | Your assignments changed; choose **Refresh** |
 | Admin: "User must be staff in the active Hostel department" | Hostels can only be assigned to staff in the Hostel department (section 5.1) |
 | Admin: a hostel appears under **Hostel coverage gaps** | Assign at least one Hostel staff member to it (section 5.1) |
+| Campus Feed: "Hostel complaints require a verified student residence" | Declare your hostel, wing, and floor on **Profile** (section 3.6) and wait for Hostel staff approval |
+| Staff/Admin search shows "No matching complaints" | Use **Clear filters**; staff search is scoped strictly to your department and assigned hostels |
 | A page shows "Couldn't load …" | Check your connection and use **Try again**; if it continues, contact the CCMS team |
