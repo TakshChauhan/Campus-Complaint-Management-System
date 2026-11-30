@@ -41,6 +41,23 @@ Per the 30 Nov allocation, all four profiles were executed against an **isolated
 
 Raw CSV files: `perf/results/smoke-20261130-local_stats.csv`, `perf/results/load-20261130-local_stats.csv`, `perf/results/progressive-20261130-local_stats.csv`, `perf/results/spike-20261130-local_stats.csv`.
 
+**Per-endpoint p95 (`progressive`, 10 → 100 users, worst-case run):**
+
+| Endpoint | Requests | Failures | Avg (ms) | p95 (ms) | Max (ms) |
+| --- | --- | --- | --- | --- | --- |
+| `POST /departments/suggest` | 640 | 8 | 802 | 58 | 30212 |
+| `POST /complaints/duplicate-suggestions` | 1267 | 2 | 290 | 23 | 30239 |
+| `GET /departments` | 1257 | 8 | 408 | 20 | 30209 |
+| `GET /feeds/departments/{id}` | 1958 | 8 | 240 | 19 | 30235 |
+| `GET /complaints/mine` | 2592 | 11 | 341 | 18 | 30208 |
+| `GET /health/ready` | 671 | 4 | 434 | 9 | 30148 |
+
+### Bottlenecks observed
+
+- **1–20 users (`smoke`, `load`) and brief 100-user `spike`:** `0.00%` errors across 7,145 combined requests; all endpoint p95 latencies remained `9–21 ms` (peak `50.5 req/s`).
+- **Sustained 90–100 users (`progressive`):** At sustained 100 concurrent users, `41` requests (`0.49%`) failed after ~30 seconds with `500` / `503` (`max 30,239 ms`). Server logs recorded `sqlalchemy.exc.TimeoutError: QueuePool limit of size 5 overflow 10 reached, connection timed out, timeout 30.00`. Because SQLAlchemy's default `QueuePool` allows at most `15` concurrent DB connections (`5 + 10`) per worker while synchronous endpoints hold a session for the request duration, sustained concurrency above ~90 simulated users queues behind the pool.
+- **Slowest endpoint at p95:** `POST /departments/suggest` (`58 ms` p95) and `POST /complaints/duplicate-suggestions` (`23 ms` p95), both still well inside the 2000 ms NFR-2 target.
+
 ### 4.2 Hosted staging (Render) — pending
 
 | Date / time | Commit on staging | Profile | Requests | Avg (ms) | p95 (ms) | Max (ms) | Error rate | Peak req/s | Meets NFR-2? |
