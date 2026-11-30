@@ -279,22 +279,23 @@ def package_diagram():
     arrow(ax, dependencies, models, start=(0.95, 6.15), end=(3.35, 2.95), rad=0.28)
     arrow(ax, dependencies, db, start=(0.75, 6.15), end=(3.35, 1.0), rad=0.25)
     # Known shortcut: a few routers still query models directly.
-    arrow(ax, api, models, "direct ORM query\n(e.g. /history)", dashed=True, color="#c62828",
-          start=(5.55, 8.1), end=(5.2, 3.45), rad=-0.35, label_offset=(1.0, 0.0), label_size=7.6)
-    # db/base.py imports every model so Alembic sees the metadata.
+    arrow(ax, api, models, "direct ORM query\n(history, staff, users)", dashed=True, color="#c62828",
+          start=(5.55, 8.1), end=(5.2, 3.45), rad=-0.35, label_offset=(1.0, 0.0), label_size=7.4)
+    # db/base.py imports every model so Alembic sees the metadata; db/session.py imports core.
     arrow(ax, db, models, "registers all\nmodels (Alembic)", dashed=True, color=MUTED,
           start=(5.4, 1.4), end=(5.4, 2.55), label_offset=(1.05, 0.0), label_size=7.6)
+    arrow(ax, db, core, start=(5.7, 1.15), end=(7.2, 3.65), rad=0.22)
 
     # ---- Frontend -------------------------------------------------------
     frame(ax, 9.15, 0.3, 7.6, 9.85, "frontend", "frontend/src  (TypeScript · React)")
     FW = 2.0
     app = package(ax, 12.0, 8.1, FW, H, "App", "main.tsx, routes", kind="layer")
     routes = package(ax, 9.45, 6.55, FW, H, "routes", "role guards")
-    pages = package(ax, 12.0, 6.55, FW, H, "pages", "11 screens")
+    pages = package(ax, 12.0, 6.55, FW, H, "pages", "15 screens")
     layouts = package(ax, 9.45, 4.65, FW, H, "layouts", "AppShell")
-    context = package(ax, 12.0, 4.65, FW, H, "context", "AuthContext")
-    hooks = package(ax, 14.5, 4.65, FW, H, "hooks")
-    components = package(ax, 9.45, 2.65, FW, H, "components", "+ components/ui")
+    context = package(ax, 12.0, 4.65, FW, H, "context", "Auth + Web Locks")
+    hooks = package(ax, 14.5, 4.65, FW, H, "hooks", "+ utils/crypto")
+    components = package(ax, 9.45, 2.65, FW, H, "components", "ui + workspace")
     fe_api = package(ax, 12.0, 2.65, FW, H, "api", "typed REST calls")
     lib = package(ax, 14.5, 2.65, FW, H, "lib", "format, access")
     types = package(ax, 12.0, 0.65, FW, H, "types", "types.ts")
@@ -303,6 +304,7 @@ def package_diagram():
         (app, pages), (app, routes), (routes, layouts), (pages, layouts), (pages, context),
         (pages, hooks), (pages, components), (pages, lib), (layouts, components),
         (context, fe_api), (components, fe_api), (fe_api, types), (lib, types),
+        (components, hooks), (layouts, fe_api),
     ):
         arrow(ax, a, b)
     arrow(ax, components, types, start=(10.45, 2.65), end=(12.0, 1.1), rad=0.2)
