@@ -5,7 +5,7 @@ test.use({ storageState: storageFor('admin') });
 
 test.describe('Admin staff hostel assignment', () => {
   test('admin assigns a hostel to a Hostel staff member', async ({ page }) => {
-    await page.goto('/admin');
+    await page.goto('/admin/staff'); // assignments moved to the Staff & hostels page
 
     const card = page.getByRole('article', { name: 'Hostel assignments for E2E New Warden' });
     await expect(card).toBeVisible();
