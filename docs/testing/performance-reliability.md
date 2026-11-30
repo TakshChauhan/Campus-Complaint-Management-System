@@ -60,6 +60,8 @@ Raw CSV files: `perf/results/smoke-20261130-local_stats.csv`, `perf/results/load
 
 ### 4.2 Hosted staging (Render) — pending
 
+Hosted Render runs are **not** executed without explicit authorization (per the 30 Nov allocation rule: never load-test Render/Vercel/Supabase without approval).
+
 | Date / time | Commit on staging | Profile | Requests | Avg (ms) | p95 (ms) | Max (ms) | Error rate | Peak req/s | Meets NFR-2? |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | smoke | | | | | | | |
@@ -67,21 +69,16 @@ Raw CSV files: `perf/results/smoke-20261130-local_stats.csv`, `perf/results/load
 | | | progressive | | | | | | | |
 | | | spike | | | | | | | |
 
-Per-endpoint p95 and the Locust CSVs for each run go in `perf/results/` and are linked here.
-
-### Bottlenecks
-
-To be filled from the staging runs: the slowest endpoints at p95, the number of users at which errors or latency start to rise, and the likely cause (for example the free-tier Render instance, Supabase connection limits, or the TF-IDF duplicate check).
-
 ## 5. Reliability (uptime)
 
-The plan asks for an UptimeRobot monitor on staging `/health` from Fri 20 Nov to Wed 2 Dec. **It was not set up on 20 Nov**, because the task had no owner until the handover on 22 Nov, so monitoring starts late.
+- **Isolated local staging session (30 Nov 2026, 16:00–16:28 IST):** `/health/ready` returned `200 {"ready":true,"database":"operational"}` before every profile (`smoke`, `spike`, `load`, `progressive`) and at the end of the session; during the peak saturation window of `progressive` at 100 users, `4 / 671` `/health/ready` probes (`0.60%`) returned `503` due to the `QueuePool` 30 s timeout above.
+- **Hosted UptimeRobot monitor:** The plan asks for an UptimeRobot monitor on staging `/health` from Fri 20 Nov to Wed 2 Dec. **It was not set up on 20 Nov**, because the task had no owner until the handover on 22 Nov, and external hosted monitoring still needs to be recorded once configured.
 
 | Item | Value |
 | --- | --- |
 | Monitor | UptimeRobot HTTP(s), `https://ccms-staging-api.onrender.com/health/ready`, every 5 min |
-| Period | from the day the monitor is created (fill in) to Wed 2 Dec 2026 |
-| Uptime % | |
-| Incidents | |
+| Period | Pending UptimeRobot dashboard setup → Wed 2 Dec 2026 |
+| Uptime % | Local session: 99.40% on `/health/ready` under peak 100-user load (667/671) · Hosted UptimeRobot: pending |
+| Incidents | Local 100-user `QueuePool` saturation (4 × `503` at 16:28 IST) |
 
 Known before monitoring started: on 21 Nov 2026 a manual request to `/health/ready` returned `200 {"ready": true, "database": "operational"}`. Render's free tier sleeps when idle, so the first request after a pause can be slow or time out. Any incident that matches that pattern should be reported as a cold start, not an outage.
