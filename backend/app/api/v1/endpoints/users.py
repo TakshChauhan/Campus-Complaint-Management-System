@@ -5,7 +5,7 @@ from app.db.session import get_db
 from app.dependencies.auth import get_current_user, require_student
 from app.models.user import User
 from app.schemas.residence import MyResidence, ResidenceUpdate
-from app.schemas.user import UserSafeResponse
+from app.schemas.user import UserProfileUpdate, UserSafeResponse
 from app.services.residence_service import get_my_residence, set_my_residence
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -26,6 +26,34 @@ router = APIRouter(prefix="/users", tags=["Users"])
 def read_current_user(
     current_user: User = Depends(get_current_user),
 ) -> UserSafeResponse:
+    return UserSafeResponse.model_validate(current_user)
+
+
+@router.patch(
+    "/me",
+    response_model=UserSafeResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Update the authenticated user's own profile",
+    description=(
+        "Only `name` can be changed. The user is always the token's own account, so no other "
+        "account can be edited; role, email, department and verification state cannot be "
+        "changed here (unknown fields are rejected with 422)."
+    ),
+    responses={
+        401: {"description": "Missing, expired, or invalid bearer token"},
+        403: {"description": "User account is deactivated"},
+        422: {"description": "Invalid name, or a field that cannot be changed"},
+    },
+)
+def update_current_user(
+    payload: UserProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> UserSafeResponse:
+    current_user.name = payload.name
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
     return UserSafeResponse.model_validate(current_user)
 
 
