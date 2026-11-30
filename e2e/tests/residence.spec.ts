@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SEED, storageFor } from './helpers';
+import { ACCOUNTS, SEED, storageFor } from './helpers';
 
 test.describe('Residence declaration and verification', () => {
   test('student declares a residence, Hostel staff approve it, student sees Verified', async ({ browser }) => {
@@ -17,11 +17,15 @@ test.describe('Residence declaration and verification', () => {
     await student.getByRole('button', { name: 'Save residence' }).click();
     await expect(student.getByText('Verification pending')).toBeVisible();
 
-    // 2. Hostel staff assigned to that hostel approve it.
+    // 2. Hostel staff assigned to that hostel approve only the test student's card.
     await warden.goto('/staff');
     await expect(warden.getByText('Residence verification queue')).toBeVisible();
-    await expect(warden.getByText('e2e.student@dau.ac.in')).toBeVisible();
-    await warden.getByRole('button', { name: 'Approve residence' }).first().click();
+    const card = warden
+      .locator('article.staff-residence-item')
+      .filter({ hasText: ACCOUNTS.student })
+      .first();
+    await expect(card).toBeVisible();
+    await card.getByRole('button', { name: 'Approve residence' }).click();
     await expect(warden.getByText('Decision submitted')).toBeVisible();
 
     // 3. Student sees the result.
