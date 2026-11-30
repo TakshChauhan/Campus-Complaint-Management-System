@@ -1082,9 +1082,9 @@ interface CommentCreate {
 }
 ```
 
-Unknown fields are rejected (`422`). A blank or whitespace-only body, or one over 1000 characters after stripping, gives `422`.
+Unknown fields are rejected (`422`). A blank or whitespace-only body, one containing null characters (`\u0000`), or one over 1000 characters after stripping, gives `422`.
 
-**List query parameters (GET):** `limit` (default `50`, `1`–`100`), `offset` (default `0`, `≥ 0`). Out-of-range values give `422`. `X-Total-Count` is the total number of comments on the complaint. Comments are ordered **oldest first** (`created_at`, then `id`).
+**List query parameters (GET):** `limit` (default `50`, `1`–`100`), `offset` (default `0`, `0`–`2,147,483,647`). Out-of-range values give `422`. `X-Total-Count` is the total number of comments on the complaint. Comments are ordered **oldest first** (`created_at`, then `id`).
 
 **Response:**
 
