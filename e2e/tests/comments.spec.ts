@@ -15,9 +15,26 @@ test.describe('Complaint comments', () => {
     const student = await studentContext.newPage();
     const staff = await staffContext.newPage();
 
-    // 1. Student opens their complaint: no comments yet, then posts one.
-    await student.goto('/complaints');
-    await student.getByText(SEED.openTitle, { exact: true }).click();
+    // 1. Student creates a fresh complaint for this run so the thread starts empty.
+    const freshTitle = `E2E comments thread ${Date.now()}`;
+    await student.goto('/complaints/new');
+    await student.getByLabel('Complaint title').fill(freshTitle);
+    await student
+      .getByLabel('Description')
+      .fill('Created during the E2E run to test a clean comment thread end to end.');
+    await student.getByLabel('Department').selectOption({ label: 'IT Services' });
+
+    const createComplaintPromise = student.waitForResponse(
+      (res) => res.url().endsWith('/api/v1/complaints') && res.request().method() === 'POST',
+    );
+    await student.getByRole('button', { name: 'Submit complaint' }).click();
+    const createComplaintRes = await createComplaintPromise;
+    expect(createComplaintRes.status()).toBe(201);
+    const createdComplaint = (await createComplaintRes.json()) as { id: number };
+    const complaintId = createdComplaint.id;
+
+    // 2. Student opens the new complaint: no comments yet, then posts one with extra spaces.
+    await student.goto(`/complaints/${complaintId}`);
     await expect(student.getByText('No comments yet')).toBeVisible();
 
     const post = student.getByRole('button', { name: 'Post comment' });
@@ -27,9 +44,9 @@ test.describe('Complaint comments', () => {
     await expect(studentItem).toBeVisible();
     await expect(studentItem.getByText('You', { exact: true })).toBeVisible();
 
-    // 2. Staff in the handling department see it, labelled Student with the name, and reply.
+    // 3. Staff in the handling department open that exact complaint ID, see it, and reply.
     await staff.goto('/staff');
-    await staff.getByRole('button', { name: new RegExp(SEED.openTitle) }).first().click();
+    await staff.getByRole('button', { name: new RegExp(`^#${complaintId}\\b`) }).click();
     const fromStudent = thread(staff).getByRole('listitem').filter({ hasText: STUDENT_MESSAGE });
     await expect(fromStudent).toBeVisible();
     await expect(fromStudent.getByText('Student', { exact: true })).toBeVisible();
