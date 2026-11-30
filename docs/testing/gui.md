@@ -66,7 +66,7 @@ This is the first check of the comments UI against the real comments API. #123's
 
 On 29 Nov 2026 (#131), `e2e/tests/comments.spec.ts` was updated to create a fresh complaint per run (by `POST /api/v1/complaints` ID) and verify the exact trimmed comment bodies from the reloaded `GET /comments` API response and UI `.comment__body` text. Combining #115 (`7575410`), #123 (`fb458ca`), #121 (`ebf4e4b`) and #124 in a temporary test worktree, two consecutive local runs (fresh DB and `E2E_KEEP_DB=1` against the same DB, Chrome via `E2E_BROWSER_CHANNEL=chrome`) both passed: **18 / 18 passed** in each run.
 
-On 30 Nov 2026, in a disposable local integration worktree combining `main` (`6433c80`) + clean ZIP patches `01–06` + #115 + #123 + #121 + #124 with `patches/after-team-prs/after-121-adapt-gui-tests.diff` (`/admin/staff`, `/staff/residences`, `Complaints` heading, `ccms_auth_token` wait) and a new `final-features.spec.ts` covering all four role sidebars, Profile name editing, staff/admin complaint search, and the HMC Campus Feed notice, the full Playwright suite passed **23 / 23** in 42.1 s (alongside **1048 passed, 8 skipped** backend pytest and **255 passed** frontend Vitest + clean `tsc` and production build).
+On 30 Nov 2026, after committing the adapted routes/selectors (`/admin/staff`, `/staff/residences`, `Complaints` heading, `ccms_auth_token` wait) and `e2e/tests/final-features.spec.ts` directly on #121, a disposable local integration worktree combining `origin/main` (`d7e3f47`, including #138 and #139) + final UI/HMC changes + #115 + #123 + #121 + #124 passed the full Playwright suite in Chrome: **23 / 23 passed** in 41.3 s (tests 1–14, 5 `final-features.spec.ts` checks, and 4 auth setup steps).
 
 ## 4. Defect found
 
