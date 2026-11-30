@@ -21,9 +21,15 @@ Campus Complaint Management System (CCMS) for Dhirubhai Ambani University. This 
 | --- | --- | --- |
 | **Student** | Anyone who registers with a university email | Raise complaints, track and reopen their own complaints, declare their hostel residence, read the campus feed |
 | **Staff** | Department staff, created by the CCMS team | Work on complaints in their own department; Hostel staff also verify residence declarations for their assigned hostels |
-| **Admin** | Campus administrators | See complaint metrics for the whole campus, service status, and every department; assign hostels to Hostel staff and spot hostels with no staff |
+| **Admin** | Campus administrators | View campus-wide metrics and service status, search every complaint, manage Hostel staff assignments, and spot uncovered hostels |
 
-The left-hand menu changes with your role. Students see **Dashboard, Campus feed, Raise complaint, My complaints, Profile**. Staff see **Staff overview, Campus feed, Profile**. Administrators see **System overview, Campus feed, Profile**.
+The left-hand menu changes with your role:
+
+- **Student:** **Dashboard** (`/dashboard`), **Campus Feed** (`/feed`), **Raise Complaint** (`/complaints/new`), **My Complaints** (`/complaints`).
+- **Staff:** **Complaint Management** (`/staff`), **Campus Feed** (`/feed`); Hostel-department staff also see **Residence Verification** (`/staff/residences`).
+- **Admin:** **Dashboard** (`/admin`), **Complaint Management** (`/admin/complaints`), **Staff & Hostel Management** (`/admin/staff`), **Campus Feed** (`/feed`).
+
+Your name, initials, and role sit in the account block at the bottom of the left-hand menu; select it to open **Profile** (`/profile`). **Sign out** is directly below. *(Existing screenshots below reflect the earlier menu layout before the navigation redesign.)*
 
 ## 2. Getting started
 
