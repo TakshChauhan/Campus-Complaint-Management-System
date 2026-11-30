@@ -194,10 +194,10 @@ Administrators can also open the **Campus feed**, which shows every published co
 
 ### 5.1 Assign hostels to Hostel staff
 
-The **Staff Hostel Assignments** panel lists every staff member with their email and department.
+Open **Staff & Hostel Management** (shown below **System overview** on the earlier layout). The **Staff Hostel Assignments** panel lists every staff member with their email, department and **Currently assigned** hostels.
 
-1. Find the staff member and tick the hostels they look after under **Assign hostels**.
-2. Choose **Save assignments**. A confirmation appears above the list.
+1. Find the Hostel-department staff member and tick the hostels they look after under **Assign hostels** (untick a hostel to remove it).
+2. Choose **Save assignments**. A confirmation appears above the list, and **Currently assigned** updates (`No hostels` when none remain).
 
 Only staff in the active **Hostel** department can have hostels. Saving hostels for anyone else shows "User must be staff in the active Hostel department". A Hostel staff member with no hostels sees "No hostels assigned to you yet" until you assign at least one.
 
