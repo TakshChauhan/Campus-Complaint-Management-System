@@ -49,26 +49,26 @@ The arrows were taken from the real `import` statements in `backend/app` and `fr
 | --- | --- | --- |
 | `api` | FastAPI routers (`api/v1/endpoints`). Turn HTTP into function calls: path/query parsing, status codes, `X-Total-Count`. No business rules. | `services`, `schemas`, `dependencies` |
 | `dependencies` | Request-scoped dependencies: `get_current_user` (JWT → active `User`), `RoleChecker` (`require_student`, `require_staff`, …). | `core`, `db`, `models` |
-| `services` | Business rules and access control: complaint lifecycle, hostel scope (S4-04), feeds and publication, residences, metrics, duplicates, comments. | `repositories`, `models`, `schemas`, `core` |
+| `services` | Business rules and access control: complaint lifecycle, hostel scope (S4-04), HMC group policy (`hmc_pairs`), shared `complaint_search`, feeds and publication, residences, metrics, duplicates (and comments when PR #115 merges). | `repositories`, `models`, `schemas`, `core` |
 | `repositories` | Reusable query helpers (locations, residences, staff–hostel assignments). | `models` |
 | `schemas` | Pydantic request/response models (DTOs). They decide exactly which fields leave the server. | `core` |
 | `models` | SQLAlchemy ORM classes, one per table. | `db` |
-| `db` | Declarative `Base`, engine and session (`get_db`). `db/base.py` imports every model so Alembic sees the full metadata; that is the dashed `db → models` arrow. | `models` (registration only) |
+| `db` | Declarative `Base`, engine and session (`get_db`). `db/base.py` imports every model so Alembic sees the full metadata (dashed `db → models`); `db/session.py` reads `core.config`. | `models` (registration), `core` |
 | `core` | Settings (`config.py`), password hashing and JWT (`security.py`), rate limiter. | — |
 
 ### Frontend packages (`frontend/src`)
 
 | Package | Responsibility |
 | --- | --- |
-| `App` / `main.tsx` | Mounts the router and the auth provider |
+| `App` / `main.tsx` | Mounts the router (`AppRoutes`) and the auth provider |
 | `routes` | Route guards: a signed-out user is redirected to `/login`; a signed-in user with the wrong role sees a "not available for your account" page with a link to their overview |
-| `pages` | One component per screen (login, register, raise complaint, my complaints, complaint detail, campus feed, staff dashboard, admin dashboard, profile, …) |
-| `layouts` | Shared page chrome (`AppShell`, `AuthLayout`) |
-| `components` | Reusable widgets (`ComplaintStatusTimeline`, `LocationPicker`, `DuplicateComplaintWarning`, `components/ui`) |
-| `context` | `AuthContext`: the signed-in user and token |
-| `hooks` | Shared React hooks |
-| `api` | Typed functions, one module per backend area (`complaints.ts`, `staff.ts`, `admin.ts`, …) |
-| `lib` | Pure helpers: formatting, role/access checks, config |
+| `pages` | 15 screen components (`LoginPage`, `RegisterPage`, `StudentDashboard`, `RaiseComplaintPage`, `MyComplaintsPage`, `ComplaintDetailPage`, `CampusFeedPage`, `StaffDashboard`, `AdminDashboard`, `AdminComplaintsPage`, `AdminStaffPage`, `ProfilePage`, `VerifyEmailPage`, `ResendVerificationPage`, `NotFoundPage`) |
+| `layouts` | Shared page chrome (`AppShell`, `AuthLayout`, role sidebar navigation) |
+| `components` | Reusable widgets (`ComplaintStatusTimeline`, `LocationPicker`, `DuplicateComplaintWarning`, `CoverageGapsSection`, `components/ui`, `workspace` primitives) |
+| `context` | `AuthContext`: per-tab token state and Web Lock cross-tab synchronization |
+| `hooks` / `utils` | Shared React hooks (`useMediaState`) and browser crypto helpers (`utils/crypto.ts`) |
+| `api` | Typed functions, one module per backend area (`complaints.ts`, `staff.ts`, `admin.ts`, `users.ts`, …) |
+| `lib` | Pure helpers: formatting, role/access checks, config, client router, `assets` (`campusPhotos`) |
 | `types` | Shared TypeScript types that mirror the backend schemas |
 
 The frontend `api` package talks to the backend `api` package over HTTPS/JSON. That is a runtime call, not an import, so the two halves can be built, tested and deployed separately; `docs/API_CONTRACT.md` is the agreement between them.
@@ -83,7 +83,7 @@ Dependencies point one way: **router → service → repository/model → db**. 
 - A service holds the rule and the transaction. For example, `complaint_lifecycle_service.update_department_complaint_status` checks the transition table, updates the complaint and writes the history row in one commit.
 - Schemas sit beside the services rather than below them, because both routers (response models) and services (building responses) use them.
 
-**Known shortcuts (honest state on 17 Nov).** Three routers still query the database directly instead of calling a service: `complaints.py` (the `/history` route), `admin_staff.py` and `staff_scope.py`. These are the red dashed arrow in the package diagram. They work and are tested, but they are the first place to refactor: their access checks would be easier to reuse if they lived in a service.
+**Known shortcuts (verified 30 Nov).** Four routers still issue direct ORM queries/updates instead of calling a service: `complaints.py` (the `/history` route), `admin_staff.py`, `staff_scope.py`, and `users.py` (`PATCH /users/me`). These are the red dashed arrow in the package diagram. They work and are tested, and remain the primary place to extract service helpers next.
 
 ---
 
@@ -107,6 +107,6 @@ Every privacy rule in CCMS is an access check: a student sees only their own com
 | **Repository** | `app/repositories/` (locations, residences, staff–hostel assignments) | Queries used by several services are written once and keep SQL details out of the rules. Simple one-off queries stay in the service; we did not wrap every table in a repository |
 | **Dependency injection** | FastAPI `Depends`: `get_db`, `get_current_user`, `require_student` / `require_staff` / `require_admin` | Routers declare what they need instead of creating it. Tests replace `get_db` with an in-memory SQLite session through `app.dependency_overrides`, with no change to app code |
 | **Data Transfer Object** | `app/schemas` (Pydantic) | The response model is the allow-list of fields that leave the server. This is how feeds never return `description` or reporter identity, and comments never return email or user id |
-| **Strategy** | `email_service`: `SmtpEmailSender`, `ResendEmailSender`, `MockEmailSender` behind one `EmailSender` interface | The provider is chosen by configuration; tests use the mock |
-| **State machine (transition table)** | `STAFF_ALLOWED_TRANSITIONS` in `complaint_lifecycle_service` | Allowed status changes are data, so adding Reject (S5-03) is one table edit plus tests, not new branching code |
-| **Migrations as code** | Alembic `versions/0001`–`0014` (0015+ in Sprint 5) | Schema changes are reviewed, ordered and reversible; tests check that the migrated schema matches the ORM |
+| **Strategy** | `email_service`: `GmailApiEmailSender`, `SmtpEmailSender`, `ResendEmailSender`, `MockEmailSender` behind one `EmailSender` interface | The provider is chosen by configuration (`gmail_api` added in PR #127 for Render); tests use the mock |
+| **State machine (transition table)** | `STAFF_ALLOWED_TRANSITIONS` in `complaint_lifecycle_service` | Allowed status changes are data (`submitted`/`in_progress`/`reopened` → `resolved`; Reject S5-03 remains pending until approved) |
+| **Migrations as code** | Alembic `versions/0001`–`0017` (single head `0017_password_reset_tokens`) | Schema changes are reviewed, ordered and reversible; tests check that the migrated schema matches the ORM |
