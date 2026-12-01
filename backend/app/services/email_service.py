@@ -371,7 +371,7 @@ class SmtpEmailSender(EmailSender):
                 if self.username and self.password:
                     server.login(self.username, self.password)
                 server.sendmail(self.username, [to_email], msg.as_string())
-            logger.info("Verification email sent via sandbox SMTP to %s", to_email)
+            logger.info("Verification email sent via sandbox SMTP")
         except Exception as exc:
             logger.error("Failed to deliver verification email via SMTP: %s", str(exc))
             raise EmailDeliveryError(f"SMTP delivery failed: {str(exc)}") from exc
@@ -406,7 +406,7 @@ class SmtpEmailSender(EmailSender):
                 if self.username and self.password:
                     server.login(self.username, self.password)
                 server.sendmail(self.username, [to_email], msg.as_string())
-            logger.info("Password reset email sent via sandbox SMTP to %s", to_email)
+            logger.info("Password reset email sent via sandbox SMTP")
         except Exception as exc:
             logger.error("Failed to deliver password reset email via SMTP: %s", str(exc))
             raise EmailDeliveryError(f"SMTP delivery failed: {str(exc)}") from exc

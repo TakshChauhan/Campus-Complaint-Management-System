@@ -112,6 +112,9 @@ export default function LoginPage() {
         {notice === 'expired' && !state.flash ? (
           <Alert tone="info">Your session has expired. Sign in again to continue.</Alert>
         ) : null}
+        {notice === 'signed_out_elsewhere' && !state.flash ? (
+          <Alert tone="info">You were signed out in another tab. Sign in again to continue.</Alert>
+        ) : null}
         {formError ? (
           <div id="login-error">
             <Alert tone="error">{formError}</Alert>

@@ -631,3 +631,51 @@ def test_forgot_password_timing_consistency_between_registered_and_unregistered(
     diff = abs(reg_avg - unreg_avg)
     assert diff < 0.10, f"Timing difference too high: {diff * 1000:.2f} ms"
 
+
+def test_forgot_password_logs_never_expose_email_address(client, student_user, mock_email, caplog):
+    """Logs emitted during reset dispatch or delivery failures must never contain recipient email addresses."""
+    import logging
+
+    with caplog.at_level(logging.INFO, logger="ccms"):
+        resp_ok = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+        assert resp_ok.status_code == 202
+        flush_recovery_email_queue()
+
+        mock_email.should_fail = True
+        resp_fail = client.post("/api/v1/auth/forgot-password", json={"email": student_user.email})
+        assert resp_fail.status_code == 202
+        flush_recovery_email_queue()
+
+    all_log_text = "\n".join(rec.getMessage() for rec in caplog.records if rec.name.startswith("ccms"))
+    assert student_user.email not in all_log_text
+
+
+def test_profile_name_edit_and_change_password_coexist_cleanly(client, db, student_user):
+    """Merged PATCH /users/me profile name editing works alongside POST /users/me/change-password."""
+    login = client.post("/api/v1/auth/login", json={"email": student_user.email, "password": "OldPassword123!"})
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 1. Update name via PR #139 endpoint
+    patch_resp = client.patch("/api/v1/users/me", json={"name": "Updated Student Name"}, headers=headers)
+    assert patch_resp.status_code == 200
+    assert patch_resp.json()["name"] == "Updated Student Name"
+
+    # 2. Change password via S5-25 endpoint
+    pw_resp = client.post(
+        "/api/v1/users/me/change-password",
+        json={"current_password": "OldPassword123!", "new_password": "NewCoexistPassword123!"},
+        headers=headers,
+    )
+    assert pw_resp.status_code == 200
+
+    # 3. Prior token revoked after password change
+    me_old = client.get("/api/v1/users/me", headers=headers)
+    assert me_old.status_code == 401
+
+    # 4. Sign in with new password and verify updated name is preserved
+    login_new = client.post("/api/v1/auth/login", json={"email": student_user.email, "password": "NewCoexistPassword123!"})
+    assert login_new.status_code == 200
+    assert login_new.json()["user"]["name"] == "Updated Student Name"
+

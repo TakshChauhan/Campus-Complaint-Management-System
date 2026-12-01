@@ -46,19 +46,26 @@ export function exchangeGoogleTicketApi(ticket: string, client_verifier: string)
   });
 }
 
-export function startGoogleLinkApi(client_challenge: string): Promise<GoogleAuthStartResponse> {
+/** `token` pins the request to the account that started linking (see AuthContext). */
+export function startGoogleLinkApi(client_challenge: string, token?: string | null): Promise<GoogleAuthStartResponse> {
   return apiFetch<GoogleAuthStartResponse>('/auth/google/link/start', {
     method: 'POST',
     body: { client_challenge },
     auth: true,
+    token,
   });
 }
 
-export function exchangeGoogleLinkTicketApi(ticket: string, client_verifier: string): Promise<GoogleLinkExchangeResponse> {
+export function exchangeGoogleLinkTicketApi(
+  ticket: string,
+  client_verifier: string,
+  token?: string | null,
+): Promise<GoogleLinkExchangeResponse> {
   return apiFetch<GoogleLinkExchangeResponse>('/auth/google/link/exchange', {
     method: 'POST',
     body: { ticket, client_verifier },
     auth: true,
+    token,
   });
 }
 
@@ -69,8 +76,9 @@ export function getGoogleStatusApi(): Promise<GoogleLinkStatusResponse> {
   });
 }
 
-export function getCurrentUserApi(): Promise<UserSafeResponse> {
-  return apiFetch<UserSafeResponse>('/users/me');
+/** `token`: verify this token instead of the tab's session token (used before adopting it). */
+export function getCurrentUserApi(token?: string | null): Promise<UserSafeResponse> {
+  return apiFetch<UserSafeResponse>('/users/me', { token });
 }
 
 export interface VerifyEmailResponse {

@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
@@ -139,11 +139,10 @@ def resend_verification(
 def forgot_password(
     payload: ForgotPasswordRequest,
     request: Request,
-    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> ForgotPasswordResponse:
     recovery_rate_limiter.check(request)
-    request_password_reset(db=db, email=payload.email, background_tasks=background_tasks)
+    request_password_reset(db=db, email=payload.email)
     return ForgotPasswordResponse()
 
 

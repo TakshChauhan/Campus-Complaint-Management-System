@@ -5,7 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Set
-from fastapi import BackgroundTasks, HTTPException, status
+from fastapi import HTTPException, status
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -69,12 +69,14 @@ def dispatch_password_reset_email_background(
     name: str,
     token: str,
     max_retries: int = 3,
+    user_id: Optional[int] = None,
 ) -> None:
     """Send password reset email in a background task with automatic retry logic.
 
-    Failures are logged and retried internally. Exceptions are safely handled
-    so background worker threads never crash or leak account state externally.
+    Failures are logged and retried internally without logging recipient email addresses.
+    Exceptions are safely handled so background worker threads never crash or leak account state externally.
     """
+    user_ref = f"user_id={user_id}" if user_id is not None else "user"
     for attempt in range(1, max_retries + 1):
         try:
             get_email_sender().send_password_reset_email(
@@ -82,26 +84,25 @@ def dispatch_password_reset_email_background(
                 name=name,
                 token=token,
             )
-            logger.info("Password reset email sent to %s (attempt %d)", to_email, attempt)
+            logger.info("Password reset email sent for %s (attempt %d)", user_ref, attempt)
             return
         except Exception as exc:
             logger.warning(
-                "Password reset email delivery attempt %d/%d failed for %s: %s",
+                "Password reset email delivery attempt %d/%d failed for %s (%s)",
                 attempt,
                 max_retries,
-                to_email,
-                str(exc),
+                user_ref,
+                type(exc).__name__,
             )
             if attempt < max_retries:
                 time.sleep(0.1 * attempt)
 
-    logger.error("All %d delivery attempts failed for password reset email to %s", max_retries, to_email)
+    logger.error("All %d delivery attempts failed for password reset email (%s)", max_retries, user_ref)
 
 
 def request_password_reset(
     db: Session,
     email: str,
-    background_tasks: Optional[BackgroundTasks] = None,
 ) -> None:
     """Process a password reset request.
 
@@ -162,10 +163,8 @@ def request_password_reset(
         user.email,
         user.name,
         raw_token,
+        user_id=user.id,
     )
-    if background_tasks is not None:
-        # Optional FastAPI BackgroundTasks compatibility hook
-        background_tasks.add_task(lambda: None)
 
 
 def reset_password_with_token(db: Session, raw_token: str, new_password: str) -> None:
