@@ -134,6 +134,8 @@ Open **Profile** (`/profile`) from your account block at the bottom of the left-
 
 Changing a verified residence sends it back to **Pending** (pausing HMC group feed access until re-verified), and the earlier decision no longer applies.
 
+- **Sign-in & connected accounts:** Shows whether your university email is verified and lets you link Google sign-in when enabled on your deployment.
+
 ## 4. Staff
 
 ### 4.1 Complaint Management
