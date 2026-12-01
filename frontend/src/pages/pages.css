@@ -1295,6 +1295,9 @@
   background: var(--surface-card, #f9fafb);
   border: 1px solid var(--border-subtle, #e5e7eb);
   border-radius: var(--radius-control);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .feedback-box--submitted {
@@ -1313,6 +1316,7 @@
   color: var(--forest-800, #166534);
   display: inline-flex;
   margin-top: 2px;
+  flex-shrink: 0;
 }
 
 .feedback-box__title {
@@ -1339,12 +1343,16 @@
   border: none;
   padding: 0;
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .feedback-rating-options {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-top: var(--space-2);
+  max-width: 100%;
 }
 
 .rating-option {
@@ -1352,12 +1360,14 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-subtle, #d1d5db);
   border-radius: var(--radius-control);
   background: var(--surface, #ffffff);
   cursor: pointer;
   font-weight: 500;
+  min-width: 0;
+  box-sizing: border-box;
   transition: all 0.15s ease;
 }
 
@@ -1380,6 +1390,7 @@
 
 .feedback-form__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 
@@ -1403,6 +1414,20 @@
   color: var(--ink-muted);
   font-style: italic;
   margin: var(--space-2) 0 0 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 480px) {
+  .feedback-box {
+    padding: var(--space-4);
+  }
+
+  .rating-option {
+    flex: 1 1 2.75rem;
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
 }
 
 /* ---------------------------------------------------------------- admin metrics */

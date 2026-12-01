@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getMyComplaintApi, getComplaintStatusHistoryApi, reopenComplaintApi } from "../api/complaints";
 import { ApiClientError, errorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
@@ -23,6 +23,12 @@ import { Link } from "../lib/router";
 import { complaintReference, formatDateTime } from "../lib/format";
 import { useDocumentTitle } from "../hooks/useMediaState";
 
+type FeedbackLookupState =
+  | { complaintId: number; status: "idle" }
+  | { complaintId: number; status: "loading" }
+  | { complaintId: number; status: "ready"; data: ComplaintFeedback | null }
+  | { complaintId: number; status: "error"; message: string };
+
 export default function ComplaintDetailPage({ id }: { id: number }) {
   const reference = complaintReference(id);
   useDocumentTitle(reference);
@@ -45,18 +51,26 @@ export default function ComplaintDetailPage({ id }: { id: number }) {
   const [reopenSuccess, setReopenSuccess] = useState<string | null>(null);
 
   const { user } = useAuth();
-  const [feedback, setFeedback] = useState<ComplaintFeedback | null>(null);
-  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackState, setFeedbackState] = useState<FeedbackLookupState>({
+    complaintId: id,
+    status: "idle",
+  });
+  const [feedbackReloadKey, setFeedbackReloadKey] = useState(0);
+  const activeIdRef = useRef(id);
+  activeIdRef.current = id;
 
   const loadComplaint = useCallback((signal?: AbortSignal) => {
+    const targetId = id;
     setState("loading");
-    getMyComplaintApi(id, signal)
+    setComplaint(null);
+    getMyComplaintApi(targetId, signal)
       .then((data) => {
+        if (signal?.aborted || activeIdRef.current !== targetId) return;
         setComplaint(data);
         setState("ready");
       })
       .catch((err) => {
-        if (signal?.aborted) return;
+        if (signal?.aborted || activeIdRef.current !== targetId) return;
         if (err instanceof ApiClientError && err.status === 404) setState("not_found");
         else {
           setError(errorMessage(err));
@@ -65,33 +79,24 @@ export default function ComplaintDetailPage({ id }: { id: number }) {
       });
   }, [id]);
 
-  const loadFeedback = useCallback((signal?: AbortSignal) => {
-    setFeedbackLoading(true);
-    getComplaintFeedbackApi(id, signal)
-      .then((fb) => {
-        setFeedback(fb);
-      })
-      .catch(() => {
-        setFeedback(null);
-      })
-      .finally(() => {
-        setFeedbackLoading(false);
-      });
-  }, [id]);
-
   const loadHistory = useCallback((signal?: AbortSignal) => {
+    const targetId = id;
     setHistoryLoading(true);
     setHistoryError(null);
-    getComplaintStatusHistoryApi(id, signal)
+    setHistoryEvents([]);
+    getComplaintStatusHistoryApi(targetId, signal)
       .then((events) => {
+        if (signal?.aborted || activeIdRef.current !== targetId) return;
         setHistoryEvents(events || []);
       })
       .catch((err) => {
-        if (signal?.aborted) return;
+        if (signal?.aborted || activeIdRef.current !== targetId) return;
         setHistoryError(errorMessage(err, "Couldn't load status history."));
       })
       .finally(() => {
-        setHistoryLoading(false);
+        if (!signal?.aborted && activeIdRef.current === targetId) {
+          setHistoryLoading(false);
+        }
       });
   }, [id]);
 
@@ -99,9 +104,42 @@ export default function ComplaintDetailPage({ id }: { id: number }) {
     const controller = new AbortController();
     loadComplaint(controller.signal);
     loadHistory(controller.signal);
-    loadFeedback(controller.signal);
     return () => controller.abort();
-  }, [loadComplaint, loadHistory, loadFeedback, reloadKey]);
+  }, [loadComplaint, loadHistory, reloadKey]);
+
+  const isComplaintOwner =
+    user !== null &&
+    complaint !== null &&
+    complaint.id === id &&
+    user.id === complaint.created_by_id;
+  const canHaveFeedback = isComplaintOwner && complaint.status === "resolved";
+
+  useEffect(() => {
+    if (!canHaveFeedback) {
+      setFeedbackState({ complaintId: id, status: "idle" });
+      return;
+    }
+
+    const controller = new AbortController();
+    const targetId = id;
+    setFeedbackState({ complaintId: targetId, status: "loading" });
+
+    getComplaintFeedbackApi(targetId, controller.signal)
+      .then((fb) => {
+        if (controller.signal.aborted || activeIdRef.current !== targetId) return;
+        setFeedbackState({ complaintId: targetId, status: "ready", data: fb });
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || activeIdRef.current !== targetId) return;
+        setFeedbackState({
+          complaintId: targetId,
+          status: "error",
+          message: errorMessage(err, "Couldn't load feedback."),
+        });
+      });
+
+    return () => controller.abort();
+  }, [id, reloadKey, feedbackReloadKey, canHaveFeedback]);
 
   const handleReopen = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,20 +332,50 @@ export default function ComplaintDetailPage({ id }: { id: number }) {
           ) : null}
 
           {/* Resolution Feedback (Sprint 5 - S5-09) */}
-          {complaint.status === "resolved" && (!user || user.id === complaint.created_by_id || user.role === "student") ? (
+          {canHaveFeedback ? (
             <section className="detail-section detail-section--feedback" aria-labelledby="feedback-heading">
               <h2 id="feedback-heading" className="detail-section__title">
                 Resolution Feedback
               </h2>
-              <FeedbackForm
-                complaintId={complaint.id}
-                initialFeedback={feedback}
-                onFeedbackSubmitted={(fb) => setFeedback(fb)}
-                onRefetch={() => {
-                  loadComplaint();
-                  loadFeedback();
-                }}
-              />
+              {feedbackState.complaintId !== complaint.id ||
+              feedbackState.status === "idle" ||
+              feedbackState.status === "loading" ? (
+                <div className="feedback-box" role="region" aria-label="Loading resolution feedback" aria-busy="true">
+                  <Skeleton width="45%" height={18} />
+                  <Skeleton width="80%" height={14} />
+                </div>
+              ) : feedbackState.status === "error" ? (
+                <Alert
+                  tone="error"
+                  title="Couldn't load feedback"
+                  action={
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon="refresh"
+                      onClick={() => setFeedbackReloadKey((k) => k + 1)}
+                    >
+                      Retry
+                    </Button>
+                  }
+                >
+                  {feedbackState.message}
+                </Alert>
+              ) : (
+                <FeedbackForm
+                  key={complaint.id}
+                  complaintId={complaint.id}
+                  initialFeedback={feedbackState.data}
+                  onFeedbackSubmitted={(fb) =>
+                    setFeedbackState((prev) =>
+                      prev.complaintId === complaint.id
+                        ? { complaintId: complaint.id, status: "ready", data: fb }
+                        : prev
+                    )
+                  }
+                  onRefetch={() => setReloadKey((k) => k + 1)}
+                />
+              )}
             </section>
           ) : null}
 
