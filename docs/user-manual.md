@@ -68,7 +68,7 @@ The dashboard shows how many complaints you have submitted and your most recent 
 4. Choose the **visibility**:
    - **Private**: only you and the staff handling it can see it.
    - **Public**: shared on the campus feed. Your name, email and roll number are never shown.
-5. While you type, CCMS may warn that **similar complaints** already exist. Read them first: if one describes your issue, you may not need a new complaint.
+5. While you type, CCMS may warn that **similar complaints** already exist. Under the HMC policy, suggestions for hostel complaints come only from your own complaints, campus-wide department complaints, and published complaints on your verified floor's HMC group. Read them first: if one describes your issue, you may not need a new complaint.
 6. Choose **Submit complaint**.
 
 ![Complaint submitted](user-manual/images/04-complaint-submitted.jpg)
