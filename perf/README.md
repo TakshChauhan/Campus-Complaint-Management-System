@@ -5,7 +5,8 @@ Locust load tests for the CCMS API. Results go in [`docs/testing/performance-rel
 ## Rules (Sprint 5 plan)
 
 - **Never run against production.**
-- **Tell Taksh before every staging run**, with the profile and the time.
+- **Never run against hosted staging (Render / Vercel / Supabase) without explicit approval; run isolated local staging tests first.**
+- **Tell Taksh before every hosted staging run**, with the profile and the time.
 - The script only reads. It creates no complaints, comments or accounts, so staging data is not polluted.
 
 ## Setup
