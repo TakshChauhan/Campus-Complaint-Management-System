@@ -47,7 +47,7 @@ The arrows were taken from the real `import` statements in `backend/app` and `fr
 
 | Package | Responsibility | May depend on |
 | --- | --- | --- |
-| `api` | FastAPI routers (`api/v1/endpoints`). Turn HTTP into function calls: path/query parsing, status codes, `X-Total-Count`. No business rules. | `services`, `schemas`, `dependencies` |
+| `api` | FastAPI routers (`api/v1/endpoints`, including `admin_complaints` search from PR #139). Turn HTTP into function calls: path/query parsing, status codes, `X-Total-Count`. No business rules. | `services`, `schemas`, `dependencies` |
 | `dependencies` | Request-scoped dependencies: `get_current_user` (JWT → active `User`), `RoleChecker` (`require_student`, `require_staff`, …). | `core`, `db`, `models` |
 | `services` | Business rules and access control: complaint lifecycle, hostel scope (S4-04), HMC group policy (`hmc_pairs`), shared `complaint_search`, feeds and publication, residences, metrics, duplicates (and comments when PR #115 merges). | `repositories`, `models`, `schemas`, `core` |
 | `repositories` | Reusable query helpers (locations, residences, staff–hostel assignments). | `models` |
