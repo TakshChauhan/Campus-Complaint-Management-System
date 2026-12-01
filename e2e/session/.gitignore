@@ -1,0 +1,5 @@
+.e2e-data/
+evidence/
+node_modules/
+playwright-report/
+test-results/
