@@ -46,6 +46,8 @@ CCMS_PROFILE=smoke .venv/bin/locust -f locustfile.py --headless \
 | `spike` | 10, then 100 for 1 min, back to 10 | 3 min |
 
 Commit only the CSVs of runs you report (`perf/results/` is ignored by default). Run `smoke` first; if it has any failures, stop and fix them before a bigger profile.
+
+For an isolated local staging run against SQLite (used for the `20261130-local` runs in the report), point `--host` at a local single-worker `uvicorn` instance (e.g. `http://127.0.0.1:18020`) seeded with `seed_departments`, DAU hostels/HMC groups, and synthetic pool student accounts.
 Render's free tier sleeps when idle, so the first requests after a pause can take ~30–60 s. Call `/health/ready` once and wait for it before starting a run.
 
 ## Record the results
