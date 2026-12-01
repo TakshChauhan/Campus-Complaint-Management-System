@@ -76,5 +76,5 @@ Following the session-isolation, backend profile/search (#138, #139), redesigned
 | --- | --- | --- |
 | Reject (S5-03/04), Comments UI (S5-06), Feedback (S5-08/09) | Not merged yet, so there are no screens to test | Add a spec per feature once merged; final run by Tue 1 Dec |
 | Run on staging | Needs the seed accounts on the staging database (Rushil, S5-18), and `E2E_BASE_URL` set to the Vercel URL | Final run against staging by Tue 1 Dec, recorded here with its commit |
-| Selenium IDE `.side` recordings | The plan names Selenium IDE (Playwright optional). Recordings are made in the Selenium IDE browser extension | Record the same flows in Selenium IDE into `docs/testing/selenium/` |
+| Selenium IDE `.side` recordings | Automated runs were executed via Playwright in Chrome | Matching Selenium IDE v2.0 `.side` project files added in `docs/testing/selenium/` for extension replay (automated execution remains Playwright) |
 | Other browsers | Only Chrome was run | Optional: add Firefox/WebKit projects to `playwright.config.ts` |
