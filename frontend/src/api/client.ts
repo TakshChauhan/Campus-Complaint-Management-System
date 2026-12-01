@@ -5,6 +5,7 @@
  * that already ends in /api/v1 is accepted and normalised, so the prefix is never
  * duplicated (".../api/v1/api/v1/...").
  */
+import { readTokenSubject } from '../lib/jwt';
 import { ApiValidationErrorItem } from '../types';
 
 export const API_PREFIX = '/api/v1';
@@ -27,8 +28,19 @@ export function apiUrl(path: string, { versioned = true }: { versioned?: boolean
 }
 
 // ---------------------------------------------------------------- token storage
+//
+// Session model (CCMS-01/02):
+// - localStorage holds this browser profile's CURRENT session token. Every tab
+//   shares it and it survives a refresh, so it decides which account a new or
+//   refreshed tab restores. One browser profile = one signed-in account.
+// - Each tab binds its requests to the token it actually adopted (the in-memory
+//   `sessionToken` below). A request never re-reads localStorage at send time,
+//   so another tab signing in cannot change whose token an open page sends.
+// - AuthContext keeps the two in step: it listens for `storage` events and
+//   switches or ends this tab's session when another tab changes the token.
+//   Every destructive action is compare-and-act on the token it belongs to.
 
-const TOKEN_KEY = 'ccms_auth_token';
+export const TOKEN_KEY = 'ccms_auth_token';
 
 export function getStoredToken(): string | null {
   try {
@@ -54,8 +66,99 @@ export function removeStoredToken(): void {
   }
 }
 
+/** Name of the cross-tab lock that serialises every token write and removal. */
+export const TOKEN_LOCK_NAME = 'ccms-auth-token';
+
+type LockCapableNavigator = Navigator & { locks?: { request: LockManager['request'] } };
+
+/**
+ * Run `op` while holding the cross-tab token lock (Web Locks API, supported by
+ * current Chrome, Edge, Firefox and Safari). Every token write and every
+ * conditional removal in every tab goes through this lock, so one tab's
+ * check-then-remove can never interleave with another tab's write.
+ *
+ * Fallback: when Web Locks is missing (old browsers, non-secure http:// origins,
+ * the test DOM) or the lock request itself fails before `op` ran (e.g. a
+ * SecurityError in a sandboxed/opaque-origin context), `op` runs directly, once.
+ * That keeps this tab's own ordering but cannot serialise two tabs: a
+ * check-then-remove may then interleave with another tab's write (small window;
+ * see the limitations in the integration report). An error thrown by `op`
+ * itself is passed on and `op` is not retried.
+ */
+export function withTokenLock<T>(op: () => T): Promise<T> {
+  const runDirectly = (): Promise<T> => {
+    try {
+      return Promise.resolve(op());
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  };
+  const nav = typeof navigator === 'undefined' ? undefined : (navigator as LockCapableNavigator);
+  if (!nav?.locks || typeof nav.locks.request !== 'function') return runDirectly();
+  let ran = false;
+  const locked = (): T => {
+    ran = true;
+    return op();
+  };
+  try {
+    return (nav.locks.request(TOKEN_LOCK_NAME, { mode: 'exclusive' }, locked) as Promise<T>).catch((err: unknown) => {
+      if (ran) throw err; // op ran and failed: do not run it twice
+      return runDirectly();
+    });
+  } catch {
+    return runDirectly(); // request() threw synchronously
+  }
+}
+
+/** Store this tab's new session token (serialised with every other tab's token change). */
+export function storeToken(token: string): Promise<void> {
+  return withTokenLock(() => setStoredToken(token));
+}
+
+/**
+ * Remove the stored token only if it is still `expected`, atomically with
+ * respect to other tabs' token writes. A stale tab (or a late 401 / expiry
+ * timer) must never delete a newer session's token.
+ */
+export function removeStoredTokenIf(expected: string | null): Promise<boolean> {
+  if (!expected) return Promise.resolve(false);
+  return withTokenLock(() => {
+    try {
+      if (window.localStorage.getItem(TOKEN_KEY) !== expected) return false;
+      window.localStorage.removeItem(TOKEN_KEY);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+// The token this tab's session belongs to. Module state is per tab (each tab
+// has its own JavaScript realm), so this is the per-tab binding. Set only by
+// AuthContext.
+let sessionToken: string | null = null;
+// True while an account switch is being verified: the old account's token is
+// unbound and the new one not yet adopted. Authenticated requests made in that
+// window (e.g. by an async submit handler of the old account's page that has
+// not unmounted yet) are refused locally instead of being sent.
+let sessionSuspended = false;
+
+export function setSessionToken(token: string | null, opts: { suspended?: boolean } = {}): void {
+  sessionToken = token;
+  sessionSuspended = token === null && opts.suspended === true;
+}
+
+export function getSessionToken(): string | null {
+  return sessionToken;
+}
+
 /** Fired when an authenticated request is rejected with 401 (expired or revoked session). */
 export const UNAUTHORIZED_EVENT = 'ccms:unauthorized';
+
+/** `detail` of UNAUTHORIZED_EVENT: the exact token the rejected request carried. */
+export interface UnauthorizedDetail {
+  token: string;
+}
 
 // ---------------------------------------------------------------- errors
 
@@ -74,6 +177,18 @@ export class ApiClientError extends Error {
 
   get isNetworkError(): boolean {
     return this.status === 0;
+  }
+}
+
+/**
+ * The account this tab shows changed while the request was in flight, so its
+ * result was discarded (the request itself may still have run on the server
+ * for the account that sent it).
+ */
+export class StaleSessionError extends ApiClientError {
+  constructor() {
+    super(0, 'Your account changed in another tab, so this result was discarded.');
+    this.name = 'StaleSessionError';
   }
 }
 
@@ -114,8 +229,14 @@ function messageFromBody(status: number, body: unknown): { message: string; vali
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
   body?: unknown;
-  /** Attach the stored bearer token (default true). */
+  /** Attach this tab's session token (default true). */
   auth?: boolean;
+  /**
+   * Send exactly this token instead of the tab's session token. Used while a
+   * token is being verified before this tab adopts it, and to pin a multi-step
+   * flow (Google account linking) to the account that started it.
+   */
+  token?: string | null;
   /** Prefix the path with /api/v1 (default true). */
   versioned?: boolean;
   /** Treat non-2xx statuses in this list as successful responses (e.g. 503 readiness). */
@@ -134,8 +255,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const headers = new Headers({ Accept: 'application/json' });
   if (body !== undefined) headers.set('Content-Type', 'application/json');
 
-  const token = auth ? getStoredToken() : null;
+  // Never read localStorage here: another tab may have replaced it (CCMS-01).
+  const usesSessionToken = auth && options.token === undefined;
+  const token = auth ? (usesSessionToken ? sessionToken : options.token ?? null) : null;
   if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (usesSessionToken && !token && sessionSuspended) {
+    // Mid-switch: never send a request on behalf of an account this tab no longer shows.
+    throw new StaleSessionError();
+  }
 
   let response: Response;
   try {
@@ -152,9 +279,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   // Only an authenticated request can mean "your session ended". A 401 from the
   // login endpoint is just wrong credentials and must not trigger a logout notice.
+  // The event names the token that was rejected; AuthContext ends the session
+  // (and clears storage) only if that is still the current token, so a delayed
+  // 401 from an older session cannot sign out a newer one.
   if (response.status === 401 && token) {
-    removeStoredToken();
-    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    window.dispatchEvent(new CustomEvent<UnauthorizedDetail>(UNAUTHORIZED_EVENT, { detail: { token } }));
   }
 
   const isJson = response.headers.get('content-type')?.includes('application/json');
@@ -165,12 +294,32 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     data = null;
   }
 
+  // A response (success or error) to a request sent for an account this tab no
+  // longer shows must never reach the caller: it would show the previous
+  // account's data, or its error, under the new account.
+  if (usesSessionToken && token && !belongsToCurrentSession(token)) {
+    throw new StaleSessionError();
+  }
+
   if (!response.ok && !acceptStatuses.includes(response.status)) {
     const { message, validationErrors } = messageFromBody(response.status, data);
     throw new ApiClientError(response.status, message, validationErrors, data);
   }
 
   return { data: data as T, headers: response.headers, status: response.status };
+}
+
+/**
+ * True if a request sent with `sentToken` still belongs to this tab's session:
+ * the same token, or a newer token for the same user (same account signed in
+ * again). False after a switch to another account, or while a switch or
+ * sign-out is in progress (no session token).
+ */
+function belongsToCurrentSession(sentToken: string): boolean {
+  if (sessionToken === sentToken) return true;
+  if (!sessionToken) return false;
+  const sent = readTokenSubject(sentToken);
+  return sent !== null && sent === readTokenSubject(sessionToken);
 }
 
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
