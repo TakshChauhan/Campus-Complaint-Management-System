@@ -409,7 +409,7 @@ Role `staff` only (admins and students get `403`). Staff with no assigned depart
 
 | Query | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `status` | `submitted`, `in_progress`, `resolved`, `reopened` | absent | Optional exact status filter; other values `422` |
+| `status` | `submitted`, `in_progress`, `resolved`, `reopened`, `rejected` | absent | Optional exact status filter; other values `422` |
 | `hostel_id` | integer > 0 | absent | Optional. Only complaints whose `floor_id` is a floor in a wing of this hostel; complaints without `floor_id` are excluded. An unknown id returns `[]` with `X-Total-Count: 0`; `0`, negative or non-integer values `422`. Department scoping still applies |
 | `limit` | integer 1–100 | `50` | Page size |
 | `offset` | integer >= 0 | `0` | Number skipped |
@@ -430,15 +430,15 @@ Role `staff` only, assigned department required (`403`), complaint must be in th
 {"status":"in_progress","remark":"Assigned to the IT support team."}
 ```
 
-`status` must be `in_progress` or `resolved`; `remark` required, 1–2000 non-whitespace characters. Reopening is **not** done here (see 6.5). Permitted transitions:
+`status` must be `in_progress`, `resolved`, or `rejected`; `remark` required, 1–2000 non-whitespace characters (rejection requires an explicit non-blank reason). Reopening is **not** done here (see 6.5). `resolved` and `rejected` are terminal for staff status updates (`rejected` cannot be reopened either). Permitted transitions:
 
 | From | To |
 | --- | --- |
-| `submitted` | `in_progress` |
-| `in_progress` | `resolved` |
-| `reopened` | `in_progress` |
+| `submitted` | `in_progress`, `rejected` |
+| `in_progress` | `resolved`, `rejected` |
+| `reopened` | `in_progress`, `rejected` |
 
-The status, `updated_at`, `resolved_at` (set on `resolved`, cleared otherwise) and a history event with the remark are written atomically. Response `200 StaffComplaintDetail`.
+The status, `updated_at`, `resolved_at` (set on `resolved`, cleared otherwise including `rejected`) and a history event with the remark are written atomically. Response `200 StaffComplaintDetail`. See 7.15 for detailed S5-03 rejection rules.
 
 Errors: `409` disallowed transition (message lists permitted targets) or concurrent change, `404` out of department, `403` wrong role / no department, `422` invalid body.
 
@@ -617,7 +617,7 @@ Extends 6.1. The complaint lifecycle and department routing are unchanged: every
 
 **Access:** any authenticated role.\
 **Path:** `department_id`, integer 1–2147483647.\
-**Query:** `status` (optional, one of the four complaint statuses), `limit` 1–100 (default `20`), `offset` >= 0 (default `0`).\
+**Query:** `status` (optional: `submitted`, `in_progress`, `resolved`, `reopened`, `rejected`), `limit` 1–100 (default `20`), `offset` >= 0 (default `0`).\
 **Response:** `200 FeedItem[]` with `X-Total-Count`, `created_at DESC, id DESC`. Only complaints of that department that are public, `publication_status = published`, `visibility_scope = department_public`, have no `floor_id` and no legacy location text. HMC-scoped complaints are excluded even when assigned to IT or Maintenance.\
 **Errors:**
 
@@ -635,7 +635,7 @@ Extends 6.1. The complaint lifecycle and department routing are unchanged: every
 | --- | --- | --- | --- |
 | `scope` | `hostel` \| `wing` \| `floor` | `hostel` (students) | **Students only.** `hostel`: every floor of the student's verified hostel. `wing`: every floor of the student's own wing. `floor`: the student's own floor only (that wing's floor; the same floor number in other wings is not included). Hostel staff or admins who supply it receive `403 scope_selection_forbidden` |
 | `hostel_id` | integer 1–2147483647 | absent | **Hostel-department staff and admins only;** a student who supplies it receives `403 hostel_selection_forbidden` |
-| `status` | one of the four complaint lifecycle statuses | absent | Optional exact filter |
+| `status` | one of the five complaint lifecycle statuses (`submitted`, `in_progress`, `resolved`, `reopened`, `rejected`) | absent | Optional exact filter |
 | `limit` | integer 1–100 | `20` | Page size |
 | `offset` | integer >= 0 | `0` | Number skipped |
 
@@ -679,7 +679,7 @@ GET /api/v1/feeds/hostel?hostel_id=2&limit=20&offset=20                     (Hos
 
 **Response:** `200 ResolutionMetricsResponse`, using the existing `calculate_rolling_resolution_metrics` service.
 
-Only complaints with `resolved_at` inside the rolling window are counted. Resolution duration is calculated as `resolved_at - created_at`. Negative durations are excluded. All resolution duration statistics are `null` when `resolved_count` is `0`.
+Only complaints with `status != 'rejected'` and `resolved_at` inside the rolling window are counted. Resolution duration is calculated as `resolved_at - created_at`. Rejected complaints are excluded from resolution-time calculations. Negative durations are excluded. All resolution duration statistics are `null` when `resolved_count` is `0`.
 
 Example response:
 
@@ -708,7 +708,7 @@ Example response:
 **Response:** `200 AdminMetricsSummary`, containing:
 
 - `total_complaints`: total complaint records across all departments and publication states.
-- `status_counts`: one entry for each lifecycle status (`submitted`, `in_progress`, `resolved`, `reopened`), including zero-count statuses.
+- `status_counts`: one entry for each lifecycle status (`submitted`, `in_progress`, `resolved`, `reopened`, `rejected`), including zero-count statuses.
 - `department_counts`: one entry for every active department, including departments with zero complaints; inactive departments are omitted from this breakdown.
 - `resolution_metrics`: the same `ResolutionMetricsResponse` returned by 7.9, calculated over the default rolling 30-day window with no department filter.
 
@@ -1056,6 +1056,41 @@ interface StaffHostelScopeResponse {
 - Other departments: `hostel_scoped: false` and `hostels: []`, whatever assignment rows exist. Their queues are limited by department only.
 
 **Errors:** `401`; `403` (`{"detail": "Staff account is not assigned to a department."}`, `{"detail": "Staff account's department is not active."}`, or the role-check message).
+
+### 7.15 Complaint rejection — Sprint 5 (S5-03) `[MAIN]`
+
+Extends `PATCH /api/v1/staff/complaints/{complaint_id}/status` (6.9) so authorized staff can reject invalid, duplicate, or unactionable complaints with a mandatory written reason.
+
+**Access & Authorization:**
+- Role `staff` only (`401` if unauthenticated; `403` for students and administrators — admin complaint views remain read-only).
+- Staff must belong to an active assigned department (`403` if unassigned).
+- Complaint must belong to the caller's department (`404` otherwise).
+- For Hostel-department staff, S4-04 hostel scoping applies (`404` when the complaint is outside their assigned active hostels or lacks a resolvable unique active canonical hostel).
+
+**Request (`PATCH /api/v1/staff/complaints/{complaint_id}/status`):**
+```json
+{
+  "status": "rejected",
+  "remark": "Duplicate of resolved issue #42 and lacks actionable location details."
+}
+```
+- `remark` is required (`1–2000` non-whitespace characters, trimmed). Missing, empty, or whitespace-only `remark` returns `422` (`"A reason is required to reject a complaint."`). Extra request keys are rejected (`422`).
+
+**Lifecycle & Terminal Rules:**
+- Permitted source statuses for `"rejected"`: `submitted`, `in_progress`, `reopened`.
+- `resolved -> rejected` is disallowed and returns `409 Conflict`.
+- `rejected` is **terminal**:
+  - Subsequent `PATCH /api/v1/staff/complaints/{complaint_id}/status` transitions out of `rejected` (`in_progress`, `resolved`, or `rejected`) return `409 Conflict`.
+  - Student reopening (`POST /api/v1/complaints/{complaint_id}/reopen`, 6.5) on a `rejected` complaint continues to return `409 Conflict` (`"Only resolved complaints can be reopened. Current status is 'rejected'."`).
+- Atomicity: the complaint status update (`status = "rejected"`, `updated_at = now()`, `resolved_at = null`) and the `ComplaintStatusHistory` entry (`from_status`, `to_status = "rejected"`, `actor_id`, `remark`) are committed in a single database transaction (using optimistic status compare-and-set to detect concurrent transitions with `409`).
+
+**Metrics & Queue Impact:**
+- `GET /api/v1/admin/metrics/summary` includes `"rejected"` in `status_counts` and `total_complaints`.
+- Rejected complaints are excluded from `resolution_metrics` (`GET /api/v1/admin/metrics/resolution`, `GET /api/v1/admin/metrics/summary`, `GET /api/v1/admin/metrics/resolution/by-hostel`).
+- Rejected complaints are excluded from open-complaint coverage gaps (`GET /api/v1/admin/coverage-gaps`).
+- `status=rejected` is supported in the status query filter on `GET /api/v1/staff/complaints`, `GET /api/v1/admin/complaints`, `GET /api/v1/feeds/departments/{department_id}`, and `GET /api/v1/feeds/hostel`.
+
+**Errors:** `401` unauthenticated; `403` non-staff (including students/admins) or staff without department; `404` complaint not found or outside staff department/hostel scope; `409` disallowed transition (e.g., from `resolved` or already `rejected`) or concurrent change; `422` missing/blank/over-length reason or extra body fields.
 
 ## 8. Privacy rules
 

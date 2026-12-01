@@ -3,11 +3,11 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-ComplaintStatusFilter = Literal["submitted", "in_progress", "resolved", "reopened"]
-StaffUpdateStatus = Literal["in_progress", "resolved"]
+ComplaintStatusFilter = Literal["submitted", "in_progress", "resolved", "reopened", "rejected"]
+StaffUpdateStatus = Literal["in_progress", "resolved", "rejected"]
 
 
 class StaffComplaintQueueItem(BaseModel):
@@ -52,9 +52,9 @@ class StaffComplaintStatusUpdate(BaseModel):
 
     status: StaffUpdateStatus = Field(
         ...,
-        description="Staff may move a complaint to in_progress or resolved; reopening is not allowed here.",
+        description="Staff may move a complaint to in_progress, resolved, or rejected; reopening is not allowed here.",
     )
-    remark: str = Field(..., min_length=1, max_length=2000, description="Required explanation for the status change")
+    remark: str = Field(..., max_length=2000, description="Required explanation for the status change")
 
     model_config = ConfigDict(extra="forbid")
 
@@ -62,8 +62,14 @@ class StaffComplaintStatusUpdate(BaseModel):
     @classmethod
     def validate_remark(cls, value: str) -> str:
         cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("Remark must contain at least one non-whitespace character")
         if len(cleaned) > 2000:
             raise ValueError("Remark cannot exceed 2000 characters")
         return cleaned
+
+    @model_validator(mode="after")
+    def require_non_blank_remark(self) -> "StaffComplaintStatusUpdate":
+        if not self.remark:
+            if self.status == "rejected":
+                raise ValueError("A reason is required to reject a complaint.")
+            raise ValueError("Remark must contain at least one non-whitespace character")
+        return self

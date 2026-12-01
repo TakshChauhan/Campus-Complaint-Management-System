@@ -11,7 +11,7 @@ from app.schemas.public_feed import FeedItem, HostelFeedItem
 from app.services.public_feed_service import get_feed_item, list_department_feed, list_hostel_feed
 
 router = APIRouter(prefix="/feeds", tags=["Public Complaint Feeds"])
-StatusFilter = Literal["submitted", "in_progress", "resolved", "reopened"]
+StatusFilter = Literal["submitted", "in_progress", "resolved", "reopened", "rejected"]
 FeedScope = Literal["hostel", "wing", "floor"]
 
 
