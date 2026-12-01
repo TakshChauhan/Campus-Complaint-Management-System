@@ -75,7 +75,7 @@ The dashboard shows how many complaints you have submitted and your most recent 
 
 You get a **complaint reference** (for example `CMP-8`). Keep it: staff use it to find your complaint. **Copy reference** copies it to the clipboard.
 
-### 3.3 My complaints
+### 3.3 My Complaints
 
 ![My complaints](user-manual/images/05-my-complaints.jpg)
 
