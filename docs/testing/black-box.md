@@ -35,27 +35,33 @@ Boundary values to record explicitly:
 
 | ID | Scenario / precondition | Steps | Expected result | Actual result / status |
 |---|---|---|---|---|
-| BB-01 | New student registration; unused valid institute email | Submit required fields with valid password; verify returned state/message | Account created or verification flow initiated according to configured auth policy; no role escalation | **NOT RUN — staging evidence pending** |
-| BB-02 | Existing active student | Log in with correct password, then repeat with incorrect password | Correct login succeeds; incorrect password is rejected without exposing account secrets | **NOT RUN — staging evidence pending** |
-| BB-03 | Student submits complaint | Submit valid title, description, category and canonical location; then omit each required field in separate attempts | Valid request creates one complaint and tracking ID; each invalid request receives validation error and creates no partial record | **NOT RUN — staging evidence pending** |
-| BB-04 | Complaint owner and a second student exist | Owner opens tracking/detail/history; second student requests same ID | Owner sees permitted data; second student receives non-disclosing 404; no cross-owner history leak | **NOT RUN — staging evidence pending** |
-| BB-05 | Staff from assigned and unassigned scopes exist | Assigned staff updates allowed status; cross-department / wrong-hostel staff attempts same ID; test Reject only when shipped | In-scope transition succeeds with required remark; out-of-scope access fails closed; Reject test gated by release status | **NOT RUN — staging evidence pending** |
-| BB-06 | Student declares residence; authorized and unauthorized staff exist | Submit valid residence; attempt inactive/unknown floor; approve/reject using authorized and unauthorized roles | Valid declaration enters expected verification state; invalid location rejected; only authorized staff can decide | **NOT RUN — staging evidence pending** |
-| BB-07 | Student owns resolved complaint | GET before feedback; POST rating/comment; GET after; repeat POST; reopen/re-resolve and retry | GET returns null before and object after; POST returns 201 once; repeat and post-reopen repeat return 409 | **API unit tests added; staging NOT RUN** |
-| BB-08 | Two requests submit feedback concurrently on PostgreSQL | Submit same complaint feedback from two independent sessions at the same time | Exactly one 201 and one 409; exactly one row exists | **PostgreSQL test added; execution NOT RUN here** |
-| BB-09 | HMC group policy is integrated in release candidate | Test member, non-member, cross-group and unverified user against the same complaint | Only authorized mapped group members see permitted content; all other cases fail closed | **NOT RUN — confirm HMC policy merge and staging data first** |
+| BB-01 | New student registration; unused valid institute email | Submit required fields with valid password; verify returned state/message | Account created or verification flow initiated according to configured auth policy; no role escalation | **PARTIAL PASS — local backend login/auth tests passed; a complete first-time registration walkthrough is not evidenced. Staging NOT RUN.** |
+| BB-02 | Existing active student | Log in with correct password, then repeat with incorrect password | Correct login succeeds; incorrect password is rejected without exposing account secrets | **PASS — local backend login success, invalid credentials, inactive-user and rate-limit checks passed. Staging NOT RUN.** |
+| BB-03 | Student submits complaint | Submit valid title, description, category and canonical location; then omit each required field in separate attempts | Valid request creates one complaint and tracking ID; each invalid request receives validation error and creates no partial record | **PASS — local backend valid-complaint creation and invalid title/description/department validation tests passed. Staging NOT RUN.** |
+| BB-04 | Complaint owner and a second student exist | Owner opens tracking/detail/history; second student requests same ID | Owner sees permitted data; second student receives non-disclosing 404; no cross-owner history leak | **PASS — local backend owner-only detail, student-list isolation and history access checks passed. Staging NOT RUN.** |
+| BB-05 | Staff from assigned and unassigned scopes exist | Assigned staff updates allowed status; cross-department / wrong-hostel staff attempts same ID; test Reject only when shipped | In-scope transition succeeds with required remark; out-of-scope access fails closed; Reject test gated by release status | **PASS — local backend allowed status transitions, invalid transitions, role checks and in-/out-of-scope staff checks passed. Reject: NOT APPLICABLE in tested snapshot (not shipped). Staging NOT RUN.** |
+| BB-06 | Student declares residence; authorized and unauthorized staff exist | Submit valid residence; attempt inactive/unknown floor; approve/reject using authorized and unauthorized roles | Valid declaration enters expected verification state; invalid location rejected; only authorized staff can decide | **PASS — local backend residence declaration, invalid-location validation, queue scope and authorized decision checks passed. Staging NOT RUN.** |
+| BB-07 | Student owns resolved complaint | GET before feedback; POST rating/comment; GET after; repeat POST; reopen/re-resolve and retry | GET returns null before and object after; POST returns 201 once; repeat and post-reopen repeat return 409 | **PARTIAL — earlier patch-07 baseline reported 6/6 feedback tests passed; after-HMC patch overlay full suite reported 983 passed / 8 skipped. These are not this PR's revised test module; PR #153's tests and staging are NOT RUN.** |
+| BB-08 | Two requests submit feedback concurrently on PostgreSQL | Submit same complaint feedback from two independent sessions at the same time | Exactly one 201 and one 409; exactly one row exists | **NOT RUN — the new feedback INSERT race test has not executed. The supplied PostgreSQL suite's concurrency tests cover staff status updates, not feedback inserts.** |
+| BB-09 | HMC group policy is integrated in release candidate | Test member, non-member, cross-group and unverified user against the same complaint | Only authorized mapped group members see permitted content; all other cases fail closed | **PASS — local backend HMC visibility/routing tests and browser F-HMC-FEED test passed on the supplied HMC integration tree. Staging NOT RUN.** |
 
 ## 4. Execution record
 
 | Field | Value |
 |---|---|
-| Commit SHA | `[TO FILL: exact release-candidate SHA]` |
-| Environment / base URL | `[TO FILL: staging URL]` |
-| Database type / migration head | `[TO FILL: actual environment]` |
-| Run date and timezone | `[TO FILL: actual timestamp]` |
-| Tester | `[TO FILL: tester]` |
-| Results | `[TO FILL: passed / failed / blocked / not applicable per case]` |
-| Evidence directory | `[TO FILL: screenshots / logs / recordings]` |
+| Commit / source SHA | Application-under-test: `main d7e3f47` + clean overlays `03–06, 08–10`; resulting composite **tree SHA** `355444c4c96d6f48ab6a041b30861f1caeb0b737` (tree object, not a commit). Proposed patch 07 was an additional test overlay; no commit SHA for the composite was supplied. The PR #156 documentation commit is not the application-under-test. |
+| Environment / base URL | Local isolated test environment; browser suite used `http://127.0.0.1:8020`. **Not staging or production.** |
+| Database type / migration head | Backend pytest: in-memory SQLite. PostgreSQL-only checks: disposable PostgreSQL 16 databases; HMC verification report records migration head `0018`. Feedback storage reuses migration `0016_complaint_feedback`. |
+| Run date and timezone | 30 November 2026. Backend JUnit timestamp: 20:04:55 IST; Playwright JUnit timestamp: 19:47:48 IST. |
+| Tester | Not identified in the supplied run artifacts; historical runs are not attributed to Yash. |
+| Results | Clean-tree backend: **979 passed, 8 skipped**. After proposed patch-07 overlay: **983 passed, 8 skipped**. Browser suite: **37 passed, 1 skipped**. PostgreSQL-only suite: **34 passed**. HMC PostgreSQL smoke: **33/33**. BB-01 is partial; BB-08 is not run. No staging result is claimed. |
+| Evidence directory | [Execution evidence summary](evidence/s5-31-2026-11-30.md). Original logs are in the supplied `CCMS_Final_Clean` bundle at `verification/test-results/hmc-escalation/`. |
+
+## 4.1 Evidence interpretation
+
+The recorded results above are **local integration evidence from the supplied clean bundle**, not a release-candidate or staging run. The backend suite covers the functional and authorization cases listed for BB-01 through BB-06; BB-01 remains partial because the cited output does not establish a complete registration walkthrough. BB-07 cites only the earlier proposed patch-07 baseline, not the revised tests in PR #153. BB-08's new PostgreSQL feedback-insert race test remains unexecuted. HMC visibility checks are local-only.
+
+The tester's name is absent from the source artifacts, so this report deliberately does not claim that Yash personally performed those historical runs. Re-run all applicable cases on the final deployed release candidate, replace these local-only statuses with fresh evidence, and record the exact release commit and tester.
 
 ## 5. Execution commands
 
