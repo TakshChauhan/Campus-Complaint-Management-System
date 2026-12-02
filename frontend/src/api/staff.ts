@@ -57,6 +57,11 @@ export interface StaffComplaintQuery {
   hostel_id?: number;
   limit?: number;
   offset?: number;
+  /** Reference (42, #42, CCMS-42), title, description, department or location text. */
+  q?: string;
+  date_from?: string;
+  date_to?: string;
+  sort?: 'newest' | 'oldest' | 'updated';
 }
 
 export interface StaffComplaintPage {
@@ -74,6 +79,10 @@ export async function getStaffComplaintsApi(
   if (query.hostel_id !== undefined) {
     params.set('hostel_id', String(query.hostel_id));
   }
+  if (query.q) params.set('q', query.q);
+  if (query.date_from) params.set('date_from', query.date_from);
+  if (query.date_to) params.set('date_to', query.date_to);
+  if (query.sort && query.sort !== 'newest') params.set('sort', query.sort);
   params.set('limit', String(query.limit ?? 50));
   params.set('offset', String(query.offset ?? 0));
 
@@ -204,4 +213,27 @@ export function decideStaffResidenceApi(
       body: payload,
     },
   );
+}
+
+// ---------------------------------------------------------------- Own hostel scope (Sprint 4 S4-14)
+
+export interface StaffScopeHostel {
+  id: number;
+  code: string;
+  name: string;
+}
+
+/** API_CONTRACT.md 7.14: the hostels the signed-in staff member covers. */
+export interface StaffHostelScope {
+  department_id: number;
+  /** True only for Hostel-department staff, whose queues are limited to `hostels`. */
+  hostel_scoped: boolean;
+  /** Active assigned hostels, ordered by name. Always empty when not hostel-scoped. */
+  hostels: StaffScopeHostel[];
+}
+
+export function getMyHostelScopeApi(
+  signal?: AbortSignal,
+): Promise<StaffHostelScope> {
+  return apiFetch<StaffHostelScope>('/staff/me/hostels', { signal });
 }

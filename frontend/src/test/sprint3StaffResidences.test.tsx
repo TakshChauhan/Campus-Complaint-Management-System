@@ -5,7 +5,14 @@ import App from '../App';
 import { setStoredToken } from '../api/client';
 import type { StaffResidenceItem } from '../api/staff';
 import type { UserSafeResponse } from '../types';
-import { DEPARTMENTS, makeToken, makeUser, mockApi, type MockRequest } from './mockApi';
+import {
+  DEPARTMENTS,
+  makeStaffScope,
+  makeToken,
+  makeUser,
+  mockApi,
+  type MockRequest,
+} from './mockApi';
 
 const hostelStaff = makeUser({
   role: 'staff',
@@ -57,6 +64,9 @@ function setup(user: UserSafeResponse, extraHandlers: Record<string, Handler> = 
 
   const api = mockApi({
     'GET /api/v1/users/me': () => ({ body: user }),
+    'GET /api/v1/staff/me/hostels': () => ({
+      body: makeStaffScope(user.department_id, [1, 2]),
+    }),
     'GET /api/v1/departments': () => ({ body: DEPARTMENTS }),
     'GET /api/v1/staff/complaints': () => ({
       body: [],
@@ -78,7 +88,8 @@ function setup(user: UserSafeResponse, extraHandlers: Record<string, Handler> = 
   });
 
   setStoredToken(makeToken());
-  window.history.replaceState(null, '', '/staff');
+  // Residence requests have their own staff page (tab) since the final redesign.
+  window.history.replaceState(null, '', '/staff/residences');
   render(<App />);
 
   return api;
@@ -117,8 +128,10 @@ describe('Sprint 3 staff residence verification queue', () => {
   it('hides the residence queue from non-Hostel staff and never requests it', async () => {
     const api = setup(itStaff);
 
-    expect(await screen.findByText(/no complaints found/i)).toBeInTheDocument();
+    // Opened directly at /staff/residences: explained, and no tab offers it to IT staff.
+    expect(await screen.findByText('Residence verification is for Hostel staff')).toBeInTheDocument();
     expect(await screen.findByText('IT Services')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Residence requests' })).not.toBeInTheDocument();
 
     expect(
       screen.queryByRole('heading', { name: /residence verification queue/i }),

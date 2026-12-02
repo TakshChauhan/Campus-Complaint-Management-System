@@ -92,6 +92,91 @@ class ResendEmailSender(EmailSender):
             raise EmailDeliveryError(f"Failed to reach email provider: {str(exc)}") from exc
 
 
+
+class GmailApiEmailSender(EmailSender):
+
+    def send_verification_email(self, to_email, name, token):
+        import base64
+        from email.message import EmailMessage
+
+        if not all([
+            settings.GMAIL_CLIENT_ID,
+            settings.GMAIL_CLIENT_SECRET,
+            settings.GMAIL_REFRESH_TOKEN
+        ]):
+            raise EmailDeliveryError("Missing Gmail API credentials")
+
+        url = f"{settings.EMAIL_VERIFICATION_URL}?token={token}"
+
+        msg = EmailMessage()
+        msg["From"] = settings.EMAIL_FROM
+        msg["To"] = to_email
+        msg["Subject"] = "Verify your CCMS campus email address"
+
+        msg.set_content(
+            f"Hello {name},\n\n"
+            f"Verify your CCMS account:\n{url}\n\n"
+            f"This link expires in "
+            f"{settings.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES} minutes."
+        )
+
+        msg.add_alternative(
+            f"<h2>Campus Complaint Management System</h2>"
+            f"<p>Hello {escape(name)},</p>"
+            f'<p><a href="{escape(url, quote=True)}">'
+            f"Verify Email Address</a></p>"
+            f"<p>This link expires in "
+            f"{settings.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES} minutes.</p>",
+            subtype="html"
+        )
+
+        raw = base64.urlsafe_b64encode(
+            msg.as_bytes()
+        ).decode("ascii")
+
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                auth = client.post(
+                    "https://oauth2.googleapis.com/token",
+                    data={
+                        "client_id": settings.GMAIL_CLIENT_ID,
+                        "client_secret": settings.GMAIL_CLIENT_SECRET,
+                        "refresh_token": settings.GMAIL_REFRESH_TOKEN,
+                        "grant_type": "refresh_token"
+                    }
+                )
+
+                if not auth.is_success:
+                    raise EmailDeliveryError(
+                        f"Gmail authentication failed: HTTP {auth.status_code}"
+                    )
+
+                access_token = auth.json().get("access_token")
+
+                if not access_token:
+                    raise EmailDeliveryError("Missing access token")
+
+                response = client.post(
+                    "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+                    headers={
+                        "Authorization": f"Bearer {access_token}"
+                    },
+                    json={"raw": raw}
+                )
+
+                if not response.is_success:
+                    raise EmailDeliveryError(
+                        f"Gmail delivery failed: HTTP {response.status_code}"
+                    )
+
+                logger.info("Verification email sent via Gmail API")
+
+        except (httpx.RequestError, ValueError) as exc:
+            raise EmailDeliveryError(
+                "Gmail API communication failed"
+            ) from exc
+
+
 class SmtpEmailSender(EmailSender):
     """Local sandbox SMTP sender compatible with Mailpit, Mailtrap, or local SMTP server."""
 
@@ -185,6 +270,8 @@ def get_email_sender() -> EmailSender:
     provider = (settings.EMAIL_PROVIDER or "mock").strip().lower()
     if provider == "resend":
         return ResendEmailSender()
+    elif provider == "gmail_api":
+        return GmailApiEmailSender()
     elif provider == "smtp":
         return SmtpEmailSender()
     else:

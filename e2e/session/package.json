@@ -1,0 +1,13 @@
+{
+  "name": "ccms-session-e2e",
+  "private": true,
+  "description": "CCMS-01/02 browser regression tests. Disposable local stack only.",
+  "scripts": {
+    "test": "playwright test",
+    "test:expiry": "E2E_TOKEN_MINUTES=1 playwright test tests/expiry.spec.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.0.0"
+  }
+}
