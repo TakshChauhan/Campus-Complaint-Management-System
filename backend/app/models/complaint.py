@@ -75,6 +75,11 @@ class Complaint(Base):
             "trim(coalesce(hostel, '')) = '' AND trim(coalesce(wing, '')) = '' AND trim(coalesce(floor, '')) = '')",
             name="ck_complaints_department_public_no_location",
         ),
+        CheckConstraint(
+            "handling_level IN ('hmc', 'staff')",
+            name="ck_complaints_handling_level",
+        ),
+        Index("ix_complaints_hmc_group_level", "hmc_group_id", "handling_level"),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -180,6 +185,29 @@ class Complaint(Base):
 
     resolved_at = Column(DateTime(timezone=True), nullable=True)
 
+    # Who handles the complaint (migration 0018). 'hmc': the HMC member(s) of
+    # hmc_group_id handle it first; 'staff': department staff (for Hostel
+    # complaints, the Hostel staff of that hostel). Set at submission and moved
+    # to 'staff' only by an explicit HMC escalation.
+    handling_level = Column(
+        String(8),
+        nullable=False,
+        default="staff",
+        server_default=text("'staff'"),
+    )
+    hmc_group_id = Column(
+        Integer,
+        ForeignKey("hmc_groups.id", ondelete="SET NULL", name="fk_complaints_hmc_group_id_hmc_groups"),
+        nullable=True,
+    )
+    escalated_at = Column(DateTime(timezone=True), nullable=True)
+    escalated_by_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="RESTRICT", name="fk_complaints_escalated_by_id_users"),
+        nullable=True,
+    )
+    escalation_reason = Column(Text, nullable=True)
+
     reopen_count = Column(
         Integer,
         nullable=False,
@@ -200,6 +228,8 @@ class Complaint(Base):
     )
 
     location_floor = relationship("HostelFloor")
+
+    hmc_group = relationship("HMCGroup")
 
     publication_audit = relationship(
         "ComplaintPublicationAudit",
