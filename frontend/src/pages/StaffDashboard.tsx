@@ -43,6 +43,7 @@ const complaintFilters: { label: string; value: ComplaintFilter }[] = [
   { label: 'In progress', value: 'in_progress' },
   { label: 'Resolved', value: 'resolved' },
   { label: 'Reopened', value: 'reopened' },
+  { label: 'Rejected', value: 'rejected' },
 ];
 
 const residenceFilters: { label: string; value: ResidenceStatus }[] = [
@@ -103,7 +104,7 @@ export default function StaffDashboard() {
   const [history, setHistory] = useState<ComplaintStatusHistoryItem[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [nextStatus, setNextStatus] =
-    useState<'in_progress' | 'resolved'>('in_progress');
+    useState<'in_progress' | 'resolved' | 'rejected'>('in_progress');
   const [complaintRemark, setComplaintRemark] = useState('');
   const [complaintSaving, setComplaintSaving] = useState(false);
   const [complaintActionMessage, setComplaintActionMessage] =
@@ -321,10 +322,32 @@ export default function StaffDashboard() {
     }
   }
 
-  // Update complaint status.
+  // Update complaint status, including rejection.
   async function submitComplaintStatus() {
-    if (!complaintDetail || !complaintRemark.trim()) {
-      setComplaintActionError('Please enter a remark before updating status.');
+    if (!complaintDetail) return;
+
+    const trimmedRemark = complaintRemark.trim();
+
+    if (!trimmedRemark) {
+      setComplaintActionError(
+        nextStatus === 'rejected'
+          ? 'Please enter a reason for rejecting this complaint.'
+          : 'Please enter a remark before updating status.',
+      );
+      return;
+    }
+
+    if (trimmedRemark.length > 2000) {
+      setComplaintActionError('The remark must be 2000 characters or fewer.');
+      return;
+    }
+
+    if (
+      nextStatus === 'rejected' &&
+      !window.confirm(
+        'Are you sure you want to reject this complaint? This action cannot be undone.',
+      )
+    ) {
       return;
     }
 
@@ -336,7 +359,7 @@ export default function StaffDashboard() {
       const updated = await updateStaffComplaintStatusApi(
         complaintDetail.id,
         nextStatus,
-        complaintRemark.trim(),
+        trimmedRemark,
       );
 
       setComplaintDetail(updated);
@@ -344,7 +367,11 @@ export default function StaffDashboard() {
         updated.status === 'in_progress' ? 'resolved' : 'in_progress',
       );
       setComplaintRemark('');
-      setComplaintActionMessage('Complaint status updated successfully.');
+      setComplaintActionMessage(
+        nextStatus === 'rejected'
+          ? 'Complaint rejected successfully.'
+          : 'Complaint status updated successfully.',
+      );
 
       await loadComplaints();
 
@@ -703,7 +730,18 @@ export default function StaffDashboard() {
                     <li key={event.id}>
                       <strong>{readableStatus(event.to_status)}</strong>
                       <small>{readableDate(event.created_at)}</small>
-                      {event.remark && <p>{event.remark}</p>}
+                      {event.remark && (
+                        <>
+                          <p>
+                            <strong>
+                              {event.to_status === 'rejected'
+                                ? 'Reason for rejection:'
+                                : 'Remark:'}
+                            </strong>
+                          </p>
+                          <p>{event.remark}</p>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -716,6 +754,11 @@ export default function StaffDashboard() {
                 <p className="muted-note">
                   This complaint is resolved. Reopening is handled separately.
                 </p>
+              ) : complaintDetail.status === 'rejected' ? (
+                <Alert tone="error" title="Complaint rejected">
+                  This complaint has been rejected. Rejected complaints cannot
+                  be reopened or updated further.
+                </Alert>
               ) : (
                 <form
                   onSubmit={(event) => {
@@ -729,7 +772,10 @@ export default function StaffDashboard() {
                     value={nextStatus}
                     onChange={(event) =>
                       setNextStatus(
-                        event.target.value as 'in_progress' | 'resolved',
+                        event.target.value as
+                          | 'in_progress'
+                          | 'resolved'
+                          | 'rejected',
                       )
                     }
                   >
@@ -738,10 +784,13 @@ export default function StaffDashboard() {
                     ) : (
                       <option value="in_progress">In progress</option>
                     )}
+                    <option value="rejected">Rejected</option>
                   </select>
 
                   <label htmlFor="complaint-remark">
-                    Remark (required)
+                    {nextStatus === 'rejected'
+                      ? 'Reason for rejection (required)'
+                      : 'Remark (required)'}
                   </label>
                   <textarea
                     id="complaint-remark"
@@ -752,8 +801,15 @@ export default function StaffDashboard() {
                     maxLength={2000}
                     required
                     rows={4}
-                    placeholder="Explain the action taken or resolution..."
+                    placeholder={
+                      nextStatus === 'rejected'
+                        ? 'Explain why this complaint is being rejected...'
+                        : 'Explain the action taken or resolution...'
+                    }
                   />
+                  <p className="muted-note">
+                    {complaintRemark.trim().length}/2000 characters
+                  </p>
 
                   {complaintActionError && (
                     <Alert tone="error">{complaintActionError}</Alert>
@@ -768,7 +824,9 @@ export default function StaffDashboard() {
                     disabled={complaintSaving || !complaintRemark.trim()}
                     loading={complaintSaving}
                   >
-                    Save status update
+                    {nextStatus === 'rejected'
+                      ? 'Reject complaint'
+                      : 'Save status update'}
                   </Button>
                 </form>
               )}

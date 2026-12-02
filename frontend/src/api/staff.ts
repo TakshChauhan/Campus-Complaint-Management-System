@@ -5,7 +5,8 @@ export type StaffComplaintStatus =
   | 'submitted'
   | 'in_progress'
   | 'resolved'
-  | 'reopened';
+  | 'reopened'
+  | 'rejected';
 
 export interface StaffComplaintQueueItem {
   id: number;
@@ -113,7 +114,7 @@ export function getComplaintHistoryApi(
 
 export function updateStaffComplaintStatusApi(
   id: number,
-  status: 'in_progress' | 'resolved',
+  status: 'in_progress' | 'resolved' | 'rejected',
   remark: string,
 ): Promise<StaffComplaintDetail> {
   return apiFetch<StaffComplaintDetail>(
