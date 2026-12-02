@@ -63,7 +63,7 @@ The related tables preserve the complaint's activity and accountability informat
 - Each hostel floor can be assigned to only one HMC group.
 - An HMC group can have multiple moderators through `hmc_group_moderators`.
 - A moderator assignment identifies the assigned user and the user who created the assignment.
-- Complaint HMC audience records connect complaints to the HMC groups authorized to view them.
+- Complaint HMC audience records associate complaints with HMC groups and preserve the source and decision details of those assignments. They do not determine public-feed visibility.
 
 A valid HMC group is associated with one or two active floors. If two floors are assigned, they must belong to distinct wings of the same hostel and share the group's floor code. These are service-level validation rules.
 
@@ -231,16 +231,19 @@ The publication status is stored separately from the complaint's operational lif
 
 ### 6.5 HMC Audience Management
 
-The `complaint_hmc_audiences` table records the HMC groups authorized to view a published HMC-scoped complaint.
+The `complaint_hmc_audiences` table records HMC group audience assignments associated with complaints.
 
 It supports two audience sources:
 
-- `responsible_group`: identifies the responsible HMC group.
-- `shared_floor`: identifies an additional HMC group granted access through a separate moderator decision.
+- `responsible_group`: identifies the HMC group recorded as responsible for the complaint.
+
+- `shared_floor`: records an additional HMC group association resulting from a moderator decision.
 
 The table records the complaint, HMC group, source of the audience assignment, deciding user, optional note and creation timestamp.
 
-Shared-floor visibility is explicitly recorded rather than automatically inferred.
+These records preserve audience assignment and decision information. They do not determine whether a resident can view a complaint in the public feed.
+
+Current public-feed visibility is based on the resident's verified hostel location and the complaint's location. The public-feed visibility logic does not read `complaint_hmc_audiences` rows.
 
 ### 6.6 Publication Audit
 
@@ -268,7 +271,7 @@ The complaint management system also uses the following supporting tables:
 | `complaint_comments` | Stores user comments on complaints. |
 | `complaint_feedback` | Stores complaint ratings and optional feedback. |
 | `complaint_publication_audit` | Stores public-feed action history. |
-| `complaint_hmc_audiences` | Stores HMC groups authorized to view complaints. |
+| `complaint_hmc_audiences` | Records HMC group audience assignments and their associated decision details; it does not determine public-feed visibility. |
 
 ## 8. Summary
 
@@ -278,7 +281,8 @@ The CCMS database is organized around connected relational entities.
 - Hostel, wing and floor tables maintain the campus location hierarchy.
 - Student residence and staff assignment tables manage hostel-related responsibilities.
 - Complaint tables store submissions, status history, comments and feedback.
-- HMC tables manage hostel-floor responsibilities, moderators and complaint audiences.
+- HMC tables manage hostel-floor responsibilities, moderator assignments and complaint audience records.
 - Publication audit records maintain accountability for public-feed actions.
+- Public-feed visibility is determined by the resident's verified hostel location and the complaint's location, rather than by `complaint_hmc_audiences` records.
 
 Primary keys, foreign keys, unique constraints and deletion rules help maintain consistency and protect important complaint and location records.

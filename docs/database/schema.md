@@ -452,7 +452,7 @@ Stores an append-only audit trail of public-feed review, unpublishing and audien
 
 ### 3.6 `complaint_hmc_audiences`
 
-Stores the explicit HMC groups authorized to view a published HMC-scoped complaint.
+Records HMC group audience assignments associated with complaints, including the source of each assignment and the user responsible for the decision. These records describe audience assignment metadata and do not determine public-feed visibility.
 
 | Column | Data type | Constraints / Description |
 |---|---|---|
@@ -480,10 +480,11 @@ Stores the explicit HMC groups authorized to view a published HMC-scoped complai
 - A complaint can have multiple HMC audience records.
 
 **Purpose:**
-- Records which HMC groups are authorized to view a published complaint.
-- `responsible_group` identifies the responsible HMC group.
-- `shared_floor` identifies an additional group granted access through a separate moderator decision.
-- Shared-floor visibility is explicitly recorded rather than automatically inferred.
+- Records the HMC groups associated with a complaint's audience assignment.
+- `responsible_group` identifies the HMC group recorded as responsible for the complaint.
+- `shared_floor` records an additional HMC group association resulting from a moderator decision.
+- These records preserve the source and decision details of audience assignments; they do not grant viewing access through the public feed.
+- Current public-feed visibility is determined using the resident's verified hostel location and the complaint's location. The public-feed visibility logic does not read `complaint_hmc_audiences` rows.
 
 ---
 
@@ -548,7 +549,9 @@ Maps canonical hostel floors to the HMC groups responsible for them.
 
 ### 4.3 `hmc_group_moderators`
 
-Stores the staff members explicitly assigned permission to moderate publication for an HMC group.
+Records the users assigned as moderators for an HMC group. This assignment represents an HMC group-level moderator association and does not itself grant permission to review or approve complaint publication.
+
+Publication review authorization is determined by `can_moderate_hostel()`, which allows active administrators and active staff members belonging to the Hostel department.
 
 | Column | Data type | Constraints / Description |
 |---|---|---|
