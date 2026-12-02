@@ -255,3 +255,84 @@ Maps staff members to the hostels they are responsible for supporting.
 - Deleting a referenced user or hostel is restricted.
 
 ---
+
+## 3. Complaint Management
+
+This section describes complaint records and their lifecycle history.
+
+### 3.1 `complaints`
+
+Stores complaints submitted by students and tracks their assignment, location, lifecycle and public-feed publication information.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key, indexed |
+| title | VARCHAR(120) | NOT NULL |
+| description | Text | NOT NULL |
+| department_id | Integer | NOT NULL, FK → `departments.id`, ON DELETE RESTRICT, indexed |
+| created_by_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT, indexed |
+| status | VARCHAR(30) | NOT NULL, default: `submitted`, indexed |
+| is_public | Boolean | NOT NULL, default: `false` |
+| hostel | VARCHAR(100) | Nullable; legacy location field |
+| wing | VARCHAR(50) | Nullable; legacy location field |
+| floor | VARCHAR(20) | Nullable; legacy location field |
+| floor_id | Integer | Nullable, FK → `hostel_floors.id`, ON DELETE RESTRICT, indexed |
+| visibility_scope | VARCHAR(24) | NOT NULL, default: `private`, indexed |
+| feed_review_status | VARCHAR(16) | NOT NULL, default: `not_required`, indexed |
+| publication_status | VARCHAR(24) | NOT NULL, default: `private`, indexed |
+| feed_reviewed_by_id | Integer | Nullable, FK → `users.id`, ON DELETE RESTRICT |
+| feed_reviewed_at | DateTime (timezone-aware) | Nullable |
+| feed_review_note | Text | Nullable |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+| updated_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp; updated on modification |
+| resolved_at | DateTime (timezone-aware) | Nullable |
+| reopen_count | Integer | NOT NULL, default: `0` |
+
+**Check constraints:**
+
+- `ck_complaints_visibility_scope`: visibility scope must be `private`, `department_public` or `hmc_group_public`.
+- `ck_complaints_feed_review_status`: feed review status must be `not_required`, `pending`, `approved`, `auto_approved` or `rejected`.
+- `ck_complaints_publication_status`: publication status must be `private`, `pending_review`, `pending_mapping`, `published` or `rejected`.
+- `ck_complaints_public_scope_consistency`: private complaints must have `is_public = false`; public scopes must have `is_public = true`.
+- `ck_complaints_department_public_no_location`: department-public complaints cannot contain a floor reference or hostel, wing or floor text location.
+
+**Index:**
+- `ix_complaints_created_by_id_created_at` on `(created_by_id, created_at)`.
+
+**Relationships:**
+- Each complaint belongs to one department.
+- Each complaint is created by one user.
+- A complaint can have multiple status history records.
+- A complaint can have multiple comments.
+- A complaint can have one feedback record.
+- A complaint can have multiple publication audit records and HMC audience records.
+- A complaint may refer to one hostel floor.
+
+**Deletion rule:**
+- Complaint deletion is restricted when dependent records reference it. Its history and related records are retained for accountability.
+
+### 3.2 `complaint_status_history`
+
+Stores the history of status changes made to complaints.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| complaint_id | Integer | NOT NULL, FK → `complaints.id`, ON DELETE RESTRICT, indexed |
+| from_status | VARCHAR(30) | Nullable; previous status |
+| to_status | VARCHAR(30) | NOT NULL; new status |
+| actor_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| remark | Text | Nullable |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Relationships:**
+- Each history record belongs to one complaint.
+- Each history record identifies the user who performed the status change.
+- One complaint can have multiple history records.
+- The history records are ordered by their IDs in the complaint relationship.
+
+**Purpose:**
+- Maintains an audit trail of complaint status changes.
+- Records the previous status, new status, acting user, optional remark and timestamp.
+
+---
