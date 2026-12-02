@@ -6,7 +6,7 @@
 **Local API origin:** `http://localhost:8000`\
 **Versioned API base:** `http://localhost:8000/api/v1`\
 **OpenAPI:** `http://localhost:8000/openapi.json` and `/docs` when `ENABLE_API_DOCS` is enabled\
-**Contract status:** v3 was merged in PR #43. This integrated revision preserves the Sprint 4 Model 2 hostel-feed rules (#74), the staff coverage endpoint (#75), and adds the admin metrics endpoints from PR #63.
+**Contract status:** v3 was merged in PR #43. This integrated revision keeps the staff coverage endpoint (#75) and the admin metrics endpoints from PR #63. **Final release (Nov 2026):** the Sprint 4 hostel-wide "Model 2" student feed (#74) is replaced by **HMC group visibility** (7.8, 7.10, 7.11, section 8 and section 11; policy and migration notes in `docs/HMC_GROUP_POLICY.md`).
 
 ## 1. Source and availability rules
 
@@ -56,6 +56,9 @@ This document was prepared by reading the route, schema and service code on `mai
 | MAIN | POST | `/api/v1/auth/google/link/exchange` | Authenticated user | Complete account linking; `200` |
 | MAIN | GET | `/api/v1/auth/google/status` | Authenticated user | Linked status; `200` |
 | MAIN | GET | `/api/v1/users/me` | Any authenticated role | Current safe profile; `200` |
+| FINAL | PATCH | `/api/v1/users/me` | Any authenticated role | Change own `name` only; `200` / `422` (7.21) |
+| FINAL | GET | `/api/v1/admin/complaints` | Admin | Search all complaints; `X-Total-Count`; `200` (7.20) |
+| FINAL | GET | `/api/v1/admin/complaints/{complaint_id}` | Admin | Read-only complaint detail; `200` / `404` (7.20) |
 | MAIN | GET | `/api/v1/departments` | Any authenticated role | Active departments; `200` |
 | MAIN | POST | `/api/v1/departments/suggest` | Student | Advisory keyword suggestions; `200` |
 | MAIN | POST | `/api/v1/complaints/suggest` | Student | Alias for advisory suggestion; `200` |
@@ -75,7 +78,8 @@ This document was prepared by reading the route, schema and service code on `mai
 | MAIN | POST | `/api/v1/staff/residences/{residence_id}/decision` | Hostel-department staff, admin | Approve/reject a residence; `200` |
 | MAIN | POST | `/api/v1/complaints` *(change)* | Student | Adds `floor_id`; response adds `location` and publication fields; see 7.6 |
 | MAIN | GET | `/api/v1/feeds/departments/{department_id}` | Any authenticated role | Published feed of a non-Hostel department; `200` |
-| MAIN | GET | `/api/v1/feeds/hostel` | Verified resident, Hostel-department staff, admin | Own-hostel student feed with `scope=hostel\|wing\|floor` / Hostel staff and admin view; `200` |
+| FINAL | GET | `/api/v1/feeds/hostel` | Verified resident, Hostel-department staff, admin | Student: own HMC group only (no `scope`) / Hostel staff and admin: every hostel, optional `hostel_id`; `200` (7.8) |
+| FINAL | GET | `/api/v1/feeds/hostel/group` | Any authenticated role | Caller's own HMC group label, or why there is none; `200` (7.8.1) |
 | MAIN | GET | `/api/v1/feeds/items/{complaint_id}` | Any authenticated role (visibility-scoped) | One feed item the caller may see; `200` / `404` |
 | MAIN | GET | `/api/v1/hmc/publication-requests` | Admin, Hostel-department staff | Pending publication queue; `200` |
 | MAIN | POST | `/api/v1/hmc/publication-requests/{complaint_id}/decision` | Admin, Hostel-department staff | Approve/reject publication; `200` |
@@ -296,6 +300,8 @@ Password login for accounts requiring email verification is blocked with `403` u
 
 **`GET /api/v1/users/me`** — Bearer (any active role); returns `UserSafeResponse` defined above.
 
+**`PATCH /api/v1/users/me`** — see 7.21 (name only).
+
 **`GET /api/v1/departments`** — Bearer (any active role); returns `DepartmentResponse[]`, active entries sorted alphabetically. Do not hard-code department IDs in the UI.
 
 **`POST /api/v1/departments/suggest`** and **`POST /api/v1/complaints/suggest`** — Both return the same `SuggestionResponse`; only students can call them (`403` otherwise). Body:
@@ -363,7 +369,7 @@ Student only (`403` otherwise); `200 DuplicateSuggestionsResponse`. Body (extra 
 
 - the caller's own complaints, whatever their status or publication state;
 - published department-wide complaints (the 7.7 feed rules);
-- published hostel-located complaints in the caller's own verified hostel, at every scope (the 7.8 student rules).
+- published hostel-located complaints on the floors of the caller's own HMC group (the 7.8 student rules).
 
 Private, pending, rejected and unmapped complaints of other students, and complaints located in other hostels, are never compared or returned. At most 3 matches with `similarity_score >= threshold` (currently `0.375`), ordered by score descending; ties have no defined order. Matches carry no description or creator fields. If matching fails internally, the route still returns `200` with `matches: []`. Advisory only: the student can still submit.
 
@@ -411,8 +417,13 @@ Role `staff` only (admins and students get `403`). Staff with no assigned depart
 | --- | --- | --- | --- |
 | `status` | `submitted`, `in_progress`, `resolved`, `reopened` | absent | Optional exact status filter; other values `422` |
 | `hostel_id` | integer > 0 | absent | Optional. Only complaints whose `floor_id` is a floor in a wing of this hostel; complaints without `floor_id` are excluded. An unknown id returns `[]` with `X-Total-Count: 0`; `0`, negative or non-integer values `422`. Department scoping still applies |
+| `q` | string ≤ 100 | absent | FINAL. Case-insensitive search: reference (`42`, `#42`, `CCMS-42`), title, description, department name, `hostel`, `wing`, `floor`. Never matches student name or email (staff views do not show the complainant). `%` and `_` are literal |
+| `date_from`, `date_to` | `YYYY-MM-DD` | absent | FINAL. Submitted on or after / on or before (UTC days, inclusive). `date_from` after `date_to` → `422` |
+| `sort` | `newest`, `oldest`, `updated` | `newest` | FINAL. `updated` = most recently updated first; other values `422` |
 | `limit` | integer 1–100 | `50` | Page size |
 | `offset` | integer >= 0 | `0` | Number skipped |
+
+Search and date filters only narrow the department and hostel scope above; they can never return a complaint the caller could not already list.
 
 `X-Total-Count` is the number of complaints matching all filters, before `limit`/`offset`. Each item carries `floor_id`, `hostel`, `wing` and `floor` (the complaint's stored location, canonical names when `floor_id` is set, the same values the detail view returns; `null` when absent).
 
@@ -448,9 +459,11 @@ Errors: `409` disallowed transition (message lists permitted targets) or concurr
 
 **Hostel department** below means the active department whose name is `Hostel` (trimmed, case-insensitive). **Hostel-department staff** are users with role `staff` whose `department_id` is that department. Active admins and active Hostel-department staff review and unpublish hostel-located complaints (7.11); membership of any other department grants no publication or moderation rights.
 
-**Canonical location and verified residence:** the only physical hierarchy is `Hostel → HostelWing → HostelFloor` (`hostels`, `hostel_wings`, `hostel_floors`, migration `0008`). A student's **verified hostel** is the hostel of their residence floor (7.3), counted only while the residence is `verified`, its verifier is still an active staff/admin account, and the floor, its wing and its hostel are all active. Legacy free-text `hostel`/`wing`/`floor` columns are display/backfill fields and are never used for authorization. HMC groups (`hmc_groups`, `hmc_group_floors`) and audience rows (`complaint_hmc_audiences`) remain in the database from Sprint 3 but are **no longer read for feed visibility, publication or moderation** (Sprint 4, S4-09).
+**Canonical location and verified residence:** the only physical hierarchy is `Hostel → HostelWing → HostelFloor` (`hostels`, `hostel_wings`, `hostel_floors`, migration `0008`). A student's **verified residence floor** is their residence floor (7.3), counted only while the residence is `verified`, its verifier is still an active staff/admin account, and the floor, its wing and its hostel are all active. Legacy free-text `hostel`/`wing`/`floor` columns are display/backfill fields and are never used for authorization.
 
-**Location-specific complaints are hostel-scoped whatever their department.** A public complaint with a `floor_id`, with legacy location text, or assigned to the Hostel department is hostel-scoped (stored as `visibility_scope = hmc_group_public`, the value kept from migration `0011`) and never appears in a department feed. `is_public` is only a request: a complaint appears in a feed only when `publication_status = published`, and a student sees a hostel-scoped complaint only when it is located in their own verified hostel. 7.11 lists how each publication status is assigned.
+**HMC group (final release):** each canonical floor maps to at most one HMC group (`hmc_group_floors.floor_id` is unique). A group is **valid** only when it is active, its hostel is active, and it maps one or two active floors in distinct active wings of that hostel at the group's floor level; in the DAU hostels (`OHM`, `NHM`, `HFW`) its wings must also be exactly one canonical pair: OHM A–B, C–D, E–F, G–H; NHM L–R, M–P; HFW J–K. A student's **own group** is the valid group of their verified residence floor; the client never supplies a group. A missing, inactive or invalid group grants nothing (fail closed). Groups and mappings are created by `backend/scripts/init_hmc_groups.py` (23 groups, 46 mappings from `dau_hostels.csv`). Audience rows (`complaint_hmc_audiences`) remain unused (removed in S4-09).
+
+**Location-specific complaints are hostel-scoped whatever their department.** A public complaint with a `floor_id`, with legacy location text, or assigned to the Hostel department is hostel-scoped (stored as `visibility_scope = hmc_group_public`, the value kept from migration `0011`) and never appears in a department feed. `is_public` is only a request: a complaint appears in a feed only when `publication_status = published`, and a student sees a hostel-scoped complaint only when it is located on a floor of their own HMC group. 7.11 lists how each publication status is assigned.
 
 **Error codes:** where this section names a `code`, the body is `{"detail": {"code": "<code>", "message": "<human-readable>"}}`, passed through unchanged by the HTTP exception handler. Clients must branch on `detail.code`, not on the message text. All other errors in this section use a plain string `detail`.
 
@@ -625,19 +638,20 @@ Extends 6.1. The complaint lifecycle and department routing are unchanged: every
 - `404` (`"Department not found."`) if the department does not exist or is inactive.
 - `422` invalid path/query.
 
-### 7.8 `GET /api/v1/feeds/hostel` — [MAIN]
+### 7.8 `GET /api/v1/feeds/hostel` — FINAL
 
-**Purpose (Model 2):** a verified resident sees published complaints located anywhere in **their own hostel**, and can narrow the view to their own wing or their own floor. Hostel-department staff and admins see published hostel-located complaints in every hostel and can filter to one hostel. Nobody can widen their view to another hostel by changing a parameter.
+**Purpose (final HMC policy):** a verified resident sees published hostel complaints located on the floors of **their own HMC group** (their wing pair on their floor) and nothing else from any hostel. Hostel-department staff and admins see published hostel-located complaints in every hostel and can filter to one hostel. Nobody can widen their view by changing a parameter. *Changed from Sprint 4 Model 2 (hostel-wide with `scope=hostel|wing|floor`); see section 11 and `docs/HMC_GROUP_POLICY.md`.*
 
 **Query:**
 
 | Query | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `scope` | `hostel` \| `wing` \| `floor` | `hostel` (students) | **Students only.** `hostel`: every floor of the student's verified hostel. `wing`: every floor of the student's own wing. `floor`: the student's own floor only (that wing's floor; the same floor number in other wings is not included). Hostel staff or admins who supply it receive `403 scope_selection_forbidden` |
 | `hostel_id` | integer 1–2147483647 | absent | **Hostel-department staff and admins only;** a student who supplies it receives `403 hostel_selection_forbidden` |
 | `status` | one of the four complaint lifecycle statuses | absent | Optional exact filter |
 | `limit` | integer 1–100 | `20` | Page size |
 | `offset` | integer >= 0 | `0` | Number skipped |
+
+The Sprint 4 `scope` parameter was removed. Unknown query parameters (including `scope`, `hmc_group_id`, `group_id`, `floor_id`) are ignored and never change what is returned.
 
 **Access and visibility** (after authentication and query validation, checks run in this order):
 
@@ -645,29 +659,49 @@ Extends 6.1. The complaint lifecycle and department routing are unchanged: every
 | --- | --- |
 | Any caller, when no active Hostel department exists | `404` (`"Hostel department not found."`) |
 | Student who supplies `hostel_id` | `403 hostel_selection_forbidden` |
-| Student without a verified residence (see section 7 definitions) | `403 residence_not_verified`; no fallback to a wider view |
-| Verified student | Published hostel-scoped complaints whose `floor_id` is in the student's hostel, narrowed by `scope`. The assigned department can be any department |
-| Hostel-department staff or admin who supplies `scope` | `403 scope_selection_forbidden` |
-| Hostel-department staff or admin, no `hostel_id` | Every published hostel-scoped complaint with a `floor_id`, across all hostels |
+| Student without a verified residence (missing, `pending`, `rejected`, inactive verifier or inactive location) | `403 residence_not_verified`; no fallback to a wider view |
+| Verified student whose residence floor has no valid HMC group | `403 hmc_group_unavailable` |
+| Verified student with a valid group | Published hostel-scoped complaints whose `floor_id` is one of that group's floors. The assigned department can be any department |
+| Hostel-department staff or admin, no `hostel_id` | Every published hostel-scoped complaint with a `floor_id`, across all hostels (including floors without a group) |
 | Hostel-department staff or admin, with `hostel_id` | The same, restricted to floors of that hostel; an unknown or inactive hostel returns `404 hostel_not_found` |
 | Any other staff | `403` (string `detail`) |
 
 **Examples:**
 
 ```http
-GET /api/v1/feeds/hostel?scope=wing&status=in_progress&limit=20&offset=0   (verified student)
-GET /api/v1/feeds/hostel?hostel_id=2&limit=20&offset=20                     (Hostel staff or admin)
+GET /api/v1/feeds/hostel?status=in_progress&limit=20&offset=0   (verified student)
+GET /api/v1/feeds/hostel?hostel_id=2&limit=20&offset=20         (Hostel staff or admin)
 ```
 
 ```json
-[{"id":42,"title":"Water leak near washroom","department_id":3,"department_name":"Hostel","status":"in_progress","created_at":"2026-11-02T09:15:00Z","updated_at":"2026-11-03T11:40:00Z","reopen_count":0,"hostel":"Main Hostel","wing":"Wing B","floor":"Floor 2"}]
+[{"id":42,"title":"Water leak near washroom","department_id":3,"department_name":"Hostel","status":"in_progress","created_at":"2026-11-02T09:15:00Z","updated_at":"2026-11-03T11:40:00Z","reopen_count":0,"hostel":"Old Hostel for Men","wing":"Wing B","floor":"Floor 2"}]
 ```
 
-**Response:** `200 HostelFeedItem[]`, ordered by `created_at DESC, id DESC`, with `X-Total-Count` (the total for the chosen scope or hostel, for paging). No description, reporter identity or moderation notes. Every item on this route has a `floor_id`, so `hostel`, `wing` and `floor` are always the canonical names.
+**Response:** `200 HostelFeedItem[]`, ordered by `created_at DESC, id DESC`, with `X-Total-Count` (the total for the caller's group or the chosen hostel, for paging). No description, reporter identity or moderation notes. Every item on this route has a `floor_id`, so `hostel`, `wing` and `floor` are always the canonical names.
 
-**Errors:** `401`; `403 residence_not_verified`; `403 hostel_selection_forbidden`; `403 scope_selection_forbidden`; `403` other staff; `404` missing/inactive Hostel department; `404 hostel_not_found`; `422` malformed query, including an unknown `scope` value.
+**Errors:** `401`; `403 residence_not_verified`; `403 hmc_group_unavailable`; `403 hostel_selection_forbidden`; `403` other staff; `404` missing/inactive Hostel department; `404 hostel_not_found`; `422` malformed query.
 
-**Fail closed:** any authorization, residence or input error returns no feed data and never falls back to a wider audience.
+**Fail closed:** any authorization, residence, mapping or input error returns no feed data and never falls back to a wider audience.
+
+### 7.8.1 `GET /api/v1/feeds/hostel/group` — FINAL
+
+Any authenticated role. Tells the caller which HMC group their hostel feed shows, or why it shows none, so the Campus Feed can show a short label or notice. It only ever describes the caller's own group, derived on the server from their verified residence; it lists no other group and takes no parameters.
+
+```ts
+interface MyHmcGroupResponse {
+  access: 'available' | 'not_applicable' | 'residence_missing' | 'residence_pending'
+        | 'residence_rejected' | 'residence_unverified' | 'group_unavailable';
+  group: { id: number; name: string; hostel_name: string; wings: string[]; floor_name: string } | null;
+}
+```
+
+- `not_applicable`: staff and admins (they use the moderator view of 7.8).
+- `residence_missing` / `residence_pending` / `residence_rejected`: the student's residence state (7.3).
+- `residence_unverified`: the residence says `verified` but no longer counts (inactive verifier, floor, wing or hostel); it must be verified again.
+- `group_unavailable`: verified, but the floor has no valid HMC group.
+- `available`: `group` is filled, e.g. `{"id": 7, "name": "Old Hostel for Men Floor 2 HMC Wings A-B", "hostel_name": "Old Hostel for Men", "wings": ["A", "B"], "floor_name": "Floor 2"}`. `wings` are sorted letters of the pair. `group` is `null` in every other case.
+
+**Errors:** `401` without a token; `403` for a deactivated account.
 
 ### 7.9 `GET /api/v1/admin/metrics/resolution` — [MAIN]
 
@@ -772,7 +806,7 @@ Example response:
 
 - Item fields: `id`, `title`, `department_id`, `department_name`, `status`, `created_at`, `updated_at`, `reopen_count`. Hostel feed and feed-item responses also include `hostel`, `wing`, `floor` (each `string | null`; resolved from `floor_id`, never invented).
 - Feeds **never** include `description`, a description preview, `created_by_id`, any user name or email, moderation notes or the publication state fields.
-- **Only public complaints with `publication_status = published` appear;** `is_public = true` alone is insufficient. Students see hostel-scoped complaints only from their own verified hostel. Private, pending, rejected, unmapped and other hostels' items never appear to students.
+- **Only public complaints with `publication_status = published` appear;** `is_public = true` alone is insufficient. Students see hostel-scoped complaints only from the floors of their own HMC group. Private, pending, rejected, unmapped, other groups' and other hostels' items never appear to students.
 - Complaints in an inactive department are excluded, and so are hostel-scoped complaints whose floor, wing or hostel is inactive.
 - List order: `created_at DESC, id DESC`.
 - `limit` 1–100, default `20`; `offset` >= 0, default `0`.
@@ -780,7 +814,7 @@ Example response:
 
 ### 7.11 Hostel publication and moderation [MAIN]
 
-The routes keep their Sprint 3 `/hmc/...` paths so existing clients do not break. Since Sprint 4 (S4-09) they no longer use HMC groups, audiences or designated moderators.
+The routes keep their Sprint 3 `/hmc/...` paths so existing clients do not break. Moderation uses no audiences or designated moderators (removed in S4-09). In the final release HMC groups decide only **who can see** a published hostel complaint and whether a new one auto-publishes; reviewers are still admins and Hostel-department staff.
 
 #### Publication status
 
@@ -791,13 +825,13 @@ The routes keep their Sprint 3 `/hmc/...` paths so existing clients do not break
 | Created with `is_public: false` | `private` | `private` / `not_required` |
 | Created public, non-Hostel department, no `floor_id`, no legacy location text | `published` (department feed, 7.7) | `department_public` / `not_required` |
 | Created public, hostel-scoped, with no canonical floor: a text-only location, or (only when `HOSTEL_COMPLAINT_REQUIRES_FLOOR_ID` is `false`) a Hostel complaint without `floor_id` | `pending_mapping` | `hmc_group_public` / `pending` |
-| Created public with a `floor_id`, by a student whose verified hostel **is** that floor's hostel (auto-publish) | `published` | `hmc_group_public` / `auto_approved` |
-| Created public with a `floor_id`, by anyone else: no verified residence, or a residence in a different hostel | `pending_review` | `hmc_group_public` / `pending` |
-| A pending request approved by an admin or Hostel-department staff (7.11.2); needs an active canonical floor | `published` | unchanged / `approved` |
+| Created public with a `floor_id`, by a student whose own HMC group (7 definitions) is the **same valid group** as that floor's group (auto-publish) | `published` | `hmc_group_public` / `auto_approved` |
+| Created public with a `floor_id`, by anyone else: no verified residence, no valid own group, a floor of another group (same hostel or not), or a floor with no valid group | `pending_review` | `hmc_group_public` / `pending` |
+| A pending request approved by an admin or Hostel-department staff (7.11.2); needs an active canonical floor. Once published it is visible to the group of the complaint's floor (the affected group), not to the reporter's group | `published` | unchanged / `approved` |
 | A pending request rejected (7.11.2) | `rejected` | unchanged / `rejected` |
 | A published complaint unpublished (7.11.3) | `rejected` | unchanged / `rejected` |
 
-`hmc_group_public` is the stored value from migration `0011`, which a database CHECK constraint lists; it now means "hostel-scoped". Complaints published under the Sprint 3 rules stay published and are now visible hostel-wide, as Model 2 intends. Outside the API: migration `0011` backfilled existing rows (public, unlocated, non-Hostel → `published`; every other public complaint → `pending_mapping`). No route moves a `rejected` complaint back to `published`.
+`hmc_group_public` is the stored value from migration `0011`, which a database CHECK constraint lists; it means "hostel-scoped". Visibility is computed when a feed is read, so no backfill is needed for the final HMC policy: complaints already published under Model 2 stay published and are now visible only to the group of their floor; a published complaint on a floor without a valid group is visible to admins and Hostel staff only until a group is mapped. Outside the API: migration `0011` backfilled existing rows (public, unlocated, non-Hostel → `published`; every other public complaint → `pending_mapping`). No route moves a `rejected` complaint back to `published`.
 
 #### Access
 
@@ -900,10 +934,10 @@ The HMC group, audience and moderator-designation routes were removed in S4-09, 
 **Response:** `200 HostelFeedItem` (7.10 fields; `hostel`, `wing`, `floor` are `null` for department-wide items). The complaint is returned when any of these hold:
 
 - it is a published department-wide complaint (7.7), for any role;
-- the caller is a verified student, and it would appear in that student's hostel feed at `scope=hostel` (7.8);
+- the caller is a verified student with a valid HMC group, and it would appear in that student's hostel feed (7.8);
 - the caller is an admin or Hostel-department staff, and it is a published hostel-scoped complaint with a `floor_id`.
 
-**Errors:** `404` (`"Feed complaint not found."`) for a missing ID and for any complaint the caller may not see. A student without a verified residence gets `404` for hostel items, not `403`.
+**Errors:** `404` (`"Feed complaint not found."`) for a missing ID and for any complaint the caller may not see. A student without a verified residence or without a valid group gets `404` for hostel items, not `403`.
 
 ### 7.12 `GET /api/v1/admin/coverage-gaps` — [MAIN]
 
@@ -1057,11 +1091,42 @@ interface StaffHostelScopeResponse {
 
 **Errors:** `401`; `403` (`{"detail": "Staff account is not assigned to a department."}`, `{"detail": "Staff account's department is not active."}`, or the role-check message).
 
+### 7.16–7.18 Reserved for pending Sprint 5 work
+
+- 7.16 Complaint comments — added by PR #115 when it is merged.
+- 7.17 Complaint feedback (student API) — proposed separately in `patches/07-proposed-feedback-backend.diff`, for review by Yash and Rushil.
+- 7.18 Admin feedback summary — added by PR #116 when it is merged.
+
+### 7.19 Reserved — password recovery (PR #117, pending)
+
+Section number reserved for the forgot/reset-password routes in PR #117. That PR is not part of this release candidate; its routes are documented in the PR itself until it is approved and merged.
+
+### 7.20 `GET /api/v1/admin/complaints` and `GET /api/v1/admin/complaints/{complaint_id}` — FINAL
+
+Role `admin` only (students and staff `403`, no token `401`). Read-only: admins view and search; status changes stay with department staff (6.9).
+
+| Query | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `q` | string ≤ 100 | absent | Reference, title, description, department, hostel, wing, floor, **student name or email** |
+| `status` | `submitted`, `in_progress`, `resolved`, `reopened` | absent | |
+| `department_id` | integer > 0 | absent | |
+| `hostel_id` | integer > 0 | absent | Complaints on a floor of this hostel |
+| `visibility` | `private`, `public` | absent | |
+| `date_from`, `date_to` | `YYYY-MM-DD` | absent | Inclusive; reversed range `422` |
+| `sort` | `newest`, `oldest`, `updated` | `newest` | |
+| `limit` / `offset` | 1–100 / ≥ 0 | `20` / `0` | Total in `X-Total-Count` |
+
+List item: `{ id, title, description_preview, department_id, department_name, status, is_public, student_name, student_email, hostel, wing, floor, reopen_count, created_at, updated_at, resolved_at }`. Detail adds `description`, `visibility_scope`, `publication_status`; history is `GET /api/v1/complaints/{id}/history` (admins already allowed). Unknown id → `404`.
+
+### 7.21 `PATCH /api/v1/users/me` — FINAL
+
+Any active, signed-in role. Body `{ "name": "2-100 characters" }`. Whitespace is collapsed and trimmed; control characters → `422`. Any other field (`email`, `role`, `department_id`, `is_active`, `email_verified`, `id`, …) → `422` and nothing changes. The account is always the token's own account, so no other user can be edited. Returns the updated `UserSafeResponse`. Inactive accounts → `403`, no token → `401`. Email, role, department, hostel assignments and verification state stay read-only; students change their residence through 7.3.
+
 ## 8. Privacy rules
 
 1. A private complaint is visible only to its creator, authorized staff of its assigned department and admins. It never appears in a student/public feed or in another student's duplicate suggestions.
 2. A non-Hostel complaint with **no hostel-specific location** may appear in its authenticated campus-wide department feed only after publication. Any complaint affecting a hostel location stays hostel-scoped **even when assigned to IT or another department**. Hostel-department complaints, including ones missing a location, must never be published to a campus-wide department feed.
-3. A student sees hostel-scoped published complaints **only from their own verified hostel** (Model 2), optionally narrowed to their wing or floor. Other hostels' complaints are inaccessible even by guessing IDs or searching duplicates. Unknown, ambiguous, text-only or unverified locations fail closed.
+3. A student sees hostel-scoped published complaints **only from the floors of their own HMC group**, derived from their verified residence. Other groups' and other hostels' complaints are inaccessible even by guessing IDs or searching duplicates. Unknown, ambiguous, text-only, unverified or unmapped locations fail closed.
 4. A report located in the student's own verified hostel auto-publishes; a report about any other hostel, or by a student without a verified residence, needs review. A report with no canonical floor stays `pending_mapping`.
 5. Public feeds and duplicate suggestions never expose `description`, `created_by_id`, reporter name/email or internal moderation notes; the backend may use descriptions internally *only after* applying visibility filters. Do not reuse the existing `PublicComplaintFeedItem` (which includes `description`) as the student-facing DTO.
 6. Complaint status history exposes `actor_id` only, not actor names/email. A requested out-of-scope complaint ID returns `404` rather than confirming the record exists.
@@ -1117,9 +1182,17 @@ Some manual `422` errors (e.g. reversed `date_from`/`date_to`) use a string `det
 - **Nullable hostel feed locations** (7.1, 7.8): `hostel`, `wing`, `floor` are `string | null` for legacy complaints; canonical IDs stay authoritative.
 - **Legacy complaints without canonical IDs** (7.8): excluded from student HMC feeds; records preserved for verified backfill and never used to infer group membership.
 
+**Final release decision — HMC group visibility (replaces the Sprint 4 Model 2 student feed below):**
+
+- **Student feed (7.8):** a verified resident sees only their own HMC group (canonical wing pair on their floor). The hostel-wide view and `scope=hostel|wing|floor` were removed; `scope` is now ignored.
+- **Publication (7.11):** auto-publish only for a report about the reporter's own group; every other located report (another group, another hostel, an unmapped floor) goes to Hostel-department staff/admin review and, once approved, is visible to the affected group.
+- **Groups:** created by `backend/scripts/init_hmc_groups.py` (dry run by default; never overwrites; never touches residences). No migration: the Sprint 3 tables are reused.
+- **New route:** `GET /feeds/hostel/group` (7.8.1). New error code: `hmc_group_unavailable`.
+- **Unchanged:** moderation roles, unpublish, audit rows, department feeds, private complaints, staff and admin feeds.
+
 **Integration decisions that were open before the PR #46 merge, as resolved on `main`:** (a) the canonical v3 `/feeds/...` routes are implemented; the `/complaints/feed...` routes were not merged; (b) residences, complaints and HMC groups use the PR #47 `Hostel/HostelWing/HostelFloor` hierarchy, with no separate building/floor/wing tables; (c) Hostel-department staff and admins read the hostel feed, while publication moderation is a separate admin/designated-moderator permission (7.11); (d) nothing is shared with other groups automatically; sharing a complaint with another group on the same floor level needs an explicit audience decision (7.11.5). The Sprint 4 decision below replaces (c) and (d) and the HMC-group basis of the student feed.
 
-**Sprint 4 decision** (implemented in S4-09; 6.1, 7.8, 7.10 and 7.11 now describe it):
+**Sprint 4 decision** (implemented in S4-09; **its student-feed parts are superseded by the final release decision above**):
 
 - **Hostel feed (7.8):** changes to the agreed **Model 2**. Verified residents see public complaints from their own hostel, with `scope=hostel|wing|floor`.
 - **Publication (7.6, 7.11):** a verified resident's public complaint about their own hostel publishes immediately; every other public hostel complaint goes to Hostel-department staff/admin review.
