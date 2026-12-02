@@ -450,3 +450,90 @@ Stores the explicit HMC groups authorized to view a published HMC-scoped complai
 - Shared-floor visibility is explicitly recorded rather than automatically inferred.
 
 ---
+
+## 4. HMC Management
+
+This section describes HMC groups, their assigned hostel floors and the staff members authorized to moderate them.
+
+### 4.1 `hmc_groups`
+
+Stores HMC groups responsible for managing hostel floors.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| name | VARCHAR(100) | NOT NULL, UNIQUE |
+| hostel_id | Integer | NOT NULL, FK → `hostels.id`, ON DELETE RESTRICT, indexed |
+| floor_code | VARCHAR(32) | NOT NULL; shared floor-level code |
+| is_active | Boolean | NOT NULL, default: `true` |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_hmc_groups_name`: HMC group name must be unique.
+- `ck_hmc_groups_floor_code_canonical`: floor code must be uppercase, trimmed and non-empty.
+- `ck_hmc_groups_name_nonempty`: group name must not be empty or whitespace-only.
+
+**Index:**
+- `ix_hmc_groups_hostel_id` on `hostel_id`.
+
+**Relationships:**
+- Each HMC group belongs to one hostel.
+- An HMC group can have multiple floor assignments.
+- An HMC group can have multiple moderators.
+
+**Service-level validation:**
+- A valid group is associated with one or two active floors.
+- When two floors are assigned, they must belong to distinct wings of the group's hostel.
+- All assigned floors must share the group's `floor_code`.
+
+### 4.2 `hmc_group_floors`
+
+Maps canonical hostel floors to the HMC groups responsible for them.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| hmc_group_id | Integer | NOT NULL, FK → `hmc_groups.id`, ON DELETE CASCADE |
+| floor_id | Integer | NOT NULL, UNIQUE, FK → `hostel_floors.id`, ON DELETE RESTRICT |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_hmc_group_floors_floor_id`: each hostel floor can be assigned to only one HMC group.
+
+**Index:**
+- `ix_hmc_group_floors_hmc_group_id` on `hmc_group_id`.
+
+**Relationships:**
+- Each floor assignment belongs to one HMC group.
+- Each floor assignment references one hostel floor.
+- An HMC group can have multiple floor assignments.
+- Deleting an HMC group cascades to its floor assignments.
+- Deleting a referenced hostel floor is restricted.
+
+### 4.3 `hmc_group_moderators`
+
+Stores the staff members explicitly assigned permission to moderate publication for an HMC group.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| hmc_group_id | Integer | NOT NULL, FK → `hmc_groups.id`, ON DELETE CASCADE |
+| user_id | Integer | NOT NULL, FK → `users.id`, ON DELETE CASCADE |
+| assigned_by_user_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_hmc_group_moderators_group_user`: the same user cannot be assigned as moderator to the same HMC group more than once.
+
+**Index:**
+- `ix_hmc_group_moderators_user_id` on `user_id`.
+
+**Relationships:**
+- Each moderator assignment belongs to one HMC group.
+- `user_id` identifies the assigned moderator.
+- `assigned_by_user_id` identifies the user who created the assignment.
+- An HMC group can have multiple moderators.
+- Deleting an HMC group or assigned moderator user cascades to the assignment.
+- Deleting the user who created the assignment is restricted.
+
+---
