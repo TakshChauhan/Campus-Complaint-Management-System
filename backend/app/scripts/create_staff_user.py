@@ -1,4 +1,7 @@
-"""Provision a staff, administrator, or verified demo student account.
+"""Provision a staff, administrator, HMC (Hostel Management Committee) or verified demo student account.
+
+HMC accounts (``--role hmc``) use the committee email; Hostel staff then link them
+to wing-pair groups on the "HMC Members" page.
 
 Passwords are accepted only through an environment variable or an interactive
 prompt.  The command is deliberately idempotent: an existing email is left
@@ -18,13 +21,14 @@ from sqlalchemy.orm import Session
 from app.core.security import get_password_hash
 from app.db.session import SessionLocal
 from app.models.department import Department
+from app.models.hmc_group_moderator import HMCGroupModerator
 from app.models.hostel import Hostel
 from app.models.staff_hostel_assignment import StaffHostelAssignment
 from app.models.user import User
 from app.schemas.auth import RegisterRequest
 
 
-VALID_ROLES = {"student", "staff", "admin"}
+VALID_ROLES = {"student", "staff", "admin", "hmc"}
 
 
 def _get_password() -> str:
@@ -169,6 +173,12 @@ def provision_user(
                 assigned_by_id=assigner.id,
             )
             for hostel in hostels
+        )
+
+    if role != "hmc":
+        # An account that is no longer an HMC account loses every HMC group link.
+        db.query(HMCGroupModerator).filter(HMCGroupModerator.user_id == user.id).delete(
+            synchronize_session=False
         )
 
     db.commit()

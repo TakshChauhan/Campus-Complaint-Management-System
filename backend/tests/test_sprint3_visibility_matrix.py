@@ -28,10 +28,15 @@ The expected results below are written out by hand from API contract 7.7, 7.8,
 application's own visibility helpers, so a bug in those helpers cannot hide
 itself here.
 
-Model 2 (API contract 7.8): a verified resident sees published complaints from
-their own hostel, narrowed by ``scope=hostel|wing|floor``; ``floor`` is the
-resident's exact floor, not the same floor number in other wings. HMC groups
-no longer decide visibility.
+FINAL policy (Nov 2026, API contract 7.8): a verified resident sees published
+hostel complaints only on the floors of their own HMC group, derived from the
+verified residence floor. This replaced the Sprint 4 hostel-wide feed with its
+``scope=hostel|wing|floor`` parameter, which was removed. Floors without a
+valid group grant nothing (fail closed): their residents get
+``hmc_group_unavailable`` and complaints on them reach no student.
+
+Groups in this world (sprint3_hmc_world.py): AB1 = A1+B1, C1, BD2, BC3, N1.
+A2, A3, D1 and others have no group.
 
 Run just this file:   pytest tests/test_sprint3_visibility_matrix.py -v
 """
@@ -74,9 +79,9 @@ CORPUS_PUBLICATION = {
     "hostel_a1": "published",
     "hostel_a1_private": "private",
     "it_a1": "published",
-    "hostel_a2": "published",
+    "hostel_a2": "published",  # A2 has no group: pending_review on submission, then approved
     "hostel_c1": "published",
-    "hostel_d1": "published",
+    "hostel_d1": "published",  # D1 has no group: pending_review on submission, then approved
     "hostel_b1_pending": "pending_review",
     "hostel_b1_approved": "published",
     "hostel_a1_rejected": "rejected",
@@ -91,26 +96,22 @@ CORPUS_PUBLICATION = {
 DEPARTMENT_FEED_EXPECTED = {"it": {"it_public"}, "library": {"lib_public"}}
 DEPARTMENT_WIDE = {"it_public", "lib_public"}
 
-# Hostel feed at the default scope (whole hostel) per viewer. ``parking_a1_inactive_dept``
-# is published in the Main Hostel but its department is inactive, so it is excluded for everyone.
+# Hostel feed per viewer. ``parking_a1_inactive_dept`` is published in the Main Hostel but
+# its department is inactive, so it is excluded for everyone.
 MAIN_HOSTEL = {"hostel_a1", "it_a1", "hostel_a2", "hostel_b1_approved", "hostel_c1", "hostel_d1"}
+GROUP_AB1 = {"hostel_a1", "it_a1", "hostel_b1_approved"}  # A1 + B1; A2 is another floor
+UNMAPPED_FLOOR_ITEMS = {"hostel_a2", "hostel_d1"}  # published, but their floors have no group
 HOSTEL_FEED_EXPECTED = {
-    "alice": MAIN_HOSTEL,
-    "bob": MAIN_HOSTEL,
-    "d1_resident": MAIN_HOSTEL,
+    "alice": GROUP_AB1,
+    "bob": {"hostel_c1"},
     "nh_resident": {"nh_n1"},
     "hostel_staff": MAIN_HOSTEL | {"nh_n1"},
     "admin": MAIN_HOSTEL | {"nh_n1"},
 }
-# Narrower student scopes. ``floor`` is the exact floor: Alice's A1 view excludes B1 (same floor number, other wing).
-SCOPE_EXPECTED = {
-    "alice": {"wing": {"hostel_a1", "it_a1", "hostel_a2"}, "floor": {"hostel_a1", "it_a1"}},
-    "bob": {"wing": {"hostel_c1"}, "floor": {"hostel_c1"}},
-    "d1_resident": {"wing": {"hostel_d1"}, "floor": {"hostel_d1"}},
-    "nh_resident": {"wing": {"nh_n1"}, "floor": {"nh_n1"}},
-}
 # Viewers that receive 403 residence_not_verified (no fallback to a wider view).
 RESIDENCE_NOT_VERIFIED = {"pending", "rejected", "no_residence"}
+# Verified, but the residence floor (D1) has no valid HMC group: 403 hmc_group_unavailable.
+GROUP_UNAVAILABLE = {"d1_resident"}
 # "Other staff": 403 with a plain string detail.
 OTHER_STAFF = {"it_staff", "no_dept_staff"}
 
@@ -213,7 +214,7 @@ def corpus(client, db, world, departments, users, headers, monkeypatch):
     make("it_a1", "alice", it, floor_id=floors["A1"].id)
     make("hostel_a2", "alice", hostel, floor_id=floors["A2"].id)
     make("hostel_c1", "bob", hostel, floor_id=floors["C1"].id)
-    make("hostel_d1", "bob", hostel, floor_id=floors["D1"].id)  # Bob's own hostel: auto-published
+    make("hostel_d1", "bob", hostel, floor_id=floors["D1"].id)  # not Bob's group (D1 has none): review
     # The New Hostel resident reports about the Main Hostel, so these wait for review.
     make("hostel_b1_pending", "nh_resident", hostel, floor_id=floors["B1"].id)
     make("hostel_b1_approved", "nh_resident", hostel, floor_id=floors["B1"].id)
@@ -227,9 +228,16 @@ def corpus(client, db, world, departments, users, headers, monkeypatch):
     make("nh_n1", "nh_resident", hostel, floor_id=floors["N1"].id)
     make("parking_a1_inactive_dept", "alice", parking, floor_id=floors["A1"].id)
 
-    approved = client.post(f"/api/v1/hmc/publication-requests/{created['hostel_b1_approved']}/decision",
-                           headers=admin, json={"decision": "approved"})
-    assert approved.status_code == 200, approved.text
+    # Submission-time decisions under the HMC policy (before any moderation):
+    # own group -> published; another group or an unmapped floor -> pending_review.
+    assert reported["hostel_a1"] == "published" and reported["hostel_c1"] == "published"
+    assert reported["nh_n1"] == "published" and reported["it_a1"] == "published"
+    for key in ("hostel_a2", "hostel_d1", "hostel_b1_pending", "hostel_b1_approved", "hostel_a1_rejected"):
+        assert reported[key] == "pending_review", f"{key} should need review, got {reported[key]}"
+    for key in ("hostel_b1_approved", "hostel_a2", "hostel_d1"):
+        approved = client.post(f"/api/v1/hmc/publication-requests/{created[key]}/decision",
+                               headers=admin, json={"decision": "approved"})
+        assert approved.status_code == 200, approved.text
     rejected = client.post(f"/api/v1/hmc/publication-requests/{created['hostel_a1_rejected']}/decision",
                            headers=admin, json={"decision": "rejected", "note": "Not substantiated."})
     assert rejected.status_code == 200, rejected.text
@@ -297,9 +305,10 @@ def test_department_feed_hides_hostel_located_complaints_of_other_departments(
 @pytest.mark.parametrize("viewer", ALL_VIEWERS)
 def test_hostel_feed_matrix(client, corpus, headers, viewer):
     response = client.get(HOSTEL_FEED, headers=headers[viewer])
-    if viewer in RESIDENCE_NOT_VERIFIED:
+    if viewer in RESIDENCE_NOT_VERIFIED | GROUP_UNAVAILABLE:
         assert response.status_code == 403, response.text
-        assert response.json()["detail"]["code"] == "residence_not_verified"
+        code = "residence_not_verified" if viewer in RESIDENCE_NOT_VERIFIED else "hmc_group_unavailable"
+        assert response.json()["detail"]["code"] == code
         assert response.headers.get("X-Total-Count") is None  # no data, not even a count
     elif viewer in OTHER_STAFF:
         assert response.status_code == 403, response.text
@@ -326,25 +335,29 @@ def test_hostel_feed_items_carry_canonical_location_names(client, corpus, header
         assert (item["hostel"], item["wing"], item["floor"]) == names[item["id"]]
 
 
-def test_residents_of_one_hostel_share_a_feed_and_never_see_another_hostel(client, corpus, headers):
-    """Model 2: every verified Main Hostel resident sees the whole Main Hostel; the New Hostel stays separate."""
-    main = [feed_item_ids(client.get(HOSTEL_FEED, headers=headers[v])) for v in ("alice", "bob", "d1_resident")]
-    assert main[0] == main[1] == main[2] == ids_of(corpus, MAIN_HOSTEL)
+def test_residents_see_only_their_own_hmc_group(client, corpus, headers):
+    """HMC policy: same hostel and same floor number is not enough; only the same wing pair counts."""
+    alice = feed_item_ids(client.get(HOSTEL_FEED, headers=headers["alice"]))
+    bob = feed_item_ids(client.get(HOSTEL_FEED, headers=headers["bob"]))
+    assert alice == ids_of(corpus, GROUP_AB1)
+    assert bob == ids_of(corpus, {"hostel_c1"})
+    assert not alice & bob  # A1 and C1 are both floor 1 of the Main Hostel, in different groups
     alice_wings = {item["wing"] for item in client.get(HOSTEL_FEED, headers=headers["alice"]).json()}
-    assert alice_wings == {"Wing A", "Wing B", "Wing C", "Wing D"}
+    assert alice_wings == {"Wing A", "Wing B"}  # her pair, never C or D
+    assert corpus["hostel_a2"] not in alice  # same wing, another floor
     new = feed_item_ids(client.get(HOSTEL_FEED, headers=headers["nh_resident"]))
-    assert new == ids_of(corpus, {"nh_n1"})
-    assert not new & main[0]
+    assert new == ids_of(corpus, {"nh_n1"}) and not new & alice
 
 
 @pytest.mark.parametrize("viewer", ["hostel_staff", "admin"])
-def test_staff_and_admin_see_exactly_the_union_of_what_residents_see(client, corpus, headers, viewer):
-    """Nothing is visible to staff that no resident can see, and no resident's item is missing."""
+def test_staff_and_admin_see_every_group_plus_floors_without_one(client, corpus, headers, viewer):
+    """Staff oversight is unchanged: every published hostel item, including ones no student can see."""
     union = set()
-    for member in ("alice", "bob", "d1_resident", "nh_resident"):
+    for member in ("alice", "bob", "nh_resident"):
         union |= feed_item_ids(client.get(HOSTEL_FEED, headers=headers[member]))
-    assert feed_item_ids(client.get(HOSTEL_FEED, headers=headers[viewer])) == union == ids_of(
-        corpus, HOSTEL_FEED_EXPECTED[viewer])
+    staff_view = feed_item_ids(client.get(HOSTEL_FEED, headers=headers[viewer]))
+    assert staff_view == ids_of(corpus, HOSTEL_FEED_EXPECTED[viewer])
+    assert staff_view - union == ids_of(corpus, UNMAPPED_FLOOR_ITEMS)
 
 
 @pytest.mark.parametrize("viewer", ALL_VIEWERS)
@@ -384,46 +397,27 @@ def test_hostel_id_restricts_staff_and_admin_to_one_hostel(client, corpus, world
     assert unknown.status_code == 404 and unknown.json()["detail"]["code"] == "hostel_not_found"
 
 
-@pytest.mark.parametrize("viewer", sorted(SCOPE_EXPECTED))
-def test_scope_narrows_a_students_feed_to_their_wing_or_floor(client, corpus, headers, viewer):
+@pytest.mark.parametrize("viewer", sorted(set(HOSTEL_FEED_EXPECTED) - set(HOSTEL_ID_STAFF_ONLY)))
+@pytest.mark.parametrize("scope", ["hostel", "wing", "floor", "all", "nh", ""])
+def test_removed_scope_parameter_cannot_change_a_students_feed(client, corpus, headers, viewer, scope):
+    """The Sprint 4 scope parameter is gone: any value is ignored and never widens or narrows the group feed."""
     default = feed_item_ids(client.get(HOSTEL_FEED, headers=headers[viewer]))
-    hostel = client.get(f"{HOSTEL_FEED}?scope=hostel", headers=headers[viewer])
-    assert feed_item_ids(hostel) == default == ids_of(corpus, HOSTEL_FEED_EXPECTED[viewer])
-    for scope, expected in SCOPE_EXPECTED[viewer].items():
-        response = client.get(f"{HOSTEL_FEED}?scope={scope}", headers=headers[viewer])
-        assert feed_item_ids(response) == ids_of(corpus, expected), scope
-        assert response.headers["X-Total-Count"] == str(len(expected)), scope
-        assert feed_item_ids(response) <= default  # a narrower scope never adds anything
-
-
-def test_floor_scope_is_the_exact_floor_not_the_same_floor_number_in_other_wings(client, corpus, headers):
-    """Alice lives on A1. B1, C1 and D1 are floor 1 in other wings and must not appear under scope=floor."""
-    floor = feed_item_ids(client.get(f"{HOSTEL_FEED}?scope=floor", headers=headers["alice"]))
-    assert not floor & ids_of(corpus, {"hostel_b1_approved", "hostel_c1", "hostel_d1"})
-    wings = {item["wing"] for item in client.get(f"{HOSTEL_FEED}?scope=floor", headers=headers["alice"]).json()}
-    assert wings == {"Wing A"}
-
-
-@pytest.mark.parametrize("scope", ["all", "nh", "campus", "HOSTEL", ""])
-def test_unknown_scope_values_are_rejected(client, corpus, headers, scope):
-    assert client.get(f"{HOSTEL_FEED}?scope={scope}", headers=headers["alice"]).status_code == 422
+    response = client.get(f"{HOSTEL_FEED}?scope={scope}", headers=headers[viewer])
+    assert feed_item_ids(response) == default == ids_of(corpus, HOSTEL_FEED_EXPECTED[viewer])
 
 
 @pytest.mark.parametrize("viewer", HOSTEL_ID_STAFF_ONLY)
-@pytest.mark.parametrize("scope", ["hostel", "wing", "floor"])
-def test_staff_and_admin_use_hostel_id_not_scope(client, corpus, headers, viewer, scope):
-    response = client.get(f"{HOSTEL_FEED}?scope={scope}", headers=headers[viewer])
-    assert response.status_code == 403
-    assert response.json()["detail"]["code"] == "scope_selection_forbidden"
-    assert response.headers.get("X-Total-Count") is None
+def test_scope_parameter_is_ignored_for_staff_and_admin(client, corpus, headers, viewer):
+    response = client.get(f"{HOSTEL_FEED}?scope=floor", headers=headers[viewer])
+    assert feed_item_ids(response) == ids_of(corpus, HOSTEL_FEED_EXPECTED[viewer])
 
 
-@pytest.mark.parametrize("viewer", sorted(RESIDENCE_NOT_VERIFIED))
-def test_scope_does_not_open_the_feed_for_unverified_students(client, corpus, headers, viewer):
+@pytest.mark.parametrize("viewer", sorted(RESIDENCE_NOT_VERIFIED | GROUP_UNAVAILABLE))
+def test_scope_does_not_open_the_feed_for_students_without_a_group(client, corpus, headers, viewer):
     for scope in ("hostel", "wing", "floor"):
         response = client.get(f"{HOSTEL_FEED}?scope={scope}", headers=headers[viewer])
         assert response.status_code == 403
-        assert response.json()["detail"]["code"] == "residence_not_verified"
+        assert response.headers.get("X-Total-Count") is None
 
 
 # --------------------------------------------------------------------------- #

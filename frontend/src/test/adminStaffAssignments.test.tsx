@@ -93,7 +93,7 @@ describe('Sprint 4 Admin Staff Hostel Assignments', () => {
       return originalFetch(input, init);
     });
 
-    const { container } = renderAt('/admin');
+    const { container } = renderAt('/admin/staff');
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /staff hostel assignments/i })).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('Sprint 4 Admin Staff Hostel Assignments', () => {
       'GET /api/v1/admin/staff': () => ({ body: [] }),
     });
 
-    renderAt('/admin');
+    renderAt('/admin/staff');
 
     expect(
       await screen.findByText('No staff members found.')
@@ -124,7 +124,7 @@ describe('Sprint 4 Admin Staff Hostel Assignments', () => {
       }),
     });
 
-    renderAt('/admin');
+    renderAt('/admin/staff');
 
     expect(
       await screen.findByText(/could not load staff members/i)
@@ -164,7 +164,7 @@ describe('Sprint 4 Admin Staff Hostel Assignments', () => {
       },
     });
 
-    renderAt('/admin');
+    renderAt('/admin/staff');
 
     const staffCard = await screen.findByRole('article', {
       name: 'Hostel assignments for Aarav Sharma',
