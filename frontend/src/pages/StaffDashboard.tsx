@@ -580,16 +580,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     </div>
   );
 
-  const tabs = isHostelStaff ? (
-    <nav className="ws-tabs" aria-label="Staff sections">
-      <Link to="/staff" className="ws-tab" aria-current={view === 'complaints' ? 'page' : undefined}>
-        Complaints
-      </Link>
-      <Link to="/staff/residences" className="ws-tab" aria-current={view === 'residences' ? 'page' : undefined}>
-        Residence requests
-      </Link>
-    </nav>
-  ) : null;
 
   const scopeAlert =
     scopeState.status === 'error' ? (
@@ -617,7 +607,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     return (
       <div className="ws-page">
         {header}
-        {tabs}
         {scopeAlert}
         {!isHostelStaff && scopeReady ? (
           <EmptyState icon="shield" title="Residence verification is for Hostel staff">
@@ -983,7 +972,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
   return (
     <div className="ws-page">
       {header}
-      {tabs}
       {scopeAlert}
       {hasNoHostels ? (
         noHostels

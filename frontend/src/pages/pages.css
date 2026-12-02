@@ -1930,3 +1930,22 @@
   display: flex;
   gap: var(--space-2);
 }
+
+/* Student HMC group label on the Campus Feed: one compact line. */
+.feed-group-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.feed-group-label svg {
+  flex: none;
+  color: var(--forest-700);
+}
+
+.feed-group-label__hostel {
+  color: var(--ink-muted);
+}

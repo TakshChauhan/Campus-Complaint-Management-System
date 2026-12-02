@@ -49,7 +49,9 @@ The backend virtualenv needs the backend's `requirements.txt` installed.
    invalid on the test server, and its tokens are useless anywhere else.
 2. Recreates the SQLite file, runs `alembic upgrade head`, seeds departments,
    then `seed/seed_session.py` (PR #121's `seed_base.py` + a second student, an
-   inactive Hostel staff account and a located Hostel complaint).
+   inactive Hostel staff account and a located Hostel complaint) and
+   `seed/seed_hmc.py` (OHM wings A–D on Floor 2, the two canonical HMC groups
+   A–B and C–D, and four students: three verified, one pending).
 3. Starts uvicorn with the in-process login rate limiter disabled **for this
    disposable server only** (the suite signs in many times per minute). No
    backend code is modified.
@@ -70,6 +72,13 @@ Google's side is mocked inside the browser (popup page and the four
   sign-out sync and a stale tab's late 401 not deleting the newer token; and
   R-401-SAME (the same account signs in again in another tab, and the old token's
   401 arrives while the replacement token is still being verified).
+- `tests/final.spec.ts`: profile editing, staff/admin search, cross-tab profile
+  and search, responsive layouts (final integration).
+- `tests/hmc-sidebar.spec.ts`: F-SIDEBAR for student, IT staff, Hostel staff and
+  admin (labels, no Profile item, account block opens Profile by keyboard);
+  F-HMC-FEED (own group only, cross-group review, affected group, ignored
+  `scope`/group ids, IT complaint kept out of the IT feed); F-HMC-PENDING (notice
+  and Profile link); F-MOBILE-SIDEBAR (390 px drawer, no sideways scroll).
 - `tests/expiry.spec.ts`: R-EXPIRY, only with `E2E_TOKEN_MINUTES=1`.
 
 Several tests simulate "another tab finished signing in" by writing the shared
