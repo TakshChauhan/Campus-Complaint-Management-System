@@ -18,6 +18,7 @@ interface NavItem {
 }
 
 const STAFF_RESIDENCES = '/staff/residences';
+const STAFF_HMC_MEMBERS = '/staff/hmc-members';
 
 const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   student: [
@@ -36,9 +37,10 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
       to: '/staff',
       label: 'Complaint Management',
       icon: 'list',
-      match: (p) => p === '/staff' || (p.startsWith('/staff/') && p !== STAFF_RESIDENCES),
+      match: (p) => p === '/staff' || (p.startsWith('/staff/') && p !== STAFF_RESIDENCES && p !== STAFF_HMC_MEMBERS),
     },
     { to: STAFF_RESIDENCES, label: 'Residence Verification', icon: 'shield', hostelStaffOnly: true },
+    { to: STAFF_HMC_MEMBERS, label: 'HMC Members', icon: 'user', hostelStaffOnly: true },
     { to: '/feed', label: 'Campus Feed', icon: 'building' },
   ],
   admin: [
@@ -47,6 +49,8 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     { to: '/admin/staff', label: 'Staff & Hostel Management', icon: 'shield' },
     { to: '/feed', label: 'Campus Feed', icon: 'building' },
   ],
+  // HMC committee accounts handle complaints of their wing pair only.
+  hmc: [{ to: '/hmc', label: 'HMC Complaints', icon: 'list' }],
 };
 
 /** Up to two initials for the account badge ("Riya Shah" -> "RS"). */

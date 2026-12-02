@@ -84,12 +84,16 @@ export interface AdminComplaintListItem {
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+  handling_level?: 'hmc' | 'staff';
+  escalated_at?: string | null;
 }
 
 export interface AdminComplaintDetail extends AdminComplaintListItem {
   description: string;
   visibility_scope: string;
   publication_status: string;
+  hmc_group_label?: string | null;
+  escalation_reason?: string | null;
 }
 
 export interface AdminComplaintQuery {

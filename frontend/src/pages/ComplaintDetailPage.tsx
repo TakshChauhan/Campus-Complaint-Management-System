@@ -189,6 +189,17 @@ export default function ComplaintDetailPage({ id }: { id: number }) {
                     ]),
                 ...(complaint.reopen_count ? [{ label: "Reopen count", value: String(complaint.reopen_count) }] : []),
                 { label: "Current status", value: <StatusBadge status={complaint.status} /> },
+                ...(complaint.hmc_group_label
+                  ? [{
+                      label: "Handled by",
+                      value:
+                        complaint.handling_level === "hmc"
+                          ? `HMC — ${complaint.hmc_group_label}`
+                          : complaint.escalated_at
+                          ? "Escalated to hostel staff"
+                          : "Hostel staff",
+                    }]
+                  : []),
               ]}
             />
           </section>

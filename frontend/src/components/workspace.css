@@ -532,3 +532,68 @@
     box-shadow: none;
   }
 }
+
+/* HMC escalation flow */
+.hmc-tag {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hmc-tag--escalated {
+  background: #fdf3dc;
+  color: #7a5310;
+}
+
+.hmc-member-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hmc-member-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.hmc-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hmc-link-row select {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Fixed column widths so long committee emails wrap instead of widening the page. */
+.hmc-members-table {
+  table-layout: fixed;
+}
+
+.hmc-members-table th:nth-child(1) {
+  width: 28%;
+}
+
+.hmc-members-table th:nth-child(2) {
+  width: 38%;
+}
+
+.hmc-members-table td {
+  overflow-wrap: anywhere;
+}
+
+.hmc-member-list li > span {
+  min-width: 0;
+}
