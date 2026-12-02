@@ -37,7 +37,7 @@ async function report(request: APIRequestContext, token: string, title: string, 
 for (const [role, email, labels, name] of [
   ['student', EMAIL.studentA, ['Dashboard', 'Campus Feed', 'Raise Complaint', 'My Complaints'], 'E2E Student'],
   ['it-staff', EMAIL.itStaff, ['Complaint Management', 'Campus Feed'], 'E2E IT Staff'],
-  ['hostel-staff', EMAIL.warden, ['Complaint Management', 'Residence Verification', 'Campus Feed'], 'E2E Warden'],
+  ['hostel-staff', EMAIL.warden, ['Complaint Management', 'Residence Verification', 'HMC Members', 'Campus Feed'], 'E2E Warden'],
   ['admin', EMAIL.admin, ['Dashboard', 'Complaint Management', 'Staff & Hostel Management', 'Campus Feed'], 'E2E Admin'],
 ] as const) {
   test(`F-SIDEBAR (${role}): role labels, no Profile item, account block opens Profile`, async ({ browser }) => {

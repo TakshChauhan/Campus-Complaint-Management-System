@@ -18,6 +18,8 @@ from app.core.config import settings  # noqa: E402
 from app.core.security import get_password_hash  # noqa: E402
 from app.db.session import SessionLocal  # noqa: E402
 from app.models.hmc_group import HMCGroup, HMCGroupFloor  # noqa: E402
+from app.models.hmc_group_moderator import HMCGroupModerator  # noqa: E402
+from app.models.staff_hostel_assignment import StaffHostelAssignment  # noqa: E402
 from app.models.hostel import Hostel  # noqa: E402
 from app.models.hostel_floor import HostelFloor  # noqa: E402
 from app.models.hostel_wing import HostelWing  # noqa: E402
@@ -40,11 +42,22 @@ for letter in "ABCD":
     floor = HostelFloor(wing_id=wing.id, code="2", name="Floor 2", is_active=True)
     db.add(floor); db.flush()
     floors[letter] = floor
+groups = {}
 for pair in ("AB", "CD"):
     group = HMCGroup(name=f"Old Hostel for Men Floor 2 HMC Wings {pair[0]}-{pair[1]}", hostel_id=ohm.id,
                      floor_code="2", is_active=True)
     db.add(group); db.flush()
     db.add_all([HMCGroupFloor(hmc_group_id=group.id, floor_id=floors[w].id) for w in pair])
+    groups[pair] = group
+
+# HMC escalation flow: the warden also supervises OHM; one HMC committee account
+# handles Wings A-B Floor 2 (C-D has none, so its complaints go straight to staff).
+admin = db.query(User).filter(User.email == "e2e.admin@dau.ac.in").one()
+db.add(StaffHostelAssignment(user_id=warden.id, hostel_id=ohm.id, assigned_by_id=admin.id))
+hmc_account = User(name="HMC OHM A-B Floor 2", email="e2e.hmc.committee.ab2@dau.ac.in", role="hmc",
+                   password_hash=pw, is_active=True, email_verified=True, email_verified_at=now)
+db.add(hmc_account); db.flush()
+db.add(HMCGroupModerator(hmc_group_id=groups["AB"].id, user_id=hmc_account.id, assigned_by_user_id=warden.id))
 
 students = {
     "e2e.hmc.a2@dau.ac.in": ("HMC Resident A2", "A", "verified"),
@@ -60,5 +73,5 @@ for email, (name, letter, status) in students.items():
     db.add(StudentResidence(student_id=user.id, floor_id=floors[letter].id, status=status,
                             verified_by_id=warden.id if verified else None, verified_at=now if verified else None))
 db.commit()
-print("hmc seed: OHM wings A-D floor 2, 2 groups, 4 students")
+print("hmc seed: OHM wings A-D floor 2, 2 groups, 4 students, 1 HMC committee account (A-B)")
 db.close()
