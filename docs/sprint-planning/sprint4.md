@@ -137,3 +137,35 @@ The earlier 100-pair threshold-selection evaluation achieved perfect results at 
 - **Sprint 1:** A separate \`docs/sprint-planning/sprint1.md\` is not currently present on main. That is a final-submission documentation gap, not a completed Sprint 4 item.
 
 **Status checked:** 17 Nov 2026. This is a review document; adjust open statuses only after subsequent GitHub merges, and keep PR evidence attached.
+
+## 6. Post-17 November reconciliation (checked 2 December 2026)
+
+The following PR states were checked against the repository history and GitHub:
+
+| PR / item | Updated status |
+|---|---|
+| #90 — ML hold-out evaluation | Merged |
+| #92 — Residence concurrency CI | Merged |
+| #101 — Residence change flow | Merged |
+| #102 — Feed scope and pagination | Merged |
+| #103 — Coverage-gaps counting fix | Merged |
+| #105 — Confirmed hostel seed updates | Merged |
+| #81 — Confirmed hostel data | Merge commit present in main history |
+| #86 — Sprint 3 QA documentation | Merged |
+| #85 — Residence concurrency branch PR | Closed without merge |
+| #89 — Sprint 4 demo/QA PR | Closed without merge |
+| #116 — Sprint 5 feedback metrics | Open as checked on 2 Dec; not Sprint 4 work |
+
+The original tables above describe the 17 November snapshot and should be read as historical records. This section records later reconciliation. The unfinished CoverageGapsSection frontend integration and deployment/UAT work must not be marked complete without separate merged PR or test evidence.
+
+### S4-18 final evaluation
+
+PR #90 is merged. The independent 40-pair hold-out report records precision 0.667, recall 0.500 and F1-score 0.571. The threshold remains 0.375. These hold-out results must not be confused with the earlier threshold-selection evaluation.
+
+## 7. Sprint 5 Documentation Contribution
+
+This documentation task was completed collaboratively by Krish and Yash.
+
+- **Krish:** Reviewed the existing Sprint 4 documentation, checked PR status against repository history, and updated the reconciliation section.
+- **Yash:** Contributed to reviewing sprint documentation, discussing completed and pending work, and identifying future scope items.
+- **Joint contribution:** Prepared and reviewed the updated sprint documentation and future-work backlog.
