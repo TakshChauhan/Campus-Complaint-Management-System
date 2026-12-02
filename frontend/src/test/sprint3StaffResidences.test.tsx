@@ -88,7 +88,7 @@ function setup(user: UserSafeResponse, extraHandlers: Record<string, Handler> = 
   });
 
   setStoredToken(makeToken());
-  // Residence requests have their own staff page (tab) since the final redesign.
+  // Residence requests have their own staff page, reached from the sidebar ("Residence Verification").
   window.history.replaceState(null, '', '/staff/residences');
   render(<App />);
 
@@ -131,7 +131,7 @@ describe('Sprint 3 staff residence verification queue', () => {
     // Opened directly at /staff/residences: explained, and no tab offers it to IT staff.
     expect(await screen.findByText('Residence verification is for Hostel staff')).toBeInTheDocument();
     expect(await screen.findByText('IT Services')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Residence requests' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Residence Verification' })).not.toBeInTheDocument();
 
     expect(
       screen.queryByRole('heading', { name: /residence verification queue/i }),

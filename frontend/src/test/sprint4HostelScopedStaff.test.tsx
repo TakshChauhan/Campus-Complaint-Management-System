@@ -259,7 +259,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
       }
 
       // The residence page explains the same and keeps its filter disabled.
-      await user.click(screen.getByRole('link', { name: 'Residence requests' }));
+      await user.click(screen.getByRole('link', { name: 'Residence Verification' }));
       expect(
         await screen.findByText('Residence declarations appear here once a hostel is assigned to you.'),
       ).toBeInTheDocument();
