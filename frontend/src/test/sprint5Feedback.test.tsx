@@ -439,4 +439,74 @@ describe('S5-09: ComplaintDetailPage feedback integration tests', () => {
     expect(screen.queryByText('You rated this 5/5')).not.toBeInTheDocument();
     expect(screen.queryByText('"First complaint rating"')).not.toBeInTheDocument();
   });
+
+  it('preserves submitted feedback across reopen and re-resolve without allowing a second rating', async () => {
+    let status: 'resolved' | 'reopened' = 'resolved';
+    let reopenCount = 0;
+    let storedFeedback: {
+      id: number;
+      complaint_id: number;
+      student_id: number;
+      rating: number;
+      comment: string | null;
+      created_at: string;
+    } | null = null;
+    const recentResolvedAt = new Date(Date.now() - 60_000).toISOString();
+
+    mockApi({
+      'GET /api/v1/users/me': () => ({ body: baseUser }),
+      'GET /api/v1/departments': () => ({ body: DEPARTMENTS }),
+      'GET /api/v1/complaints/42': () => ({
+        body: {
+          ...resolvedComplaint,
+          status,
+          reopen_count: reopenCount,
+          resolved_at: status === 'resolved' ? recentResolvedAt : null,
+        },
+      }),
+      'GET /api/v1/complaints/42/history': () => ({ body: [] }),
+      'GET /api/v1/complaints/42/feedback': () => ({ body: storedFeedback }),
+      'POST /api/v1/complaints/42/feedback': (req) => {
+        if (storedFeedback) {
+          return { status: 409, body: { detail: 'Feedback already submitted' } };
+        }
+        const body = req.body as { rating: number; comment?: string };
+        storedFeedback = {
+          id: 77,
+          complaint_id: 42,
+          student_id: 1,
+          rating: body.rating,
+          comment: body.comment ?? null,
+          created_at: new Date().toISOString(),
+        };
+        return { status: 201, body: storedFeedback };
+      },
+      'POST /api/v1/complaints/42/reopen': () => {
+        status = 'reopened';
+        reopenCount += 1;
+        return { body: { id: 42, status: 'reopened', reopen_count: reopenCount } };
+      },
+    });
+
+    const user = userEvent.setup();
+    renderAt('/complaints/42');
+
+    // 1. Submit initial rating on resolved complaint
+    await user.click(await screen.findByRole('radio', { name: /4 star/i }));
+    await user.click(screen.getByRole('button', { name: /submit feedback/i }));
+    expect(await screen.findByText('You rated this 4/5')).toBeInTheDocument();
+
+    // 2. Reopen complaint -> feedback panel hides while status is reopened
+    await user.click(screen.getByRole('button', { name: /reopen complaint/i }));
+    await user.click(screen.getByRole('button', { name: /confirm reopen/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: /resolution feedback/i })).not.toBeInTheDocument();
+    });
+
+    // 3. Complaint is re-resolved and reloaded -> first rating persists and no second form appears
+    status = 'resolved';
+    renderAt('/complaints/42');
+    expect(await screen.findByText('You rated this 4/5')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /submit feedback/i })).not.toBeInTheDocument();
+  });
 });
