@@ -93,7 +93,7 @@ export function HmcMembersPanel() {
     <Panel title="HMC members by wing pair">
       <p className="muted-note">
         Complaints about a wing pair go to its HMC member first. If no member is linked, they come straight to hostel
-        staff. HMC accounts are the committee emails, created by the administrator.
+        staff. HMC members sign up on the Staff tab with the HMC code and are linked to the wing pair they choose; you can link or remove them here.
       </p>
       {hostels.length > 1 && (
         <label className="ws-field mb-4" htmlFor="hmc-hostel-filter">

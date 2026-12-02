@@ -128,3 +128,32 @@ export async function getAdminComplaintsApi(
 export function getAdminComplaintApi(id: number, signal?: AbortSignal): Promise<AdminComplaintDetail> {
   return apiFetch<AdminComplaintDetail>(`/admin/complaints/${id}`, { signal });
 }
+
+// --- Sign-up codes for staff and HMC member accounts ---
+
+export type SignupCodeKind = 'staff' | 'hmc';
+
+export interface SignupCodeStatus {
+  account_type: SignupCodeKind;
+  active: boolean;
+  created_at: string | null;
+  created_by_name: string | null;
+}
+
+export interface SignupCodeIssued {
+  account_type: SignupCodeKind;
+  code: string;
+  created_at: string;
+}
+
+export function getSignupCodesApi(): Promise<SignupCodeStatus[]> {
+  return apiFetch<SignupCodeStatus[]>('/admin/signup-codes');
+}
+
+export function generateSignupCodeApi(kind: SignupCodeKind): Promise<SignupCodeIssued> {
+  return apiFetch<SignupCodeIssued>(`/admin/signup-codes/${kind}/generate`, { method: 'POST' });
+}
+
+export function disableSignupCodeApi(kind: SignupCodeKind): Promise<void> {
+  return apiFetch<void>(`/admin/signup-codes/${kind}/disable`, { method: 'POST' });
+}

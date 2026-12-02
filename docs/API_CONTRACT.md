@@ -57,6 +57,11 @@ This document was prepared by reading the route, schema and service code on `mai
 | MAIN | GET | `/api/v1/auth/google/status` | Authenticated user | Linked status; `200` |
 | MAIN | GET | `/api/v1/users/me` | Any authenticated role | Current safe profile; `200` |
 | FINAL | PATCH | `/api/v1/users/me` | Any authenticated role | Change own `name` only; `200` / `422` (7.21) |
+| FINAL | GET | `/api/v1/auth/staff-signup/options` | Public | Departments and hostel → wing pair → floor choices for the Staff sign-up tab; only kinds the admin has opened; `200` (7.24) |
+| FINAL | POST | `/api/v1/auth/register/staff` | Public + admin's code | Department staff or HMC member account; signs in at once; `201` / `403` / `409` / `422` / `429` (7.24) |
+| FINAL | GET | `/api/v1/admin/signup-codes` | Admin | Whether staff and HMC sign-up are on; `200` (7.24) |
+| FINAL | POST | `/api/v1/admin/signup-codes/{staff\|hmc}/generate` | Admin | New code, shown once; the old one stops working; `200` (7.24) |
+| FINAL | POST | `/api/v1/admin/signup-codes/{staff\|hmc}/disable` | Admin | Turn that sign-up off; `204` (7.24) |
 | FINAL | GET | `/api/v1/hmc-member/me` | HMC account | The HMC groups (wing pairs) this account handles; `200` (7.22) |
 | FINAL | GET | `/api/v1/hmc-member/complaints` | HMC account | Hostel complaints of its groups; `X-Total-Count`; `200` (7.22) |
 | FINAL | GET | `/api/v1/hmc-member/complaints/{complaint_id}` | HMC account | One complaint of its groups; `200` / `404` (7.22) |
@@ -1171,6 +1176,49 @@ Active **Hostel-department staff** (only for groups in their assigned hostels; o
 | `POST /hmc-groups/{group_id}/members/{user_id}/remove` | `204`; not linked → `404`. If no active member is left, that group's HMC-level complaints show up for Hostel staff at once. (POST instead of DELETE so the CORS method list does not change.) |
 
 HMC accounts are created by an administrator with `python -m app.scripts.create_staff_user --role hmc --email <committee email> --name "<label>"`. Changing an account to another role removes its links. Migration `0018_hmc_complaint_handling` adds the `hmc` role and the complaint columns; existing complaints get `handling_level = 'staff'`.
+
+### 7.24 Staff and HMC member sign-up — FINAL
+
+Agreed with the team on 2 December 2026. The sign-up page has a **Student / Staff** tab. **Login is unchanged** (`POST /auth/login` for everyone).
+
+**Codes.** The admin keeps one shared code per kind of account: `staff` (department staff) and `hmc` (HMC members).
+- `generate` returns the code once, in the format `XXXX-XXXX-XXXX` (12 characters, no 0/O/1/I/L). Only a SHA-256 hash is stored, in `staff_signup_codes` (migration `0019`).
+- Generating again replaces the old code. `disable` deletes it, and that sign-up is then closed.
+- Codes are checked case-insensitively; spaces and dashes are ignored.
+
+**`GET /auth/staff-signup/options`** (public, rate-limited like the other auth routes):
+```ts
+{ staff_signup_open: boolean; hmc_signup_open: boolean;
+  departments: { id: number; name: string }[];                     // empty while staff sign-up is off
+  hostels: { hostel_id: number; hostel_name: string;                // empty while HMC sign-up is off
+             wing_pairs: { label: string /* "A-B" */; floors: { hmc_group_id: number; floor_name: string }[] }[] }[] }
+```
+Only valid, active HMC groups (7.8) are listed: 23 on the DAU structure.
+
+**`POST /auth/register/staff`** body:
+
+| Field | Rule |
+| --- | --- |
+| `name`, `email`, `password` | Same rules as student registration, including the campus email domains |
+| `account_type` | `staff` or `hmc` |
+| `signup_code` | Must match the code of the **same** account type |
+| `department_id` | Required for `staff`; not allowed for `hmc` |
+| `hmc_group_id` | Required for `hmc`; not allowed for `staff` |
+
+Other fields → `422`.
+
+Result:
+- **`staff`**: role `staff` with that department. A Hostel-department account sees no hostel complaints until the admin assigns its hostels (7.x admin staff hostels).
+- **`hmc`**: role `hmc`, no department, linked at once to the chosen HMC group (`assigned_by` = the new account itself). Hostel staff can still unlink it (7.23).
+- In both cases `email_verified = true` and no verification email is sent: the code replaces email verification (team decision). The response is `201` `UserSafeResponse` with `message: "Your account has been created. You can sign in now."` No token is returned.
+
+Errors:
+- wrong code, or a code of the other kind, or sign-up off → `403` `"This sign-up code is not valid. Ask the admin for the current code."`;
+- existing email → `409`;
+- inactive department or invalid group → `422`;
+- more than 15 auth requests a minute from one IP → `429`.
+
+The admin role can never be created here. Admins (and staff for special cases) can still be created with `create_staff_user`.
 
 ## 8. Privacy rules
 

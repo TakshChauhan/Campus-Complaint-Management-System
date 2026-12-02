@@ -88,6 +88,12 @@ Google's side is mocked inside the browser (popup page and the four
   HMC Members page.
   F-HMC-RESPONSIVE (mobile 390 px and tablet 820 px): the HMC Complaints page, the
   HMC Members page and the admin Staff & hostels page never scroll sideways.
+- `tests/staff-signup.spec.ts`: F-STAFF-SIGNUP. The admin generates the staff and
+  HMC codes on Staff & hostels. A department staff member signs up on the Staff tab
+  (a wrong code and the HMC code are refused first) and signs in. An HMC member
+  picks Old Hostel for Men / Wings C-D / Floor 2, signs in and lands on HMC
+  Complaints for that wing pair. The login page has no tabs.
+  F-STAFF-SIGNUP-RESPONSIVE checks the form on mobile and tablet.
 - `tests/expiry.spec.ts`: R-EXPIRY, only with `E2E_TOKEN_MINUTES=1`.
 
 Several tests simulate "another tab finished signing in" by writing the shared
