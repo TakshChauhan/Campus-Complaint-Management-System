@@ -76,9 +76,10 @@ def visible_duplicate_candidates(db: Any, student: Any) -> List[Any]:
     """Complaints a student may be matched against, filtered before any text is read.
 
     Own complaints, published department-wide complaints, and published
-    hostel-scoped complaints in the student's own verified hostel (Model 2).
-    Pending, rejected, private, unmapped and other hostels' complaints are
-    excluded, so suggestions cannot become a cross-hostel side channel.
+    hostel-scoped complaints on the floors of the student's own HMC group
+    (derived from the verified residence). Pending, rejected, private,
+    unmapped, other groups' and other hostels' complaints are excluded, so
+    suggestions cannot become a cross-group side channel.
     """
     from sqlalchemy import and_, false, or_
     from sqlalchemy.orm import joinedload
@@ -88,13 +89,11 @@ def visible_duplicate_candidates(db: Any, student: Any) -> List[Any]:
     from app.services.public_feed_service import (
         department_feed_conditions,
         resident_visible_conditions,
-        student_residence_floor,
+        student_hmc_group,
     )
 
-    residence_floor = student_residence_floor(db, student)
-    hostel_visible = (
-        and_(*resident_visible_conditions(residence_floor)) if residence_floor is not None else false()
-    )
+    group = student_hmc_group(db, student)
+    hostel_visible = and_(*resident_visible_conditions(group)) if group is not None else false()
     return (
         db.query(Complaint)
         .join(Department, Complaint.department_id == Department.id)
