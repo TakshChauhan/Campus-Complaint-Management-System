@@ -1,0 +1,336 @@
+{
+  "id": "b5296df4-e255-5458-9589-62c25677fd66",
+  "version": "2.0",
+  "name": "CCMS S5-35: Staff Status Update and Department Scope",
+  "url": "http://127.0.0.1:5180",
+  "tests": [
+    {
+      "id": "47b55912-d459-5e50-835f-0bde180a1f12",
+      "name": "IT staff move complaint to In progress with remark",
+      "commands": [
+        {
+          "id": "e5a2c05a-01dc-5f13-8e41-bafb34e60332",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "4f1c1c7a-d7c0-53e8-ac92-018216d9d35d",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "afc8f05d-1bf5-5203-9554-efe29349a521",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "cfadffff-756f-583f-b3b7-5c779cfe8b6a",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.it.staff@dau.ac.in"
+        },
+        {
+          "id": "edb2c85c-20ee-562b-8714-f6743ae2e029",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "a6f5ffce-2047-537c-b4e9-f6b645bcf465",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "d97db28b-af79-539c-a636-041d3eda4bb4",
+          "comment": "",
+          "command": "open",
+          "target": "/staff",
+          "targets": [
+            [
+              "/staff",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "14f4b772-ad63-5332-8234-5c4cac0dde51",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//h1[normalize-space()='Complaints']",
+          "targets": [
+            [
+              "xpath=//h1[normalize-space()='Complaints']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "dd874739-f428-5ae9-861e-b55aa3173922",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[contains(.,'Projector not working in lab 3')]",
+          "targets": [
+            [
+              "xpath=//button[contains(.,'Projector not working in lab 3')]",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "222d8458-444f-5c14-9e9d-e8b54f6d1145",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//h3[normalize-space()='Update complaint status']",
+          "targets": [
+            [
+              "xpath=//h3[normalize-space()='Update complaint status']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "17ef3c4c-dac6-561c-8408-8378f6018ec1",
+          "comment": "",
+          "command": "type",
+          "target": "css=#complaint-remark",
+          "targets": [
+            [
+              "css=#complaint-remark",
+              "css"
+            ]
+          ],
+          "value": "Checking the lamp and HDMI cable in lab 3."
+        },
+        {
+          "id": "4e9eefd6-7e30-572e-b845-86dbea6f37ce",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Save status update']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Save status update']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "5a207007-9bc6-5acf-abae-8d562954bd6b",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Updated to In progress')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Updated to In progress')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    },
+    {
+      "id": "ecdfd12b-4252-5bd2-9f6b-77204d7517b4",
+      "name": "Hostel staff see only assigned Hostel complaints",
+      "commands": [
+        {
+          "id": "cc033965-f933-5860-8ec6-272d540a4701",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "4d74ef12-6217-5836-9c7e-bf9c438f6378",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "8919c07d-3dbb-50f6-b2a6-720628879778",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "66f85d61-3050-5b03-b7c7-b7007edc20fc",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.warden@dau.ac.in"
+        },
+        {
+          "id": "fe461465-e01e-5ba5-8bf4-6b62f784942c",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "e07d053d-30f3-50e8-a60f-7e3bd6d310fd",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "d7b39d65-a68d-5676-b619-21b9208aa8eb",
+          "comment": "",
+          "command": "open",
+          "target": "/staff",
+          "targets": [
+            [
+              "/staff",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "12431e38-4998-5d92-9446-9153fc2d06db",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//h1[normalize-space()='Complaints']",
+          "targets": [
+            [
+              "xpath=//h1[normalize-space()='Complaints']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "c9f8e1c5-a805-56b6-9add-4147aab0064b",
+          "comment": "",
+          "command": "assertElementPresent",
+          "target": "xpath=//button[contains(.,'Corridor light flickering on floor 1')]",
+          "targets": [
+            [
+              "xpath=//button[contains(.,'Corridor light flickering on floor 1')]",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "4c2981de-6ec4-5e12-9375-eaa30c667344",
+          "comment": "",
+          "command": "assertElementNotPresent",
+          "target": "xpath=//button[contains(.,'Projector not working in lab 3')]",
+          "targets": [
+            [
+              "xpath=//button[contains(.,'Projector not working in lab 3')]",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "6aaa8cfe-0430-5538-9fe1-0ab7c031b3f4",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "47b55912-d459-5e50-835f-0bde180a1f12",
+        "ecdfd12b-4252-5bd2-9f6b-77204d7517b4"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5180/"
+  ],
+  "plugins": []
+}
