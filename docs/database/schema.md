@@ -385,3 +385,68 @@ Stores student ratings and optional feedback comments for complaints.
 - A user can submit feedback for multiple complaints.
 
 ---
+
+### 3.5 `complaint_publication_audit`
+
+Stores an append-only audit trail of public-feed review, unpublishing and audience-related actions.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| complaint_id | Integer | NOT NULL, FK → `complaints.id`, ON DELETE RESTRICT |
+| actor_user_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| action | VARCHAR(24) | NOT NULL; action performed |
+| previous_status | VARCHAR(24) | NOT NULL |
+| new_status | VARCHAR(24) | NOT NULL |
+| note | Text | Nullable |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Indexes:**
+- `ix_complaint_publication_audit_complaint_id` on `complaint_id`.
+- `ix_complaint_publication_audit_actor_user_id` on `actor_user_id`.
+
+**Relationships:**
+- Each audit record belongs to one complaint.
+- Each audit record identifies the user who performed the action.
+- A complaint can have multiple publication audit records.
+
+**Purpose:**
+- Maintains an audit trail of public-feed actions.
+- Records the action, previous status, new status, actor, optional note and timestamp.
+
+### 3.6 `complaint_hmc_audiences`
+
+Stores the explicit HMC groups authorized to view a published HMC-scoped complaint.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| complaint_id | Integer | NOT NULL, FK → `complaints.id`, ON DELETE RESTRICT |
+| hmc_group_id | Integer | NOT NULL, FK → `hmc_groups.id`, ON DELETE CASCADE |
+| source | VARCHAR(24) | NOT NULL; identifies the audience assignment source |
+| decided_by_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| note | Text | Nullable |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Check constraint:**
+- `ck_complaint_hmc_audiences_source`: source must be `responsible_group` or `shared_floor`.
+
+**Unique constraint:**
+- `uq_complaint_hmc_audiences_complaint_group`: a complaint and HMC group combination must be unique.
+
+**Index:**
+- `ix_complaint_hmc_audiences_hmc_group_id` on `hmc_group_id`.
+
+**Relationships:**
+- Each audience record belongs to one complaint.
+- Each audience record refers to one HMC group.
+- `decided_by_id` identifies the user responsible for the audience decision.
+- A complaint can have multiple HMC audience records.
+
+**Purpose:**
+- Records which HMC groups are authorized to view a published complaint.
+- `responsible_group` identifies the responsible HMC group.
+- `shared_floor` identifies an additional group granted access through a separate moderator decision.
+- Shared-floor visibility is explicitly recorded rather than automatically inferred.
+
+---
