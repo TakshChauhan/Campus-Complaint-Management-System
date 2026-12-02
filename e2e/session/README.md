@@ -51,7 +51,8 @@ The backend virtualenv needs the backend's `requirements.txt` installed.
    then `seed/seed_session.py` (PR #121's `seed_base.py` + a second student, an
    inactive Hostel staff account and a located Hostel complaint) and
    `seed/seed_hmc.py` (OHM wings A–D on Floor 2, the two canonical HMC groups
-   A–B and C–D, and four students: three verified, one pending).
+   A–B and C–D, and four students: three verified, one pending). It also assigns the
+   Hostel staff account to OHM and creates one HMC committee account linked to A–B.
 3. Starts uvicorn with the in-process login rate limiter disabled **for this
    disposable server only** (the suite signs in many times per minute). No
    backend code is modified.
@@ -79,6 +80,14 @@ Google's side is mocked inside the browser (popup page and the four
   F-HMC-FEED (own group only, cross-group review, affected group, ignored
   `scope`/group ids, IT complaint kept out of the IT feed); F-HMC-PENDING (notice
   and Profile link); F-MOBILE-SIDEBAR (390 px drawer, no sideways scroll).
+- `tests/hmc-escalation.spec.ts`: F-HMC-ESCALATE. A private Hostel complaint on
+  B2 goes to the A–B HMC account (not to Hostel staff); a C2 complaint with no HMC
+  account goes straight to Hostel staff. The HMC account updates the status and
+  escalates with a reason, is refused on staff routes and on another group's
+  complaint, and Hostel staff then see "Escalated by HMC" with the reason and the
+  HMC Members page.
+  F-HMC-RESPONSIVE (mobile 390 px and tablet 820 px): the HMC Complaints page, the
+  HMC Members page and the admin Staff & hostels page never scroll sideways.
 - `tests/expiry.spec.ts`: R-EXPIRY, only with `E2E_TOKEN_MINUTES=1`.
 
 Several tests simulate "another tab finished signing in" by writing the shared

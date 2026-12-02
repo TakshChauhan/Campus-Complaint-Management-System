@@ -11,6 +11,7 @@ We built CCMS to bring this process into one platform where students can raise a
 **Sprint 5 (30 November 2026).** This tree is `main` (`6433c80`) plus our own final changes: the CCMS-01/02 session-isolation fix, the staff/admin redesign, profile editing, complaint search, and HMC group visibility for the hostel feed. Team members' open Sprint 5 PRs are **not** included; they are listed under "Sprint 5 work under review" and will be merged separately. How the changes are split into PRs is in [`patches/README.md`](patches/README.md).
 
 - **Student:** Register using a university email, verify the account, log in, raise complaints, get department and duplicate suggestions, track status history, reopen resolved complaints when eligible, declare hostel residence and browse permitted public feeds.
+- **HMC member (committee account):** Sees Hostel complaints of its own wing pair and floor (including private ones), updates their status, and escalates them with a reason to Hostel staff when it cannot resolve them. There is no automatic escalation.
 - **Staff:** Search and filter complaints in the assigned department (reference, text, location, status, hostel, date range, sort) and update status with remarks. Hostel staff work only within their assigned hostels and verify residence declarations.
 - **Admin:** Overview metrics, search every complaint (including by student), manage staff–hostel assignments and see hostels with open complaints but no assigned staff.
 - **Everyone:** Edit their own name on the Profile page; email, role and department stay read-only.
@@ -29,6 +30,7 @@ We built CCMS to bring this process into one platform where students can raise a
 | Admin dashboard | Complaint statistics, resolution metrics, staff–hostel assignments and coverage gaps |
 | Complaint search | Server-side search and filters for staff (scoped to department and hostels) and admins (all complaints) |
 | HMC group feed | A verified resident sees hostel complaints only from their own HMC group (wing pair on their floor) |
+| HMC complaint handling | Hostel complaints go first to the HMC member of their wing pair (committee account); HMC resolves or escalates to Hostel staff |
 | Profile editing | `PATCH /api/v1/users/me` changes only the user's own name |
 | Session isolation | Each browser tab keeps its own account; cross-tab sign-in, sign-out and expiry are handled safely (CCMS-01/02) |
 
@@ -163,7 +165,7 @@ python scripts/import_hostel_structure.py app/scripts/data/dau_hostels.csv --app
 python scripts/init_hmc_groups.py --apply                                            # 23 groups, 46 wing-floor mappings
 ```
 
-`init_hmc_groups.py` never overwrites an existing mapping and never verifies residences. See [`docs/HMC_GROUP_POLICY.md`](docs/HMC_GROUP_POLICY.md) for the visibility rule and the deployment steps.
+`init_hmc_groups.py` never overwrites an existing mapping and never verifies residences. HMC committee accounts are created with `python -m app.scripts.create_staff_user --role hmc --email <committee email> --name "<label>"` and linked to wing pairs by Hostel staff on the **HMC Members** page (see `docs/HMC_GROUP_POLICY.md` §7). See [`docs/HMC_GROUP_POLICY.md`](docs/HMC_GROUP_POLICY.md) for the visibility rule and the deployment steps.
 
 ### 2. Frontend
 

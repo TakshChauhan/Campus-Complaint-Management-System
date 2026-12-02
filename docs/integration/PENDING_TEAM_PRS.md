@@ -1,6 +1,6 @@
 # Integrating the pending Sprint 5 team PRs
 
-This tree is GitHub `main` (`6433c80`) plus our own changes (patches 01–06; see `patches/README.md` in the release ZIP). These open team PRs are **not** in this tree:
+This tree is GitHub `main` plus our own changes (patches 01–06 and the HMC complaint handling patches 08–10; see `patches/README.md` in the release ZIP). Update of 30 November 2026, evening: patches 01 and 02 are now on `main` as #138 and #139 (`main` = `d7e3f47`, which also has Dhaval's search fix `d5ac28d`), and patch 03 is open as #140. These open team PRs are **not** in this tree:
 
 #109, #115, #116, #117, #118, #119, #121, #122, #123, #124, #125.
 
@@ -18,9 +18,19 @@ All of this was rehearsed locally and nothing was pushed. Starting from `main` p
 
 The evidence is in `verification/test-results/rehearsal/` of the release ZIP.
 
+### After patches 08–10 (HMC complaint handling)
+
+The HMC patches were added after the rehearsal above. Several team PRs were also updated on GitHub on 30 November (new head commits). Each team PR, at its new head, was checked again with `git merge-tree` against `main` (`d7e3f47`) + 03–06 + 08–10:
+
+- No team PR adds an Alembic migration, so `0018_hmc_complaint_handling` stays the only head.
+- #109, #116, #117, #118, #119, #121, #122, #123, #124 and #125 conflict in exactly the same files as before, and the same rule applies: keep both sides. The HMC lines only show up inside those blocks in `admin.ts` (#116: keep our optional `handling_level`/`escalated_at`/`hmc_group_label`/`escalation_reason` fields), `API_CONTRACT.md` (#117: keep our `/hmc-member` and `/hmc-groups` index rows) and `pages.css` (#123).
+- **#115 has one new conflict, in `backend/app/services/staff_service.py`.** Take #115's version (`load_department_complaint` and the `_get_department_complaint` alias), but keep our `db` argument: `return _detail(complaint, db)`. Without `db`, the staff detail loses the "Escalated by HMC" fields. This merge was rehearsed with #115's new head `7b2b309`: the backend suite passed (1063 passed, 8 skipped). The resolution is `patches/after-team-prs/conflict-resolutions/pr115-after-hmc-resolution.diff`.
+- If patch 07 is approved after 08–10, use `patches/07-proposed-feedback-backend.after-08-10.diff`. The original 07 conflicts with 08 only in `router.py` and `API_CONTRACT.md` (keep both).
+- #115's comment routes refuse HMC accounts (students and department staff only). HMC members therefore cannot read or write comments. This is safe, but it may be worth adding later.
+
 ## Recommended order
 
-1. Our PRs: patches 01 → 06 (07 is a proposal; see below).
+1. Our PRs: patches 01 → 06 (07 is a proposal; see below), then 08 → 09 → 10 (HMC complaint handling; migration 0018 needs Rushil's review first).
 2. #115, then #123 (comments: backend before UI).
 3. Patch 07 (feedback API), only if Yash and Rushil approve it. Then #119 and #116, which need that API.
 4. #121, then #124 (GUI tests).
@@ -34,7 +44,7 @@ Run CI after every merge.
 | PR | Merges cleanly onto our changes? | What to do |
 | --- | --- | --- |
 | #109 design diagrams | yes | nothing |
-| #115 comments backend | conflicts in `backend/app/api/v1/router.py` and `docs/API_CONTRACT.md` | **router.py:** keep both sets of lines (our `admin_complaints` router, and the feedback router if patch 07 is in, **and** #115's two comments routers). **API_CONTRACT.md:** keep #115's section 7.16 and place it before our "7.16–7.18 Reserved" list; delete the "7.16 … added by PR #115" bullet from that list. |
+| #115 comments backend | conflicts in `backend/app/api/v1/router.py` and `docs/API_CONTRACT.md` (and `staff_service.py` once 08 is in; see above) | **router.py:** keep both sets of lines (our `admin_complaints` router, and the feedback router if patch 07 is in, **and** #115's two comments routers). **API_CONTRACT.md:** keep #115's section 7.16 and place it before our "7.16–7.18 Reserved" list; delete the "7.16 … added by PR #115" bullet from that list. |
 | #123 comments UI | conflicts in `frontend/src/pages/StaffDashboard.tsx` and `frontend/src/pages/pages.css` | **StaffDashboard.tsx:** keep our redesigned file. Add `import { ComplaintComments } from '../components/ComplaintComments';`. Replace the line `{/* Comments (PR #123) mount here … */}` with `<section className="ws-detail__section"><ComplaintComments key={complaintDetail.id} complaintId={complaintDetail.id} audience="staff" headingLevel={3} /></section>`. Do **not** keep #123's old `firstName` import or its old queue markup; the redesign replaced them. **pages.css:** keep our file and append #123's "Complaint comments (S5-06)" CSS block at the end. #123's student `ComplaintDetailPage.tsx` change merges cleanly. |
 | Patch 07 feedback API | applies cleanly after 01–06 | Proposal for Yash and Rushil. After #115 is merged, its local `load_owned_complaint` helper can be replaced by the one #115 adds to `complaint_service.py`. |
 | #119 feedback form | yes | It needs the feedback API (patch 07, or an approved equivalent). Without it, the form gets 404. |
