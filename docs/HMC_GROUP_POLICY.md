@@ -99,7 +99,16 @@ Rules:
 - If an HMC account is deactivated or unlinked and no active member is left, that wing pair's open HMC complaints appear for Hostel staff immediately.
 - The Campus Feed visibility rules (sections 1–5) are unchanged. They decide who can **see** a published complaint; this section decides who **handles** it.
 
-### Setting it up
+### Setting it up (sign-up with a code, agreed 2 December 2026)
+
+1. Run migrations `0018` and `0019` (`alembic upgrade head`).
+2. The admin opens **Staff & Hostel Management → Staff sign-up codes** and generates the **HMC members** code. The code is shown once.
+3. Each HMC member opens the sign-up page, chooses **Staff**, then **HMC member**, fills in their own DAU email and password, picks **hostel, wing pair and floor**, and enters the code. They can sign in right away and are linked to that wing pair.
+4. Hostel staff can check or remove links on the **HMC Members** page. The admin generates a new code (the old one stops working) or turns HMC sign-up off when the committee is complete.
+
+An HMC member's DAU email becomes an HMC account. One email is one account, so they cannot raise complaints as a student with that same email.
+
+The older way, an admin creating committee accounts from the command line, still works:
 
 ```bash
 # 1. Migration 0018 (adds role 'hmc' and the complaint handling columns; existing complaints stay with staff)

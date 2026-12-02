@@ -31,6 +31,7 @@ We built CCMS to bring this process into one platform where students can raise a
 | Complaint search | Server-side search and filters for staff (scoped to department and hostels) and admins (all complaints) |
 | HMC group feed | A verified resident sees hostel complaints only from their own HMC group (wing pair on their floor) |
 | HMC complaint handling | Hostel complaints go first to the HMC member of their wing pair (committee account); HMC resolves or escalates to Hostel staff |
+| Staff sign-up | Staff and HMC members create their own account on the Staff tab of the sign-up page with a code from the admin; HMC members pick hostel, wing pair and floor |
 | Profile editing | `PATCH /api/v1/users/me` changes only the user's own name |
 | Session isolation | Each browser tab keeps its own account; cross-tab sign-in, sign-out and expiry are handled safely (CCMS-01/02) |
 
@@ -165,7 +166,7 @@ python scripts/import_hostel_structure.py app/scripts/data/dau_hostels.csv --app
 python scripts/init_hmc_groups.py --apply                                            # 23 groups, 46 wing-floor mappings
 ```
 
-`init_hmc_groups.py` never overwrites an existing mapping and never verifies residences. HMC committee accounts are created with `python -m app.scripts.create_staff_user --role hmc --email <committee email> --name "<label>"` and linked to wing pairs by Hostel staff on the **HMC Members** page (see `docs/HMC_GROUP_POLICY.md` §7). See [`docs/HMC_GROUP_POLICY.md`](docs/HMC_GROUP_POLICY.md) for the visibility rule and the deployment steps.
+`init_hmc_groups.py` never overwrites an existing mapping and never verifies residences. Staff and HMC members can sign up themselves: the admin generates a code on **Staff & Hostel Management → Staff sign-up codes** and shares it; people choose the **Staff** tab on the sign-up page. HMC members pick hostel, wing pair and floor and are linked to that wing pair at once; Hostel staff get their hostels from the admin. Accounts can still be created with `python -m app.scripts.create_staff_user` (see `docs/HMC_GROUP_POLICY.md` §7 and `docs/API_CONTRACT.md` §7.24). See [`docs/HMC_GROUP_POLICY.md`](docs/HMC_GROUP_POLICY.md) for the visibility rule and the deployment steps.
 
 ### 2. Frontend
 

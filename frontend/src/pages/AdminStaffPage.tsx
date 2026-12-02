@@ -4,6 +4,7 @@ import { getHostelLocationsApi } from '../api/locations';
 import { errorMessage } from '../api/client';
 import type { AdminStaffListItem, HostelNode } from '../types';
 import { HmcMembersPanel } from '../components/HmcMembersPanel';
+import { SignupCodesPanel } from '../components/SignupCodesPanel';
 import { Alert, Button, PageHeader, Panel, Skeleton } from '../components/ui';
 import { useDocumentTitle } from '../hooks/useMediaState';
 import '../components/workspace.css';
@@ -167,6 +168,10 @@ export default function AdminStaffPage() {
             </div>
           )}
         </Panel>
+      </section>
+
+      <section aria-label="Staff sign-up codes" className="mt-6">
+        <SignupCodesPanel />
       </section>
 
       <section aria-label="HMC members" className="mt-6">
