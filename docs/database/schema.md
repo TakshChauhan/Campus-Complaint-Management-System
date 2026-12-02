@@ -131,3 +131,127 @@ Stores hashed email verification tokens associated with user accounts.
 - Deleting a user cascades to their verification tokens.
 
 ---
+
+## 2. Hostel and Residence Management
+
+This section describes the campus hostel hierarchy, student residence verification and staff hostel assignments.
+
+### 2.1 `hostels`
+
+Stores the main hostel clusters in the campus.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| code | VARCHAR(32) | NOT NULL, UNIQUE |
+| name | VARCHAR(100) | NOT NULL |
+| is_active | Boolean | NOT NULL, default: `true` |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_hostels_code`: hostel code must be unique.
+- `ck_hostels_code_canonical`: code must be uppercase, trimmed and non-empty.
+- `ck_hostels_name_nonempty`: name must not be empty or whitespace-only.
+
+**Relationships:**
+- One hostel can contain multiple wings.
+- One hostel can have multiple staff assignments.
+
+### 2.2 `hostel_wings`
+
+Stores the physical wings or buildings within a hostel.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| hostel_id | Integer | NOT NULL, FK → `hostels.id`, ON DELETE RESTRICT, indexed |
+| code | VARCHAR(32) | NOT NULL, UNIQUE |
+| name | VARCHAR(100) | NOT NULL |
+| is_active | Boolean | NOT NULL, default: `true` |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_hostel_wings_code`: wing code must be unique.
+- `ck_hostel_wings_code_canonical`: code must be uppercase, trimmed and non-empty.
+- `ck_hostel_wings_name_nonempty`: name must not be empty or whitespace-only.
+
+**Relationships:**
+- Each wing belongs to one hostel.
+- One wing can contain multiple floors.
+- Deleting a referenced hostel is restricted.
+
+### 2.3 `hostel_floors`
+
+Stores individual floors within hostel wings.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| wing_id | Integer | NOT NULL, FK → `hostel_wings.id`, ON DELETE RESTRICT, indexed |
+| code | VARCHAR(32) | NOT NULL |
+| name | VARCHAR(100) | NOT NULL |
+| is_active | Boolean | NOT NULL, default: `true` |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_hostel_floors_wing_code`: floor code must be unique within its wing.
+- `ck_hostel_floors_code_canonical`: code must be uppercase, trimmed and non-empty.
+- `ck_hostel_floors_name_nonempty`: name must not be empty or whitespace-only.
+
+**Relationships:**
+- Each floor belongs to one hostel wing.
+- One floor can be associated with multiple student residence records.
+- Deleting a referenced wing is restricted.
+
+### 2.4 `student_residences`
+
+Stores a student's declared hostel floor and the verification status of their residence.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| student_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| floor_id | Integer | NOT NULL, FK → `hostel_floors.id`, ON DELETE RESTRICT, indexed |
+| status | VARCHAR(16) | NOT NULL, default: `pending` |
+| remark | Text | Nullable |
+| verified_by_id | Integer | Nullable, FK → `users.id`, ON DELETE RESTRICT |
+| verified_at | DateTime (timezone-aware) | Nullable |
+| submitted_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+| updated_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp; updated on modification |
+
+**Constraints:**
+- `uq_student_residences_student_id`: each student can have at most one residence record.
+- `ck_student_residences_status`: status must be `pending`, `verified` or `rejected`.
+
+**Indexes:**
+- `ix_student_residences_floor_id` on `floor_id`.
+- `ix_student_residences_status_submitted_at` on `(status, submitted_at, id)`.
+
+**Relationships:**
+- Each residence record belongs to one student.
+- Each residence record refers to one hostel floor.
+- `verified_by_id` identifies the user who verified or reviewed the residence.
+- Student and verifier records are protected from deletion while referenced.
+
+### 2.5 `staff_hostel_assignments`
+
+Maps staff members to the hostels they are responsible for supporting.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| user_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| hostel_id | Integer | NOT NULL, FK → `hostels.id`, ON DELETE RESTRICT |
+| assigned_by_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_staff_hostel_assignments_user_hostel`: the same staff member cannot be assigned to the same hostel more than once.
+
+**Relationships:**
+- Each assignment links one user to one hostel.
+- `assigned_by_id` records the user who created the assignment.
+- A staff member can have assignments to multiple hostels.
+- Deleting a referenced user or hostel is restricted.
+
+---
