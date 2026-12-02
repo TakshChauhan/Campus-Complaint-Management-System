@@ -90,6 +90,10 @@ class ComplaintResponse(BaseModel):
     visibility_scope: str = "private"
     feed_review_status: str = "not_required"
     publication_status: str = "private"
+    # Who is handling it (final HMC escalation flow).
+    handling_level: str = Field("staff", description="hmc = with the HMC member of its wing pair; staff = with staff")
+    hmc_group_label: Optional[str] = Field(None, description="e.g. 'Wings A–B · Floor 2' for a Hostel complaint")
+    escalated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
