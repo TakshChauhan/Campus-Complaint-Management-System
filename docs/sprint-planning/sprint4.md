@@ -3,8 +3,8 @@
 **Period:** November 2026  
 **Scrum lead:** Taksh Chauhan  
 **Original draft:** Krish, 9 Nov 2026 (commit \`10c5658\`)  
-**Restoration and status reconciliation:** 17 Nov 2026  
-**Status source:** GitHub pull-request merge states and branches checked on 17 Nov 2026. Open work is not counted as delivered.
+**Final status reconciliation:** 2 Dec 2026  
+**Status source:** GitHub pull-request merge states and branches checked on 2 Dec 2026. Open work is not counted as delivered.
 
 ## 1. Sprint goal
 
@@ -22,21 +22,21 @@ Complete hostel-aware access and staff-assignment workflows; improve complaint-f
 | S4-07 | Dev | Admin coverage-gaps backend and tests | Backend merged in #75; counting fix still open in #103 |
 | S4-08 | Deep | PostgreSQL concurrency test | Merged in #93 |
 | S4-09 | Taksh | Model 2 hostel feed | Merged in #74 |
-| S4-12 | Dhaval | Feed scope, pagination and filters | PR #102 open |
-| S4-13b | Dhaval | Residence change flow | PR #101 open |
+| S4-12 | Dhaval | Feed scope, pagination and filters | Merged in #102 (17 Nov) |
+| S4-13b | Dhaval | Residence change flow | Merged in #101 (17 Nov) |
 | S4-14 / S4-15 | Yashvi | Hostel-scoped staff frontend and tests | Merged in #99 |
 | S4-16 / S4-17 | Krish | Duplicate-threshold correction and evaluation close-out | Merged in #61 |
-| S4-18 | Krish | Independent hold-out evaluation and final ML section | PR #90 open; results require reproduction before merger |
+| S4-18 | Krish | Independent hold-out evaluation and final ML section | Merged in #90 (17 Nov); packaged metrics still need reproduction on the final environment |
 | S4-21 | Krish | Admin staff–hostel assignment management screen | Merged in #84 |
 | S4-22 / S4-23 | Dev (reassigned from Utkarsh) | Admin coverage-gaps screen and tests | Not merged; work on branch \`sprint-4/dev-s4-23-coverage-tests\` and needs integration PR |
-| S4-24 | Krish + Yash | Sprint 4 planning/review | Original draft restored in this PR; review and merge pending |
-| S4-25 | Dev | Staging QA | Not completed; staging was not deployed as of 17 Nov. Replaced by the actual UAT on deployed staging in Sprint 5 |
+| S4-24 | Krish + Yash | Sprint 4 planning/review | Sprint review and ML close-out merged in #90 (17 Nov); this table reconciles associated task statuses |
+| S4-25 | Dev | Staging QA | Not completed as a Sprint 4 staging run; follow-up UAT belongs to Sprint 5 and must retain separate execution evidence |
 | S4-26 | Dev | Demo script | PR #89 open; retain useful script material but correct any unverified QA claims |
 | S4-27 | Yash | Independent hold-out pair dataset | Merged in #79 |
 | S3-15 carryover | Dev | Residence concurrency | PR #92 open; CI workflow must be repaired before merge |
 | S3-37 carryover | Yash / Dev | Confirmed hostel structure and aligned seeds | PR #81 (draft) and #105 open; merge in that order |
 
-The status table distinguishes merged changes from open PRs, branch-only work and deferred work. The precise original task descriptions should remain linked to the Sprint 4 planning materials; a merged dependency is not proof of every related acceptance criterion.
+The status table distinguishes merged changes from open PRs, branch-only work and deferred work. It was reconciled on 2 Dec 2026 against PR merge state. A merged dependency is not proof of every related acceptance criterion; retain feature-level validation and known gaps separately.
 
 ## 3. User stories and acceptance criteria
 
