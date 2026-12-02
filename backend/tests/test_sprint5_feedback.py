@@ -65,6 +65,7 @@ def test_feedback_integrity_error_rolls_back_and_returns_409(
     client: TestClient, db: Session, scoped_world: dict, monkeypatch: pytest.MonkeyPatch
 ):
     complaint = scoped_world["complaints"]["it"]
+    complaint_id = complaint.id
     _resolve(db, complaint)
 
     def fail_commit():
@@ -72,12 +73,12 @@ def test_feedback_integrity_error_rolls_back_and_returns_409(
 
     monkeypatch.setattr(db, "commit", fail_commit)
     response = client.post(
-        f"/api/v1/complaints/{complaint.id}/feedback",
+        f"/api/v1/complaints/{complaint_id}/feedback",
         json={"rating": 4},
         headers=_auth_headers(scoped_world["users"]["student"]),
     )
     assert response.status_code == 409
-    assert db.query(ComplaintFeedback).filter_by(complaint_id=complaint.id).count() == 0
+    assert db.query(ComplaintFeedback).filter_by(complaint_id=complaint_id).count() == 0
 
 
 def test_feedback_non_owner_is_hidden_and_non_student_forbidden(
