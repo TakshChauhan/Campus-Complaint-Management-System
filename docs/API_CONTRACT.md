@@ -57,6 +57,15 @@ This document was prepared by reading the route, schema and service code on `mai
 | MAIN | GET | `/api/v1/auth/google/status` | Authenticated user | Linked status; `200` |
 | MAIN | GET | `/api/v1/users/me` | Any authenticated role | Current safe profile; `200` |
 | FINAL | PATCH | `/api/v1/users/me` | Any authenticated role | Change own `name` only; `200` / `422` (7.21) |
+| FINAL | GET | `/api/v1/hmc-member/me` | HMC account | The HMC groups (wing pairs) this account handles; `200` (7.22) |
+| FINAL | GET | `/api/v1/hmc-member/complaints` | HMC account | Hostel complaints of its groups; `X-Total-Count`; `200` (7.22) |
+| FINAL | GET | `/api/v1/hmc-member/complaints/{complaint_id}` | HMC account | One complaint of its groups; `200` / `404` (7.22) |
+| FINAL | PATCH | `/api/v1/hmc-member/complaints/{complaint_id}/status` | HMC account | `in_progress` / `resolved` with remark, while with HMC; `200` / `409` (7.22) |
+| FINAL | POST | `/api/v1/hmc-member/complaints/{complaint_id}/escalate` | HMC account | Escalate to Hostel staff with a reason; `200` / `409` (7.22) |
+| FINAL | GET | `/api/v1/hmc-groups` | Hostel staff (own hostels), admin | HMC groups with linked HMC accounts; `200` (7.23) |
+| FINAL | GET | `/api/v1/hmc-groups/accounts` | Hostel staff, admin | All HMC accounts; `200` (7.23) |
+| FINAL | POST | `/api/v1/hmc-groups/{group_id}/members` | Hostel staff (own hostels), admin | Link an HMC account; `201` / `409` / `422` (7.23) |
+| FINAL | POST | `/api/v1/hmc-groups/{group_id}/members/{user_id}/remove` | Hostel staff (own hostels), admin | Unlink; `204` (7.23) |
 | FINAL | GET | `/api/v1/admin/complaints` | Admin | Search all complaints; `X-Total-Count`; `200` (7.20) |
 | FINAL | GET | `/api/v1/admin/complaints/{complaint_id}` | Admin | Read-only complaint detail; `200` / `404` (7.20) |
 | MAIN | GET | `/api/v1/departments` | Any authenticated role | Active departments; `200` |
@@ -99,7 +108,7 @@ The route index above includes the Sprint 4 coverage-gaps endpoint and the newly
 These represent response-model fields, not necessarily all usable request fields. Fields with defaults can appear as `null`/default values. Do not inject read-only fields into request bodies.
 
 ```ts
-type Role = 'student' | 'staff' | 'admin';
+type Role = 'student' | 'staff' | 'admin' | 'hmc'; // 'hmc' = Hostel Management Committee account (7.22)
 
 type ComplaintStatus = 'submitted' | 'in_progress' | 'resolved' | 'reopened';
 // Response `status` fields are plain strings in Pydantic; these four values are the ones
@@ -1121,6 +1130,47 @@ List item: `{ id, title, description_preview, department_id, department_name, st
 ### 7.21 `PATCH /api/v1/users/me` — FINAL
 
 Any active, signed-in role. Body `{ "name": "2-100 characters" }`. Whitespace is collapsed and trimmed; control characters → `422`. Any other field (`email`, `role`, `department_id`, `is_active`, `email_verified`, `id`, …) → `422` and nothing changes. The account is always the token's own account, so no other user can be edited. Returns the updated `UserSafeResponse`. Inactive accounts → `403`, no token → `401`. Email, role, department, hostel assignments and verification state stay read-only; students change their residence through 7.3.
+
+### 7.22 HMC member routes — FINAL
+
+Role `hmc` only (any other role `403`). An HMC account is the committee email of a Hostel Management Committee member. It is linked to one or more HMC groups (wing pair + floor; 7.8 definitions) in `hmc_group_moderators` (7.23). Only links to valid, active groups count. An HMC account is refused by every other staff, student and admin route.
+
+**Routing at submission (`POST /api/v1/complaints`).** A complaint in the **Hostel** department with a canonical `floor_id` whose valid group has at least one active linked HMC account gets `handling_level = "hmc"`; private complaints are included. Every other complaint gets `handling_level = "staff"`, including a Hostel complaint whose group has no active HMC account, and complaints of every other department even in a hostel room. Hostel complaints always store `hmc_group_id`.
+
+**Who sees what.**
+- An HMC account sees Hostel complaints of its linked groups, at either level; escalated ones are read-only.
+- **Hostel staff** see a Hostel complaint in `/staff/complaints` (list, detail, status, history) only when `handling_level = "staff"`, or while its group has no active linked HMC account. In the second case it appears at once, so nothing is stuck.
+- Admins see everything.
+
+| Route | Notes |
+| --- | --- |
+| `GET /hmc-member/me` | `{ groups: [{ id, name, hostel_id, hostel_name, wings, floor_name, is_active }] }`; empty when nothing is linked |
+| `GET /hmc-member/complaints` | Query: `status`, `level` (`hmc` / `staff`), `q` (≤ 100), `date_from`, `date_to`, `sort` (`newest`/`oldest`/`updated`), `limit` 1–100 (50), `offset`. Item: `{ id, title, description_preview, status, is_public, handling_level, hmc_group_id, hmc_group_label, hostel, wing, floor, created_at, updated_at, resolved_at, escalated_at }`. No reporter identity |
+| `GET /hmc-member/complaints/{id}` | Item plus `description, department_name, reopen_count, escalation_reason, can_act`. Not in the caller's groups (or missing) → `404` |
+| `PATCH /hmc-member/complaints/{id}/status` | Body as 6.x staff status update: `{ status: "in_progress" \| "resolved", remark }`, same transitions as staff. Already escalated → `409`; invalid transition or concurrent change → `409` |
+| `POST /hmc-member/complaints/{id}/escalate` | Body `{ reason }` (5–500 characters after collapsing spaces). Only while `handling_level = "hmc"` and status is `submitted`, `in_progress` or `reopened`; otherwise `409`. Sets `handling_level = "staff"`, `escalated_at`, `escalated_by_id`, `escalation_reason`, and writes a status-history row (same status, remark `"Escalated to hostel staff by HMC: <reason>"`). **No automatic escalation** |
+
+`GET /api/v1/complaints/{id}/history` also accepts an HMC account for complaints of its groups. A student reopening a resolved complaint keeps its current level.
+
+Fields added to existing responses (additive):
+- `ComplaintResponse` (student): `handling_level`, `hmc_group_label`, `escalated_at`.
+- Staff queue item: `escalated_at`.
+- Staff detail: `handling_level`, `hmc_group_label`, `escalated_at`, `escalation_reason`.
+- Admin list item: `handling_level`, `escalated_at`.
+- Admin detail: `hmc_group_label`, `escalation_reason`.
+
+### 7.23 HMC member management — FINAL
+
+Active **Hostel-department staff** (only for groups in their assigned hostels; other groups `404`) and **admins** (all hostels). Others: `403`.
+
+| Route | Notes |
+| --- | --- |
+| `GET /hmc-groups[?hostel_id=]` | `[{ group: HmcGroupSummary, members: [{ id, name, email, is_active }] }]` for active groups in the caller's hostels |
+| `GET /hmc-groups/accounts` | Every account with role `hmc` |
+| `POST /hmc-groups/{group_id}/members` | Body `{ user_id }`. The user must be an active `hmc` account (`422`); the group must be valid (`409`); already linked → `409`. `201` with the group and its members |
+| `POST /hmc-groups/{group_id}/members/{user_id}/remove` | `204`; not linked → `404`. If no active member is left, that group's HMC-level complaints show up for Hostel staff at once. (POST instead of DELETE so the CORS method list does not change.) |
+
+HMC accounts are created by an administrator with `python -m app.scripts.create_staff_user --role hmc --email <committee email> --name "<label>"`. Changing an account to another role removes its links. Migration `0018_hmc_complaint_handling` adds the `hmc` role and the complaint columns; existing complaints get `handling_level = 'staff'`.
 
 ## 8. Privacy rules
 

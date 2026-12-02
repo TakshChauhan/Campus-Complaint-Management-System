@@ -1,4 +1,4 @@
-# HMC group visibility — final policy (November 2026)
+# HMC groups — visibility and complaint handling (final, November 2026)
 
 This document records the final hostel visibility rule for CCMS, why it changed from Sprint 4, and how to set it up on a database. The API details are in [`API_CONTRACT.md`](API_CONTRACT.md) sections 7.8, 7.8.1, 7.10, 7.11 and 8.
 
@@ -79,8 +79,44 @@ Visibility is computed when a feed is read, so no complaint rows are rewritten.
 
 If an old cross-wing complaint was auto-published under Model 2 and should not be visible to its floor's group, a moderator can unpublish it (7.11.3).
 
+## 7. Complaint handling: HMC first, then Hostel staff
+
+This was agreed with the team lead on 30 November 2026. It matches how DAU hostels work: each wing pair on each floor has a Hostel Management Committee (HMC) member, who is a student using an official committee email. Each hostel has Hostel staff (the supervisor) above them.
+
+| Who | What they do |
+| --- | --- |
+| HMC account (role `hmc`, the committee email) | Sees only Hostel complaints of the wing pair(s) it is linked to, **including private ones**. Updates the status, or **escalates to Hostel staff with a reason**. After escalating, it can still read the complaint but cannot change it |
+| Hostel staff | See a Hostel complaint only after it is escalated, or straight away when its wing pair has no active HMC account. They link and unlink HMC accounts on the **HMC Members** page, for their own hostels only. They also keep residence verification and publication moderation |
+| Admin | Sees everything. Creates HMC accounts and can manage links for every hostel |
+| Student | Raises complaints as before. The complaint page shows "Handled by: HMC — Wings A–B · Floor 2", "Escalated to hostel staff" or "Hostel staff" |
+
+Rules:
+
+- There is **no automatic escalation.**
+- Complaints of other departments, for example IT about a hostel room, never go to HMC.
+- A reopened complaint stays at the level it was resolved at.
+- An HMC account has no access to staff, student or admin routes; it is refused there by default because its role is new.
+- If an HMC account is deactivated or unlinked and no active member is left, that wing pair's open HMC complaints appear for Hostel staff immediately.
+- The Campus Feed visibility rules (sections 1–5) are unchanged. They decide who can **see** a published complaint; this section decides who **handles** it.
+
+### Setting it up
+
+```bash
+# 1. Migration 0018 (adds role 'hmc' and the complaint handling columns; existing complaints stay with staff)
+alembic upgrade head
+
+# 2. One account per committee email (an admin runs this; the password is read from CCMS_NEW_USER_PASSWORD or a prompt)
+python -m app.scripts.create_staff_user --role hmc --email hmc.ohm.ab2@dau.ac.in --name "HMC OHM A-B Floor 2"
+
+# 3. Hostel staff (or an admin) link each account to its wing pair on the "HMC Members" page.
+```
+
+Each committee email is one shared login for the position. When the committee changes, change the password. Actions are recorded against the committee account, not the person.
+
 ## 6. Tests
 
 - `backend/tests/test_hmc_final_policy.py` — the real DAU CSV: 23 groups / 46 mappings, idempotency, dry run, conflicts never overwritten, residences untouched, every pair (including NHM L–R and M–P and HFW J–K), same/paired/different floor, different pair, different hostel, pending/rejected/missing residence, residence change and re-verification, missing or inactive mapping, a hostel-located IT complaint, private complaints, client-chosen group ids, and the group endpoint.
 - `backend/tests/test_sprint3_visibility_matrix.py`, `test_sprint3_public_feeds.py`, `test_sprint3_privacy.py`, `test_sprint3_acceptance.py` — updated from the Sprint 4 hostel-wide expectations to the group rule. Their privacy and identity assertions are unchanged.
 - `frontend/src/test/campusFeed.test.tsx` — the scope toggle tests were replaced by group label and notice tests.
+- `backend/tests/test_hmc_escalation.py` — routing (HMC, no member, other departments, inactive account), private complaints, HMC scope and `404`, HMC refused on staff, student and admin routes, status update, escalation, read-only after escalation, reopen, member link and unlink, Hostel staff not seeing HMC-level complaints.
+- `frontend/src/test/hmcEscalation.test.tsx` and `e2e/session/tests/hmc-escalation.spec.ts` — the same flow in the UI and in a real browser.
