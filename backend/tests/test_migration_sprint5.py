@@ -123,7 +123,7 @@ def test_sprint5_migrations_create_expected_schema_and_cycle(tmp_path):
     }.issubset({index["name"] for index in inspector.get_indexes("password_reset_tokens")})
 
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0017_password_reset_tokens"
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0018_hmc_complaint_handling"
 
     command.downgrade(cfg, "0014_staff_hostel_assignments")
     tables = set(inspect(engine).get_table_names())

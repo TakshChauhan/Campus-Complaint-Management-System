@@ -26,6 +26,7 @@ class StaffComplaintQueueItem(BaseModel):
     hostel: str | None
     wing: str | None
     floor: str | None
+    escalated_at: datetime | None = None
 
 
 class StaffComplaintDetail(BaseModel):
@@ -45,6 +46,11 @@ class StaffComplaintDetail(BaseModel):
     created_at: datetime
     updated_at: datetime
     resolved_at: datetime | None
+    # HMC escalation flow: set when an HMC member escalated it to Hostel staff.
+    handling_level: str = "staff"
+    hmc_group_label: str | None = None
+    escalated_at: datetime | None = None
+    escalation_reason: str | None = None
 
 
 class StaffComplaintStatusUpdate(BaseModel):
