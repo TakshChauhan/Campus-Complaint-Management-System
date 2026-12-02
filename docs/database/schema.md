@@ -6,7 +6,7 @@ The schema is based on the SQLAlchemy models and Alembic migrations.
 
 ## 1. Identity and Access Management
 
-This section covers user accounts, departments, external login identities, OAuth transactions, OAuth handoff tickets and email verification tokens.
+This section covers user accounts, departments, external login identities, OAuth transactions, OAuth handoff tickets, email verification tokens and password reset tokens.
 
 ### 1.1 `users`
 
@@ -129,6 +129,37 @@ Stores hashed email verification tokens associated with user accounts.
 **Relationship:**
 - Each verification token belongs to one user.
 - Deleting a user cascades to their verification tokens.
+
+---
+
+### 1.7 `password_reset_tokens`
+
+Stores hashed, time-limited password reset tokens associated with user accounts. This table is created directly by Alembic migration `0017_password_reset_tokens`.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key, indexed |
+| user_id | Integer | NOT NULL, FK → `users.id`, ON DELETE CASCADE, indexed |
+| token_hash | VARCHAR(64) | NOT NULL, UNIQUE |
+| expires_at | DateTime (timezone-aware) | NOT NULL, indexed |
+| used_at | DateTime (timezone-aware) | Nullable |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_password_reset_tokens_token_hash`: token hash must be unique.
+
+**Indexes:**
+- `ix_password_reset_tokens_id` on `id`.
+- `ix_password_reset_tokens_user_id` on `user_id`.
+- `ix_password_reset_tokens_expires_at` on `expires_at`.
+
+**Relationship:**
+- Each password reset token belongs to one user.
+- Deleting a user cascades to their password reset tokens.
+
+**Implementation note:**
+- The table is created by Alembic migration `0017_password_reset_tokens`.
+- No corresponding SQLAlchemy model was found in the inspected model files.
 
 ---
 
@@ -295,6 +326,11 @@ Stores complaints submitted by students and tracks their assignment, location, l
 - `ck_complaints_publication_status`: publication status must be `private`, `pending_review`, `pending_mapping`, `published` or `rejected`.
 - `ck_complaints_public_scope_consistency`: private complaints must have `is_public = false`; public scopes must have `is_public = true`.
 - `ck_complaints_department_public_no_location`: department-public complaints cannot contain a floor reference or hostel, wing or floor text location.
+
+**Lifecycle status note:**
+- The `status` column defaults to `submitted` and is indexed.
+- The inspected Alembic migrations do not define a database CHECK constraint restricting the allowed values of `status`.
+- Status changes are recorded separately in the `complaint_status_history` table, including the previous status, new status, acting user, optional remark and timestamp.
 
 **Index:**
 - `ix_complaints_created_by_id_created_at` on `(created_by_id, created_at)`.
@@ -535,36 +571,5 @@ Stores the staff members explicitly assigned permission to moderate publication 
 - An HMC group can have multiple moderators.
 - Deleting an HMC group or assigned moderator user cascades to the assignment.
 - Deleting the user who created the assignment is restricted.
-
----
-
-### 1.7 `password_reset_tokens`
-
-Stores hashed, time-limited password reset tokens associated with user accounts. This table is created directly by Alembic migration `0017_password_reset_tokens`.
-
-| Column | Data type | Constraints / Description |
-|---|---|---|
-| id | Integer | Primary key, indexed |
-| user_id | Integer | NOT NULL, FK → `users.id`, ON DELETE CASCADE, indexed |
-| token_hash | VARCHAR(64) | NOT NULL, UNIQUE |
-| expires_at | DateTime (timezone-aware) | NOT NULL, indexed |
-| used_at | DateTime (timezone-aware) | Nullable |
-| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
-
-**Constraints:**
-- `uq_password_reset_tokens_token_hash`: token hash must be unique.
-
-**Indexes:**
-- `ix_password_reset_tokens_id` on `id`.
-- `ix_password_reset_tokens_user_id` on `user_id`.
-- `ix_password_reset_tokens_expires_at` on `expires_at`.
-
-**Relationship:**
-- Each password reset token belongs to one user.
-- Deleting a user cascades to their password reset tokens.
-
-**Implementation note:**
-- The table is created by Alembic migration `0017_password_reset_tokens`.
-- No corresponding SQLAlchemy model was found in the inspected model files.
 
 ---
