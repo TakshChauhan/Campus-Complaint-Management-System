@@ -31,6 +31,7 @@ from app.db.session import SessionLocal
 from app.models.complaint import Complaint
 from app.models.department import Department
 from app.models.hmc_group import HMCGroup, HMCGroupFloor
+from app.services.hmc_pairs import canonical_pair_for
 from app.models.hostel import Hostel
 from app.models.hostel_floor import HostelFloor
 from app.models.hostel_wing import HostelWing
@@ -244,15 +245,19 @@ def _seed_hmc_groups(db: Session, rows: list[dict], floors: dict, created: dict)
 
     groups = []
     for (hostel_code, hostel_name, floor_code, floor_name), level_floors in levels.items():
-        level_floors.sort(key=lambda f: f.wing.code)
-        chunks = [level_floors[i:i+2] for i in range(0, len(level_floors), 2)]
+        # FINAL (Nov 2026): the fixed DAU wing pairs (OHM A-B C-D E-F G-H, NHM L-R M-P,
+        # HFW J-K), named exactly as scripts/init_hmc_groups.py names them.
+        by_pair: dict = defaultdict(list)
+        for f in level_floors:
+            pair = canonical_pair_for(hostel_code, f.wing.code)
+            if pair is None:
+                raise RuntimeError(f"Wing {f.wing.code} has no canonical HMC pair")
+            by_pair[pair].append(f)
+        chunks = [sorted(fs, key=lambda f: pair.index(f.wing.code.upper())) for pair, fs in by_pair.items()]
         for chunk in chunks:
             hostel_id = chunk[0].wing.hostel_id
-            if len(chunks) == 1:
-                name = f"{hostel_name} {floor_name} HMC"
-            else:
-                wing_labels = " ".join(f.wing.name.split()[-1] for f in chunk)
-                name = f"{hostel_name} {floor_name} HMC {wing_labels}"
+            letters = "-".join(f.wing.name.split()[-1] for f in chunk)
+            name = f"{hostel_name} {floor_name} HMC Wings {letters}"
 
             group = db.query(HMCGroup).filter(HMCGroup.name == name).first()
             if group is None:

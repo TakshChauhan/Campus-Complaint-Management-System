@@ -83,6 +83,7 @@ rm -f "$DB_FILE"
 "$PY" -m alembic upgrade head >/dev/null 2>&1
 "$PY" -m app.scripts.seed_departments >/dev/null
 PYTHONPATH=. "$PY" "$PKG_DIR/seed/seed_session.py"
+PYTHONPATH=. "$PY" "$PKG_DIR/seed/seed_hmc.py"
 
 # Runtime-only change for this disposable server: the suite signs in many times
 # per minute, so the in-process login rate limiter is switched off here. No

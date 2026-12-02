@@ -137,7 +137,8 @@ describe('sign-in', () => {
     await user.type(screen.getByLabelText(/university email/i), 'staff@dau.ac.in');
     await user.type(screen.getByLabelText(/^password/i, { selector: 'input' }), 'CampusPass123');
     await user.click(screen.getByRole('button', { name: /^sign in$/i }));
-    expect(await screen.findByRole('heading', { name: /hello, staff/i })).toBeInTheDocument();
+    // Staff land on their complaint workspace (the old "Hello, …" greeting was removed).
+    expect(await screen.findByRole('heading', { name: 'Complaints' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/staff');
   });
 });
