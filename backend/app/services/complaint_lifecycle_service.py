@@ -116,22 +116,9 @@ def update_department_complaint_status(
 
     db.refresh(complaint)
 
-    return StaffComplaintDetail(
-        id=complaint.id,
-        title=complaint.title,
-        description=complaint.description,
-        department_id=complaint.department_id,
-        department_name=complaint.department.name if complaint.department else "Unknown",
-        status=complaint.status,
-        is_public=complaint.is_public,
-        hostel=complaint.hostel,
-        wing=complaint.wing,
-        floor=complaint.floor,
-        reopen_count=complaint.reopen_count,
-        created_at=complaint.created_at,
-        updated_at=complaint.updated_at,
-        resolved_at=complaint.resolved_at,
-    )
+    from app.services.staff_service import _detail as staff_detail
+
+    return staff_detail(complaint, db)
 
 
 def reopen_student_complaint(
