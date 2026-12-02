@@ -308,7 +308,7 @@ export default function CampusFeedPage() {
     <div>
       <PageHeader
         title="Campus Public Feed"
-        description="Browse published complaints across campus departments and hostels. Student identities are strictly protected."
+        description="Published complaints from across campus. Student names and emails are never shown."
         actions={
           <Button
             variant="secondary"
@@ -320,14 +320,6 @@ export default function CampusFeedPage() {
           </Button>
         }
       />
-
-      {/* Privacy Protection Banner */}
-      <div className="feed-privacy-banner" role="status">
-        <Icon name="shield" size={18} />
-        <div>
-          <strong>Student Privacy Guaranteed:</strong> Personal identifiers (names, email addresses, and roll numbers) are never exposed on public feeds.
-        </div>
-      </div>
 
       {/* Filter and Control Toolbar */}
       <section className="feed-toolbar" aria-label="Feed filters">

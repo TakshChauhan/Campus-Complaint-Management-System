@@ -12,6 +12,8 @@ import ComplaintDetailPage from './pages/ComplaintDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import StaffDashboard from './pages/StaffDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminComplaintsPage from './pages/AdminComplaintsPage';
+import AdminStaffPage from './pages/AdminStaffPage';
 import CampusFeedPage from './pages/CampusFeedPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -19,8 +21,8 @@ import NotFoundPage from './pages/NotFoundPage';
  * Route table.
  *   /login, /register            public only
  *   /dashboard, /complaints/*    students
- *   /staff                       staff
- *   /admin                       admins
+ *   /staff, /staff/residences    staff
+ *   /admin, /admin/complaints, /admin/staff   admins
  *   /profile                     any signed-in user
  */
 export function AppRoutes() {
@@ -47,7 +49,10 @@ export function AppRoutes() {
   if (pathname === '/feed') return <RequireAuth><CampusFeedPage /></RequireAuth>;
   if (pathname === '/profile') return <RequireAuth><ProfilePage /></RequireAuth>;
   if (pathname === '/staff') return <RequireAuth roles={['staff']}><StaffDashboard /></RequireAuth>;
+  if (pathname === '/staff/residences') return <RequireAuth roles={['staff']}><StaffDashboard view="residences" /></RequireAuth>;
   if (pathname === '/admin') return <RequireAuth roles={['admin']}><AdminDashboard /></RequireAuth>;
+  if (pathname === '/admin/complaints') return <RequireAuth roles={['admin']}><AdminComplaintsPage /></RequireAuth>;
+  if (pathname === '/admin/staff') return <RequireAuth roles={['admin']}><AdminStaffPage /></RequireAuth>;
 
   return <NotFoundPage />;
 }

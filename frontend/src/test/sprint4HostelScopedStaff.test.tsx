@@ -83,6 +83,8 @@ function setup(
     extra = {} as Record<string, Handler>,
     /** Holds the scope response back until this promise settles. */
     scopeGate = undefined as Promise<void> | undefined,
+    /** Residence requests now live on their own staff page. */
+    path = '/staff',
   } = {},
 ) {
   const api = mockApi({
@@ -109,7 +111,7 @@ function setup(
   }
 
   setStoredToken(makeToken());
-  window.history.replaceState(null, '', '/staff');
+  window.history.replaceState(null, '', path);
   render(<App />);
   return api;
 }
@@ -119,7 +121,7 @@ const assigned = (...ids: number[]): Handler => () => ({
 });
 
 function lastQueueCall(api: ReturnType<typeof mockApi>) {
-  const calls = api.callsTo('GET /api/v1/staff/complaints');
+  const calls = queueCalls(api);
   return calls[calls.length - 1];
 }
 
@@ -127,9 +129,15 @@ function optionNames(select: HTMLElement) {
   return within(select).getAllByRole('option').map((option) => option.textContent);
 }
 
+/** The department and assigned hostels now sit in one line under the page title. */
 async function findAccountPanel() {
-  const heading = await screen.findByRole('heading', { name: 'Your staff account' });
-  return heading.closest('section') as HTMLElement;
+  const label = await screen.findByText('Assigned hostels:');
+  return label.closest('.ws-meta') as HTMLElement;
+}
+
+/** Queue requests only (the stat row asks for per-status counts with limit=1). */
+function queueCalls(api: ReturnType<typeof mockApi>) {
+  return api.callsTo('GET /api/v1/staff/complaints').filter((c) => c.url.searchParams.get('limit') !== '1');
 }
 
 describe('S4-14 hostel-scoped staff screens', () => {
@@ -168,7 +176,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
     });
 
     it('loads the residence queue, which the backend limits to the hostel', async () => {
-      const api = setup(hostelStaff, assigned(2), { residences: [residence(5, 'Hostel B')] });
+      const api = setup(hostelStaff, assigned(2), { residences: [residence(5, 'Hostel B')], path: '/staff/residences' });
 
       const heading = await screen.findByRole('heading', { name: /Residence declaration #5$/ });
       expect(within(heading.closest('article') as HTMLElement).getByText('Hostel B')).toBeInTheDocument();
@@ -182,14 +190,14 @@ describe('S4-14 hostel-scoped staff screens', () => {
       });
       const api = setup(hostelStaff, assigned(2), { scopeGate });
 
-      await screen.findByRole('heading', { name: 'Your staff account' });
+      await screen.findByRole('heading', { name: 'Complaints' });
       await waitFor(() => expect(api.callsTo('GET /api/v1/departments')).toHaveLength(1));
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(api.callsTo('GET /api/v1/staff/complaints')).toHaveLength(0);
 
       releaseScope();
       expect(await screen.findByRole('button', { name: /#41/ })).toBeInTheDocument();
-      expect(api.callsTo('GET /api/v1/staff/complaints')).toHaveLength(1);
+      expect(queueCalls(api)).toHaveLength(1);
     });
   });
 
@@ -235,25 +243,27 @@ describe('S4-14 hostel-scoped staff screens', () => {
   describe('staff with no hostels', () => {
     it('shows a clear empty state and requests neither queue', async () => {
       const api = setup(hostelStaff, assigned());
-
+      const user = userEvent.setup();
       expect(await screen.findByText('No hostels assigned to you yet')).toBeInTheDocument();
       expect(screen.getByText(/Ask an administrator to assign your hostels/)).toBeInTheDocument();
-      expect(
-        screen.getByText('Residence declarations appear here once a hostel is assigned to you.'),
-      ).toBeInTheDocument();
-
       const panel = await findAccountPanel();
       expect(within(panel).getByText('Assigned hostels:').parentElement).toHaveTextContent(
         'Assigned hostels: None assigned',
       );
-
+      // No filters are offered at all (there is nothing to filter).
       expect(screen.queryByLabelText('Filter by hostel')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Filter by status')).not.toBeInTheDocument();
       expect(screen.queryByText(/No complaints found/)).not.toBeInTheDocument();
-      expect(screen.getByLabelText('Filter by status')).toBeDisabled();
-      expect(screen.getByLabelText('Filter residence requests by status')).toBeDisabled();
       for (const button of screen.getAllByRole('button', { name: 'Refresh' })) {
         expect(button).toBeDisabled();
       }
+
+      // The residence page explains the same and keeps its filter disabled.
+      await user.click(screen.getByRole('link', { name: 'Residence requests' }));
+      expect(
+        await screen.findByText('Residence declarations appear here once a hostel is assigned to you.'),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('Filter residence requests by status')).toBeDisabled();
 
       expect(api.callsTo('GET /api/v1/staff/complaints')).toHaveLength(0);
       expect(api.callsTo('GET /api/v1/staff/residences')).toHaveLength(0);
@@ -304,6 +314,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
 
     it('explains a 404 on a residence decision and reloads the residence queue', async () => {
       const api = setup(hostelStaff, assigned(1), {
+        path: '/staff/residences',
         residences: [residence(9, 'Hostel A')],
         extra: {
           'POST /api/v1/staff/residences/9/decision': () => ({

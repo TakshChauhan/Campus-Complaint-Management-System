@@ -56,6 +56,11 @@ export interface StaffComplaintQuery {
   hostel_id?: number;
   limit?: number;
   offset?: number;
+  /** Reference (42, #42, CCMS-42), title, description, department or location text. */
+  q?: string;
+  date_from?: string;
+  date_to?: string;
+  sort?: 'newest' | 'oldest' | 'updated';
 }
 
 export interface StaffComplaintPage {
@@ -73,6 +78,10 @@ export async function getStaffComplaintsApi(
   if (query.hostel_id !== undefined) {
     params.set('hostel_id', String(query.hostel_id));
   }
+  if (query.q) params.set('q', query.q);
+  if (query.date_from) params.set('date_from', query.date_from);
+  if (query.date_to) params.set('date_to', query.date_to);
+  if (query.sort && query.sort !== 'newest') params.set('sort', query.sort);
   params.set('limit', String(query.limit ?? 50));
   params.set('offset', String(query.offset ?? 0));
 
