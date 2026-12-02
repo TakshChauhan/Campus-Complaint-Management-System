@@ -38,7 +38,7 @@ Ratings are the tester's judgement.
 | ID | Rating | Finding | Section |
 | :--- | :---: | :--- | :---: |
 | F-1 | Medium | The login rate limit can be bypassed by sending a forged `X-Forwarded-For` header. Reproduced locally with the production start flags. | 3.6 |
-| F-2 | Medium | The frontend (Vercel) config sets no security headers. The access token lives in `localStorage`, so a missing CSP matters. | 3.3 |
+| F-2 | Medium | The frontend (Vercel) config sets no security headers. The access token lives in `sessionstorage`, so a missing CSP matters. | 3.3 |
 | F-3 | Low | `npm audit` reports 2 high and 3 moderate issues in dev tooling (`happy-dom`, `ws`, `vite`, `vitest`). Fixes are available. | 3.1 |
 | F-4 | Low | Access tokens last 24 h with no refresh or server-side revocation. | 3.4 |
 | F-5 | Low | The backend container runs as root (no `USER` in the `Dockerfile`). | 3.6 |
@@ -141,7 +141,7 @@ For a JSON API, CSP, framing and permissions headers are low value. HSTS depends
 
 **CORS: DONE (local).** A preflight from `http://localhost:5173` returns 200 and echoes that origin. A preflight from `https://evil.example` returns 400 with no `Access-Control-Allow-Origin`. `Access-Control-Allow-Credentials` is not sent (`allow_credentials=False`), and allowed methods and headers are an explicit list. `tests/test_cors_methods.py` (5 tests) checks the method list against every route.
 
-**Frontend headers: finding F-2 (Medium).** `frontend/vercel.json` contains only a rewrite to `index.html`. The repo configures no CSP, `X-Frame-Options`, `Referrer-Policy`, `X-Content-Type-Options` or `Permissions-Policy` for the SPA. The app stores its token in `localStorage` (3.4), so an XSS bug would expose it, and a CSP is the main defence in depth. No `dangerouslySetInnerHTML`, `eval` or `innerHTML` is used in `frontend/src` outside tests, and React escapes output by default.
+**Frontend headers: finding F-2 (Medium).** `frontend/vercel.json` contains only a rewrite to `index.html`. The repo configures no CSP, `X-Frame-Options`, `Referrer-Policy`, `X-Content-Type-Options` or `Permissions-Policy` for the SPA. The app stores its token in `sessionstorage` (3.4), so an XSS bug would expose it, and a CSP is the main defence in depth. No `dangerouslySetInnerHTML`, `eval` or `innerHTML` is used in `frontend/src` outside tests, and React escapes output by default.
 
 Suggested starting point, **untested**. Merge it with the existing `rewrites` block:
 
@@ -196,7 +196,7 @@ The code supports these expectations. `ENABLE_API_DOCS` defaults to off unless `
 | Deactivated accounts | Rejected with 403 on the next request, even with a valid token | `dependencies/auth.py` |
 | Email verification link | 30 minutes, single use, stored hashed, consumed atomically | `auth_service.py` |
 | Google sign-in | State valid 300 s, one-time ticket 60 s, PKCE S256, verifier stored encrypted (Fernet) | `config.py`, `security.py` |
-| Frontend storage | Token in `localStorage` (`ccms_auth_token`); the client reads `exp` and signs out when it passes, including across tabs | `api/client.ts`, `lib/jwt.ts` |
+| Frontend storage | Token in `sessionstorage` (`ccms_auth_token`); the client reads `exp` and signs out when it passes, including across tabs | `api/client.ts`, `lib/jwt.ts` |
 
 Backend tests covering this (all in the passing run): `test_jwt_missing_required_claims`, `test_jwt_expired_token`, `test_jwt_alg_none_and_invalid_signature`, `test_login_jwt_payload_minimization`, `test_deactivated_user_cannot_login`. The Playwright expiry spec (`e2e/session/tests/expiry.spec.ts`) needs a disposable backend with 1-minute tokens (`E2E_TOKEN_MINUTES=1`) and was **not run** here.
 
