@@ -105,6 +105,7 @@ export function isTrustedGoogleMessage(
 export function homePathForRole(role: UserRole): string {
   if (role === 'admin') return '/admin';
   if (role === 'staff') return '/staff';
+  if (role === 'hmc') return '/hmc';
   return '/dashboard';
 }
 

@@ -69,13 +69,13 @@ describe('Sidebar navigation for each role', () => {
     );
   });
 
-  it('Hostel staff: Complaint Management, Residence Verification, Campus Feed with correct highlighting', async () => {
+  it('Hostel staff: Complaint Management, Residence Verification, HMC Members, Campus Feed with correct highlighting', async () => {
     const user = userEvent.setup();
     setup(hostelStaff, { 'GET /api/v1/staff/me/hostels': () => ({ body: makeStaffScope(HOSTEL_DEPARTMENT_ID, [1]) }) });
     renderAt('/staff');
 
     await waitFor(() =>
-      expect(navLabels()).toEqual(['Complaint Management', 'Residence Verification', 'Campus Feed']),
+      expect(navLabels()).toEqual(['Complaint Management', 'Residence Verification', 'HMC Members', 'Campus Feed']),
     );
     expect(within(mainNav()).getByRole('link', { name: 'Complaint Management' })).toHaveAttribute('aria-current', 'page');
 
