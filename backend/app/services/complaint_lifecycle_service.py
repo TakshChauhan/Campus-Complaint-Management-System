@@ -24,11 +24,11 @@ MAX_REOPEN_COUNT = 2
 REOPEN_WINDOW_DAYS = 7
 DEFAULT_ROLLING_WINDOW_DAYS = 30
 
-# Permitted state transitions for staff
+# Permitted state transitions for staff (rejected is terminal)
 STAFF_ALLOWED_TRANSITIONS = {
-    "submitted": ["in_progress"],
-    "in_progress": ["resolved"],
-    "reopened": ["in_progress"],
+    "submitted": ["in_progress", "rejected"],
+    "in_progress": ["resolved", "rejected"],
+    "reopened": ["in_progress", "rejected"],
 }
 
 
@@ -305,6 +305,7 @@ def calculate_rolling_resolution_metrics(
     query = db.query(Complaint.created_at, Complaint.resolved_at).filter(
         Complaint.resolved_at.isnot(None),
         Complaint.resolved_at >= cutoff,
+        Complaint.status != "rejected",
     )
 
     if department_id is not None:
@@ -352,7 +353,11 @@ def calculate_hostel_resolution_metrics(
         db.query(HostelWing.hostel_id, Complaint.created_at, Complaint.resolved_at)
         .join(HostelFloor, HostelFloor.id == Complaint.floor_id)
         .join(HostelWing, HostelWing.id == HostelFloor.wing_id)
-        .filter(Complaint.resolved_at.isnot(None), Complaint.resolved_at >= cutoff)
+        .filter(
+            Complaint.resolved_at.isnot(None),
+            Complaint.resolved_at >= cutoff,
+            Complaint.status != "rejected",
+        )
     )
     unlocated = (
         db.query(Complaint.created_at, Complaint.resolved_at)
@@ -362,6 +367,7 @@ def calculate_hostel_resolution_metrics(
             hostel_department_name_matches(),
             Complaint.resolved_at.isnot(None),
             Complaint.resolved_at >= cutoff,
+            Complaint.status != "rejected",
         )
     )
     if department_id is not None:

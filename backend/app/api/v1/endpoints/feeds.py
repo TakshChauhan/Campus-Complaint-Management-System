@@ -13,7 +13,7 @@ from app.services.public_feed_service import (
 )
 
 router = APIRouter(prefix="/feeds", tags=["Public Complaint Feeds"])
-StatusFilter = Literal["submitted", "in_progress", "resolved", "reopened"]
+StatusFilter = Literal["submitted", "in_progress", "resolved", "reopened", "rejected"]
 
 
 @router.get(
