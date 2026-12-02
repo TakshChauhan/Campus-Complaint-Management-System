@@ -65,6 +65,8 @@ This document was prepared by reading the route, schema and service code on `mai
 | MAIN | GET | `/api/v1/complaints/{complaint_id}` | Student (owner only) | Detailed own complaint; `200` |
 | MAIN | POST | `/api/v1/complaints/{complaint_id}/reopen` | Student (owner only) | Reopen a resolved complaint; `200` |
 | MAIN | GET | `/api/v1/complaints/{complaint_id}/history` | Student owner / same-department staff / admin | Status event array; `200` |
+| PROPOSED | GET | `/api/v1/complaints/{complaint_id}/feedback` | Student (owner only) | Read feedback or `null`; `200` |
+| PROPOSED | POST | `/api/v1/complaints/{complaint_id}/feedback` | Student (owner only) | Submit feedback once for a resolved complaint; `201` / `409` |
 | MAIN | GET | `/api/v1/staff/complaints` | Staff with assigned department | Department queue; `200` |
 | MAIN | GET | `/api/v1/staff/complaints/{complaint_id}` | Staff, same department | Department complaint detail; `200` |
 | MAIN | PATCH | `/api/v1/staff/complaints/{complaint_id}/status` | Staff, same department | Status transition with remark; `200` |
@@ -1056,6 +1058,22 @@ interface StaffHostelScopeResponse {
 - Other departments: `hostel_scoped: false` and `hostels: []`, whatever assignment rows exist. Their queues are limited by department only.
 
 **Errors:** `401`; `403` (`{"detail": "Staff account is not assigned to a department."}`, `{"detail": "Staff account's department is not active."}`, or the role-check message).
+
+### 7.17 Complaint feedback — PROPOSED (S5-08)
+
+Routes:
+- `GET /api/v1/complaints/{complaint_id}/feedback`
+- `POST /api/v1/complaints/{complaint_id}/feedback`
+
+Only the authenticated student who owns the complaint may read or submit feedback. A missing complaint and another student's complaint both return `404`; non-student roles return `403`; an absent token returns `401`. The implementation uses `complaint_feedback` from migration `0016_complaint_feedback` (PR #110 on `main`); no new migration is required.
+
+- **GET:** returns the feedback object or JSON `null` if none exists.
+- **POST body:** strict JSON integer `rating` from 1 through 5, plus an optional comment. Strings, floats, booleans, null, out-of-range ratings and unknown fields return `422`.
+- The comment is trimmed before the 500-character limit is applied. Whitespace-only comments are stored as `null`.
+- Submission is accepted only while the complaint status is `resolved`; all other statuses return `409`.
+- One feedback record is allowed per complaint for its lifetime, including after reopen/re-resolve. The unique `complaint_id` constraint is the final concurrency guard: a competing insert is rolled back and returned as `409`.
+
+The endpoint is **PROPOSED** on this documentation baseline until the PR is reviewed and merged. Admin aggregates remain separate in §7.18.
 
 ## 8. Privacy rules
 
