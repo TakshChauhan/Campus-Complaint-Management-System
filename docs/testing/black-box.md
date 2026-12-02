@@ -5,7 +5,7 @@
 **Document status: DRAFT - design and supporting CI evidence are prepared; staging execution is still pending.**  
 **Branch:** `sprint-5/yash-s5-31-black-box`  
 **Last updated:** 3 December 2026  
-**PDF export:** [black-box.pdf](black-box.pdf)
+**PDF export:** Companion PDF generated for this revision; it is not committed to this branch yet and must be refreshed after staging evidence is finalized.
 
 > **Release sign-off is not claimed.** The Sprint 5 plan requires staging execution. The available uploaded evidence is local integration evidence, and the feedback evidence below is from a separate backend PR. Neither is a substitute for a case-by-case run on the deployed release candidate. This draft remains open until a tester, staging accounts, and the exact deployed application SHA are recorded and the pending cases are executed.
 
