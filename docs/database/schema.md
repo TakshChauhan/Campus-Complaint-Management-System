@@ -537,3 +537,34 @@ Stores the staff members explicitly assigned permission to moderate publication 
 - Deleting the user who created the assignment is restricted.
 
 ---
+
+### 1.7 `password_reset_tokens`
+
+Stores hashed, time-limited password reset tokens associated with user accounts. This table is created directly by Alembic migration `0017_password_reset_tokens`.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key, indexed |
+| user_id | Integer | NOT NULL, FK → `users.id`, ON DELETE CASCADE, indexed |
+| token_hash | VARCHAR(64) | NOT NULL, UNIQUE |
+| expires_at | DateTime (timezone-aware) | NOT NULL, indexed |
+| used_at | DateTime (timezone-aware) | Nullable |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Constraints:**
+- `uq_password_reset_tokens_token_hash`: token hash must be unique.
+
+**Indexes:**
+- `ix_password_reset_tokens_id` on `id`.
+- `ix_password_reset_tokens_user_id` on `user_id`.
+- `ix_password_reset_tokens_expires_at` on `expires_at`.
+
+**Relationship:**
+- Each password reset token belongs to one user.
+- Deleting a user cascades to their password reset tokens.
+
+**Implementation note:**
+- The table is created by Alembic migration `0017_password_reset_tokens`.
+- No corresponding SQLAlchemy model was found in the inspected model files.
+
+---
