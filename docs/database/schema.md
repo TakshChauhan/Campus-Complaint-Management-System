@@ -336,3 +336,52 @@ Stores the history of status changes made to complaints.
 - Records the previous status, new status, acting user, optional remark and timestamp.
 
 ---
+
+### 3.3 `complaint_comments`
+
+Stores comments added by users to complaint discussions.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| complaint_id | Integer | NOT NULL, FK → `complaints.id`, ON DELETE RESTRICT |
+| author_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| body | Text | NOT NULL; must contain 1–1000 characters after trimming whitespace |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Check constraint:**
+- `ck_complaint_comments_body_length`: trimmed comment body must contain between 1 and 1000 characters.
+
+**Index:**
+- `ix_complaint_comments_complaint_created_id` on `(complaint_id, created_at, id)`.
+
+**Relationships:**
+- Each comment belongs to one complaint.
+- Each comment is written by one user.
+- A complaint can have multiple comments.
+- A user can write multiple complaint comments.
+
+### 3.4 `complaint_feedback`
+
+Stores student ratings and optional feedback comments for complaints.
+
+| Column | Data type | Constraints / Description |
+|---|---|---|
+| id | Integer | Primary key |
+| complaint_id | Integer | NOT NULL, UNIQUE, FK → `complaints.id`, ON DELETE RESTRICT |
+| student_id | Integer | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
+| rating | SmallInteger | NOT NULL; value must be between 1 and 5 |
+| comment | Text | Nullable; maximum length 500 characters |
+| created_at | DateTime (timezone-aware) | NOT NULL, default: current timestamp |
+
+**Check constraints:**
+- `ck_complaint_feedback_rating`: rating must be between 1 and 5.
+- `ck_complaint_feedback_comment_length`: comment must be NULL or contain at most 500 characters.
+
+**Relationships:**
+- Each feedback record belongs to one complaint.
+- Each feedback record is submitted by one student.
+- The unique constraint on `complaint_id` allows at most one feedback record per complaint.
+- A user can submit feedback for multiple complaints.
+
+---
