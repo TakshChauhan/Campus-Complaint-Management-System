@@ -14,6 +14,7 @@ from app.api.v1.endpoints.coverage import router as coverage_router
 from app.api.v1.endpoints.admin_metrics import router as admin_metrics_router
 from app.api.v1.endpoints.admin_staff import router as admin_staff_router
 from app.api.v1.endpoints.admin_complaints import router as admin_complaints_router
+from app.api.v1.endpoints.feedback import router as feedback_router
 
 api_v1_router = APIRouter()
 
@@ -31,3 +32,4 @@ api_v1_router.include_router(coverage_router)
 api_v1_router.include_router(admin_metrics_router)
 api_v1_router.include_router(admin_staff_router)
 api_v1_router.include_router(admin_complaints_router)
+api_v1_router.include_router(feedback_router)
