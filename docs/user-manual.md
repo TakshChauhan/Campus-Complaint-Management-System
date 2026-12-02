@@ -23,7 +23,7 @@ Campus Complaint Management System (CCMS) for Dhirubhai Ambani University. This 
 | **Staff** | Department staff, created by the CCMS team | Work on complaints in their own department; Hostel staff also verify residence declarations for their assigned hostels |
 | **Admin** | Campus administrators | See complaint metrics for the whole campus, service status, and every department |
 
-The left-hand menu changes with your role. Students see **Dashboard, Campus feed, Raise complaint, My complaints, Profile**. Staff see **Staff overview, Campus feed, Profile**. Administrators see **System overview, Campus feed, Profile**.
+The left-hand menu changes with your role. Students see **Dashboard, Campus Feed, Raise Complaint, My Complaints**. Staff see **Complaint Management, Campus Feed**, and Hostel staff also see **Residence Verification**. Administrators see **Dashboard, Complaint Management, Staff & Hostel Management, Campus Feed**. Your name, initials and role are at the bottom of the menu; select them to open your **Profile**. **Sign out** is just below. *(Updated for the final release; the screenshots in this manual show the earlier menu.)*
 
 ## 2. Getting started
 
@@ -103,10 +103,7 @@ The campus feed lists **published public complaints** across campus departments 
 **Filtering complaints:**
 - **Department filter:** Browse complaints for **All Departments** or filter by a specific department (e.g. IT Services, Library, Maintenance, or Hostel).
 - **Status filter:** Filter complaints by status (**Submitted**, **In Progress**, **Resolved**, **Reopened**) or view all statuses together.
-- **Student scope toggle:** When viewing hostel complaints, students can toggle their localized visibility scope:
-  - **Hostel:** Public complaints across the entire hostel building.
-  - **My Wing:** Complaints located specifically in your residential wing.
-  - **My Floor:** Complaints located strictly on your residential floor.
+- **My Hostel Feed (students):** Hostel complaints come only from your own HMC group, which is your wing pair on your floor (for example *My Hostel Feed — Wings A–B · Floor 2*). The group comes from your verified residence; there is no hostel, wing or floor selector. If your residence is pending or not verified, a short notice links to **Profile**. If your floor has no HMC group yet, the page says hostel complaints are unavailable. Campus-wide department complaints are always shown.
 - **Staff and Admin hostel selector:** For staff and administrators, selecting the **Hostel** department reveals a **Hostel dropdown** to filter complaints by a specific hostel building. When viewing **All Departments** or any other department, this selector is hidden.
 - **Clear all filters:** Quickly reset all active filters and return to the default page 1 feed view.
 
@@ -115,7 +112,7 @@ The campus feed lists **published public complaints** across campus departments 
 - In the **All Departments** view, the feed displays up to the **100 most recent complaints** across all departments combined. When more than 100 complaints exist, a notice informs you: *"Showing the 100 most recent complaints. Use filters to narrow the list."* Next is disabled on page 10.
 
 **Publication rules:**
-Public **Hostel** complaints are published automatically when they come from a verified resident of that hostel. Other public Hostel complaints wait for Hostel staff or an administrator to review them before they appear. Public complaints for other departments are published directly.
+A public complaint about a hostel location (whatever its department) is published automatically when a verified resident reports something in their own HMC group. A report about another group, another hostel or a floor without a group waits for Hostel staff or an administrator to review it; once approved it is shown to the affected group. Public complaints for other departments with no hostel location are published directly to the campus-wide feed. Private complaints never appear in any feed.
 
 ### 3.6 Profile and hostel residence
 
