@@ -88,7 +88,8 @@ function setup(user: UserSafeResponse, extraHandlers: Record<string, Handler> = 
   });
 
   setStoredToken(makeToken());
-  window.history.replaceState(null, '', '/staff');
+  // Residence requests have their own staff page, reached from the sidebar ("Residence Verification").
+  window.history.replaceState(null, '', '/staff/residences');
   render(<App />);
 
   return api;
@@ -127,8 +128,10 @@ describe('Sprint 3 staff residence verification queue', () => {
   it('hides the residence queue from non-Hostel staff and never requests it', async () => {
     const api = setup(itStaff);
 
-    expect(await screen.findByText(/no complaints found/i)).toBeInTheDocument();
+    // Opened directly at /staff/residences: explained, and no tab offers it to IT staff.
+    expect(await screen.findByText('Residence verification is for Hostel staff')).toBeInTheDocument();
     expect(await screen.findByText('IT Services')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Residence Verification' })).not.toBeInTheDocument();
 
     expect(
       screen.queryByRole('heading', { name: /residence verification queue/i }),

@@ -379,7 +379,9 @@ describe('dashboard and admin data honesty', () => {
     expect(await screen.findByText('Not reachable')).toBeInTheDocument();
     expect(screen.queryByText('Healthy')).not.toBeInTheDocument();
     expect(screen.queryByText(/operational/i)).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText('Active departments (3)')).toBeInTheDocument());
+    // Departments still load: one table row per department plus the header row.
+    const table = await screen.findByRole('table', { name: /department-wise complaint counts/i });
+    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(4));
   });
 
   it('shows healthy only from a real healthy response', async () => {

@@ -22,7 +22,9 @@ os.environ["EMAIL_PROVIDER"] = "mock"
 # Tests use fictitious campus.edu identities in addition to the real DAU domains.
 os.environ["ALLOWED_EMAIL_DOMAINS"] = "dau.ac.in,daiict.ac.in,student.campus.edu,campus.edu"
 
+os.environ["ENABLE_API_DOCS"] = "true"
 from app.core.config import settings
+os.environ.pop("ENABLE_API_DOCS", None)
 from app.core.security import create_access_token, get_password_hash
 from app.db.base import Base
 from app.db.session import get_db

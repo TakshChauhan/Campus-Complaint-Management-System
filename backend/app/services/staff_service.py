@@ -5,6 +5,8 @@ service. This module intentionally contains only read/query behavior for the
 staff queue and complaint detail endpoints.
 """
 
+from datetime import date
+
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -14,6 +16,8 @@ from app.models.hostel_floor import HostelFloor
 from app.models.hostel_wing import HostelWing
 from app.models.user import User
 from app.schemas.staff import StaffComplaintDetail, StaffComplaintQueueItem
+from app.services.complaint_search import ListSort, apply_date_range, apply_sort, apply_text_search
+from app.services.hmc_service import group_label
 from app.services.hostel_scope_service import apply_scope, get_staff_scope
 
 
@@ -42,10 +46,11 @@ def _queue_item(complaint: Complaint) -> StaffComplaintQueueItem:
         hostel=complaint.hostel,
         wing=complaint.wing,
         floor=complaint.floor,
+        escalated_at=complaint.escalated_at,
     )
 
 
-def _detail(complaint: Complaint) -> StaffComplaintDetail:
+def _detail(complaint: Complaint, db: Session | None = None) -> StaffComplaintDetail:
     return StaffComplaintDetail(
         id=complaint.id,
         title=complaint.title,
@@ -61,6 +66,10 @@ def _detail(complaint: Complaint) -> StaffComplaintDetail:
         created_at=complaint.created_at,
         updated_at=complaint.updated_at,
         resolved_at=complaint.resolved_at,
+        handling_level=complaint.handling_level,
+        hmc_group_label=group_label(db, complaint.hmc_group_id) if db is not None else None,
+        escalated_at=complaint.escalated_at,
+        escalation_reason=complaint.escalation_reason,
     )
 
 
@@ -72,6 +81,10 @@ def list_department_complaints(
     hostel_id: int | None = None,
     limit: int,
     offset: int,
+    q: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    sort: ListSort = "newest",
 ) -> tuple[list[StaffComplaintQueueItem], int]:
     """List only complaints assigned to the staff member's own department,
     scoped to assigned hostels for Hostel department staff.
@@ -96,10 +109,13 @@ def list_department_complaints(
         )
         query = query.filter(Complaint.floor_id.in_(floor_subquery))
 
+    # Search and date filters only narrow the already scoped query.
+    query = apply_text_search(query, q)
+    query = apply_date_range(query, date_from, date_to)
+
     total = query.order_by(None).count()
     complaints = (
-        query.options(joinedload(Complaint.department))
-        .order_by(Complaint.created_at.desc(), Complaint.id.desc())
+        apply_sort(query.options(joinedload(Complaint.department)), sort)
         .offset(offset)
         .limit(limit)
         .all()
@@ -135,4 +151,4 @@ def get_department_complaint(
 ) -> StaffComplaintDetail:
     """Return a complaint only if it belongs to the staff member's department and hostel scope."""
     complaint = _get_department_complaint(db, staff, complaint_id)
-    return _detail(complaint)
+    return _detail(complaint, db)

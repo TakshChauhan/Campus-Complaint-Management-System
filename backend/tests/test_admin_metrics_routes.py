@@ -114,6 +114,7 @@ def test_summary_returns_all_statuses_active_departments_and_resolution_metrics(
         {"status": "in_progress", "count": 1},
         {"status": "resolved", "count": 1},
         {"status": "reopened", "count": 1},
+        {"status": "rejected", "count": 0},
     ]
     assert payload["department_counts"] == [
         {"department_id": departments["hostel"].id, "department_name": "Hostel", "count": 1},
@@ -143,6 +144,7 @@ def test_summary_returns_zero_counts_for_empty_database(client, db, seeded_depar
         {"status": "in_progress", "count": 0},
         {"status": "resolved", "count": 0},
         {"status": "reopened", "count": 0},
+        {"status": "rejected", "count": 0},
     ]
     assert all(item["count"] == 0 for item in payload["department_counts"])
     assert payload["resolution_metrics"]["resolved_count"] == 0

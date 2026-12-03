@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from '../lib/router';
 import { useAuth } from '../context/AuthContext';
-import { Icon, IconName } from '../components/ui';
+import { Alert, Button, Icon, IconName } from '../components/ui';
+import { getMyHostelScopeApi } from '../api/staff';
 import { ROLE_LABELS } from '../lib/format';
 import { UserRole } from '../types';
 import './AppShell.css';
@@ -12,40 +13,80 @@ interface NavItem {
   icon: IconName;
   /** Also highlight for these path prefixes. */
   match?: (path: string) => boolean;
+  /** Staff only: shown only once the backend confirms Hostel-department scope. */
+  hostelStaffOnly?: boolean;
 }
+
+const STAFF_RESIDENCES = '/staff/residences';
+const STAFF_HMC_MEMBERS = '/staff/hmc-members';
 
 const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   student: [
     { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { to: '/feed', label: 'Campus feed', icon: 'building' },
-    { to: '/complaints/new', label: 'Raise complaint', icon: 'plus' },
+    { to: '/feed', label: 'Campus Feed', icon: 'building' },
+    { to: '/complaints/new', label: 'Raise Complaint', icon: 'plus' },
     {
       to: '/complaints',
-      label: 'My complaints',
+      label: 'My Complaints',
       icon: 'list',
       match: (p) => p === '/complaints' || (/^\/complaints\/\d+$/.test(p)),
     },
-    { to: '/profile', label: 'Profile', icon: 'user' },
   ],
   staff: [
-    { to: '/staff', label: 'Staff overview', icon: 'dashboard' },
-    { to: '/feed', label: 'Campus feed', icon: 'building' },
-    { to: '/profile', label: 'Profile', icon: 'user' },
+    {
+      to: '/staff',
+      label: 'Complaint Management',
+      icon: 'list',
+      match: (p) => p === '/staff' || (p.startsWith('/staff/') && p !== STAFF_RESIDENCES && p !== STAFF_HMC_MEMBERS),
+    },
+    { to: STAFF_RESIDENCES, label: 'Residence Verification', icon: 'shield', hostelStaffOnly: true },
+    { to: STAFF_HMC_MEMBERS, label: 'HMC Members', icon: 'user', hostelStaffOnly: true },
+    { to: '/feed', label: 'Campus Feed', icon: 'building' },
   ],
   admin: [
-    { to: '/admin', label: 'System overview', icon: 'dashboard' },
-    { to: '/feed', label: 'Campus feed', icon: 'building' },
-    { to: '/profile', label: 'Profile', icon: 'user' },
+    { to: '/admin', label: 'Dashboard', icon: 'dashboard' },
+    { to: '/admin/complaints', label: 'Complaint Management', icon: 'list' },
+    { to: '/admin/staff', label: 'Staff & Hostel Management', icon: 'shield' },
+    { to: '/feed', label: 'Campus Feed', icon: 'building' },
   ],
+  // HMC committee accounts handle complaints of their wing pair only.
+  hmc: [{ to: '/hmc', label: 'HMC Complaints', icon: 'list' }],
 };
 
+/** Up to two initials for the account badge ("Riya Shah" -> "RS"). */
+export function initialsFor(name: string | null | undefined, email?: string | null): string {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? email ?? '?').slice(0, 2);
+  return letters.toUpperCase();
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuth();
+  const { user, logout, notice, clearNotice } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
+  // Residence Verification is offered only to Hostel-department staff. The
+  // backend scope route decides; while it loads or if it fails the item stays
+  // hidden (fail closed). The backend enforces the same rule on the route.
+  const [hostelStaff, setHostelStaff] = useState(false);
+  const userId = user?.id;
+  const isStaff = user?.role === 'staff';
+
+  useEffect(() => {
+    setHostelStaff(false);
+    if (!isStaff) return;
+    const controller = new AbortController();
+    getMyHostelScopeApi(controller.signal)
+      .then((scope) => {
+        if (!controller.signal.aborted) setHostelStaff(scope.hostel_scoped);
+      })
+      .catch(() => {
+        // Keep the item hidden; the staff page shows its own scope error.
+      });
+    return () => controller.abort();
+  }, [userId, isStaff]);
 
   // Close the mobile drawer on navigation.
   useEffect(() => setDrawerOpen(false), [pathname]);
@@ -69,7 +110,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [drawerOpen]);
 
   if (!user) return null;
-  const items = NAV_BY_ROLE[user.role];
+  const items = NAV_BY_ROLE[user.role].filter((item) => !item.hostelStaffOnly || hostelStaff);
+  const roleLabel = ROLE_LABELS[user.role];
+  const onProfile = pathname === '/profile';
 
   const handleLogout = () => {
     logout('signed_out');
@@ -97,10 +140,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </ul>
       </nav>
       <div className="shell-user">
-        <div className="shell-user__info">
-          <span className="shell-user__name">{user.name}</span>
-          <span className="shell-user__role">{ROLE_LABELS[user.role]}</span>
-        </div>
+        <Link
+          to="/profile"
+          className={['shell-account', onProfile && 'is-active'].filter(Boolean).join(' ')}
+          aria-current={onProfile ? 'page' : undefined}
+          aria-label={`${user.name}, ${roleLabel}. Open profile`}
+          title="Open profile"
+        >
+          <span className="shell-account__avatar" aria-hidden="true">
+            {initialsFor(user.name, user.email)}
+          </span>
+          <span className="shell-user__info">
+            <span className="shell-user__name">{user.name}</span>
+            <span className="shell-user__role">{roleLabel}</span>
+          </span>
+          <Icon name="chevronRight" size={16} className="shell-account__chevron" />
+        </Link>
         <button type="button" className="shell-nav__link shell-nav__logout" onClick={handleLogout}>
           <Icon name="logout" size={20} />
           <span>Sign out</span>
@@ -163,7 +218,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <main className="shell-main" id="main" tabIndex={-1}>
-        <div className="shell-content">{children}</div>
+        <div className="shell-content">
+          {notice === 'switched_account' ? (
+            <Alert
+              tone="warning"
+              title="Account changed in another tab"
+              className="mb-6"
+              action={
+                <Button size="sm" variant="secondary" onClick={clearNotice}>
+                  Dismiss
+                </Button>
+              }
+            >
+              This browser is now signed in as {user.name} ({user.email}). Every tab uses that account, so
+              anything you had not submitted in this tab was discarded.
+            </Alert>
+          ) : null}
+          {children}
+        </div>
       </main>
     </div>
   );

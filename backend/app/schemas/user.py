@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class UserSafeResponse(BaseModel):
@@ -19,3 +19,26 @@ class UserSafeResponse(BaseModel):
     message: Optional[str] = Field(None, description="Informational message regarding account state")
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserProfileUpdate(BaseModel):
+    """Fields a user may change on their own account (PATCH /users/me).
+
+    Only the display name is editable. Email, role, department, hostel
+    assignments and verification state are managed elsewhere, and sending any
+    other field is rejected with 422 (extra="forbid").
+    """
+
+    name: str = Field(..., min_length=2, max_length=100, description="Full name shown across CCMS")
+
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        cleaned = " ".join(value.split())
+        if len(cleaned) < 2:
+            raise ValueError("Name must be at least 2 characters long after trimming whitespace")
+        if any(ord(ch) < 32 for ch in value):
+            raise ValueError("Name must not contain control characters")
+        return cleaned
