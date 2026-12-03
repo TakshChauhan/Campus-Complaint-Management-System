@@ -1,6 +1,7 @@
 import { apiFetch, apiRequest } from './client';
 import {
   AdminMetricsSummary,
+  FeedbackMetricsResponse,
   ResolutionMetricsResponse,
   AdminStaffListItem,
   StaffHostelAssignmentUpdate,
@@ -156,4 +157,17 @@ export function generateSignupCodeApi(kind: SignupCodeKind): Promise<SignupCodeI
 
 export function disableSignupCodeApi(kind: SignupCodeKind): Promise<void> {
   return apiFetch<void>(`/admin/signup-codes/${kind}/disable`, { method: 'POST' });
+}
+
+
+/**
+ * Fetch overall and department-wise feedback rating metrics.
+ * Backend contract: GET /api/v1/admin/metrics/feedback
+ */
+export async function getFeedbackMetricsApi(
+  signal?: AbortSignal
+): Promise<FeedbackMetricsResponse> {
+  return apiFetch<FeedbackMetricsResponse>('/admin/metrics/feedback', {
+    signal,
+  });
 }
