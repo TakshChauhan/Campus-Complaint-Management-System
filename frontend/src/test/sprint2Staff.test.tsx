@@ -90,8 +90,9 @@ describe('Sprint 2 staff dashboard', () => {
       const select = screen.getByLabelText('New status');
       const options = within(select).getAllByRole('option');
 
-      expect(options).toHaveLength(1);
+      expect(options).toHaveLength(2);
       expect(options[0]).toHaveValue(expected);
+      expect(options[1]).toHaveValue('rejected');
     }
   );
 
