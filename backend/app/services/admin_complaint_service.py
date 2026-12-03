@@ -9,6 +9,7 @@ from app.models.complaint import Complaint
 from app.models.hostel_floor import HostelFloor
 from app.models.hostel_wing import HostelWing
 from app.schemas.admin_complaints import AdminComplaintDetail, AdminComplaintListItem
+from app.services.hmc_service import group_label
 from app.services.complaint_search import ListSort, apply_date_range, apply_sort, apply_text_search
 
 
@@ -30,6 +31,8 @@ def _row(c: Complaint) -> dict:
         created_at=c.created_at,
         updated_at=c.updated_at,
         resolved_at=c.resolved_at,
+        handling_level=c.handling_level,
+        escalated_at=c.escalated_at,
     )
 
 
@@ -90,4 +93,6 @@ def get_admin_complaint(db: Session, complaint_id: int) -> AdminComplaintDetail:
         description=c.description,
         visibility_scope=c.visibility_scope,
         publication_status=c.publication_status,
+        hmc_group_label=group_label(db, c.hmc_group_id),
+        escalation_reason=c.escalation_reason,
     )

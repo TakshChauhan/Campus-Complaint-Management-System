@@ -1,0 +1,329 @@
+{
+  "id": "18f74f07-53d3-55cf-a9ad-61df0d2c8b93",
+  "version": "2.0",
+  "name": "CCMS S5-35: Student Residence Declaration and Staff Verification",
+  "url": "http://127.0.0.1:5180",
+  "tests": [
+    {
+      "id": "ac5ad597-21ff-5ea1-9323-a13366432be6",
+      "name": "Student declares residence and Hostel staff approve on /staff/residences",
+      "commands": [
+        {
+          "id": "7244fdbb-bcd9-54e1-a7bf-30f165a8ef26",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "c2ed4a35-d606-5e55-9f71-fd5e5dba9726",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "11ddca8a-ac47-512a-97f0-b536f45864c2",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "abc44216-4338-5e40-80a7-6f852d0b1614",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "e2a2b84c-fece-522a-87b6-bdbd025bad12",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "e5f218a1-2a0c-5b4e-92d3-8c11f2135006",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "909c23a7-a0c5-56c8-8b46-8eee72c9b31f",
+          "comment": "",
+          "command": "open",
+          "target": "/profile",
+          "targets": [
+            [
+              "/profile",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "76124396-b38d-54bd-aca5-6951db827a4e",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Declare residence' or normalize-space()='Change residence']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Declare residence' or normalize-space()='Change residence']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "9980c2cc-e9d6-5fb4-a1da-5f5583d13794",
+          "comment": "",
+          "command": "select",
+          "target": "css=select[name='hostel_id'],select:nth-of-type(1)",
+          "targets": [
+            [
+              "css=select[name='hostel_id'],select:nth-of-type(1)",
+              "css"
+            ]
+          ],
+          "value": "label=E2E Hostel"
+        },
+        {
+          "id": "e02f4bee-76e2-561b-9449-ec49e2f032c7",
+          "comment": "",
+          "command": "select",
+          "target": "css=select[name='wing_id'],select:nth-of-type(2)",
+          "targets": [
+            [
+              "css=select[name='wing_id'],select:nth-of-type(2)",
+              "css"
+            ]
+          ],
+          "value": "label=Wing A"
+        },
+        {
+          "id": "20f5097b-f98c-53f0-ad24-864813a8e7b9",
+          "comment": "",
+          "command": "select",
+          "target": "css=select[name='floor_id'],select:nth-of-type(3)",
+          "targets": [
+            [
+              "css=select[name='floor_id'],select:nth-of-type(3)",
+              "css"
+            ]
+          ],
+          "value": "label=Floor 1"
+        },
+        {
+          "id": "1af0905d-f49e-50cd-8713-0d49b7eee3e2",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Save residence']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Save residence']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "ebf6632d-3b11-58a6-92b4-95f2bd1bd288",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Verification pending')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Verification pending')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "0f2d1726-99f6-5544-ad5f-a41e74779875",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "4a10ca1b-ec5c-54e3-9f2e-fbc31418840e",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "f838864a-9fb7-5bdc-9363-28f26680098a",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "1423ff71-f194-529a-a4e4-1c8620c504c3",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.warden@dau.ac.in"
+        },
+        {
+          "id": "54dd8a84-bd56-595c-8768-f9b5c2bd2ebc",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "7cb5ce75-9f86-574b-9365-3e4cccdc8d9e",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "b4e2d841-06e6-50e4-8394-74b1da2c5c6c",
+          "comment": "",
+          "command": "open",
+          "target": "/staff/residences",
+          "targets": [
+            [
+              "/staff/residences",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "e8ba4f53-ee06-5cfe-bf7c-c1e5f0cb161f",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Residence verification queue')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Residence verification queue')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "a5f84867-e8eb-5903-bca4-5c386294724f",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//article[contains(@class,'staff-residence-item') and contains(.,'e2e.student@dau.ac.in')]//button[normalize-space()='Approve residence']",
+          "targets": [
+            [
+              "xpath=//article[contains(@class,'staff-residence-item') and contains(.,'e2e.student@dau.ac.in')]//button[normalize-space()='Approve residence']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "922f67e7-8cbf-5139-8eef-8695108c858b",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Decision submitted')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Decision submitted')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "e0157cb5-18b5-5df1-8c3d-5f06816c970a",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "ac5ad597-21ff-5ea1-9323-a13366432be6"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5180/"
+  ],
+  "plugins": []
+}

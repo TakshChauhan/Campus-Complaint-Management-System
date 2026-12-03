@@ -27,6 +27,7 @@ from app.services.complaint_lifecycle_service import (
     update_department_complaint_status,
 )
 from app.services.location_service import get_active_floor, is_hostel_department
+from app.services.hmc_service import handling_summary, route_new_complaint
 from app.services.public_feed_service import classify_complaint_visibility
 
 logger = logging.getLogger("ccms.complaint_service")
@@ -94,6 +95,7 @@ def create_student_complaint(
         is_hostel=is_hostel,
     )
     now = datetime.now(timezone.utc)
+    handling_level, hmc_group_id = route_new_complaint(db, department, floor)
 
     complaint = Complaint(
         title=complaint_in.title,
@@ -109,6 +111,8 @@ def create_student_complaint(
         visibility_scope=visibility.visibility_scope,
         feed_review_status=visibility.feed_review_status,
         publication_status=visibility.publication_status,
+        handling_level=handling_level,
+        hmc_group_id=hmc_group_id,
         created_at=now,
         updated_at=now,
     )
@@ -162,6 +166,7 @@ def create_student_complaint(
         visibility_scope=complaint.visibility_scope,
         feed_review_status=complaint.feed_review_status,
         publication_status=complaint.publication_status,
+        **handling_summary(db, complaint),
     )
 
 
@@ -331,4 +336,5 @@ def get_my_complaint(
         visibility_scope=complaint.visibility_scope,
         feed_review_status=complaint.feed_review_status,
         publication_status=complaint.publication_status,
+        **handling_summary(db, complaint),
     )

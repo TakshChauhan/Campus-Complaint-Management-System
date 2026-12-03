@@ -49,7 +49,10 @@ The backend virtualenv needs the backend's `requirements.txt` installed.
    invalid on the test server, and its tokens are useless anywhere else.
 2. Recreates the SQLite file, runs `alembic upgrade head`, seeds departments,
    then `seed/seed_session.py` (PR #121's `seed_base.py` + a second student, an
-   inactive Hostel staff account and a located Hostel complaint).
+   inactive Hostel staff account and a located Hostel complaint) and
+   `seed/seed_hmc.py` (OHM wings A–D on Floor 2, the two canonical HMC groups
+   A–B and C–D, and four students: three verified, one pending). It also assigns the
+   Hostel staff account to OHM and creates one HMC committee account linked to A–B.
 3. Starts uvicorn with the in-process login rate limiter disabled **for this
    disposable server only** (the suite signs in many times per minute). No
    backend code is modified.
@@ -70,6 +73,27 @@ Google's side is mocked inside the browser (popup page and the four
   sign-out sync and a stale tab's late 401 not deleting the newer token; and
   R-401-SAME (the same account signs in again in another tab, and the old token's
   401 arrives while the replacement token is still being verified).
+- `tests/final.spec.ts`: profile editing, staff/admin search, cross-tab profile
+  and search, responsive layouts (final integration).
+- `tests/hmc-sidebar.spec.ts`: F-SIDEBAR for student, IT staff, Hostel staff and
+  admin (labels, no Profile item, account block opens Profile by keyboard);
+  F-HMC-FEED (own group only, cross-group review, affected group, ignored
+  `scope`/group ids, IT complaint kept out of the IT feed); F-HMC-PENDING (notice
+  and Profile link); F-MOBILE-SIDEBAR (390 px drawer, no sideways scroll).
+- `tests/hmc-escalation.spec.ts`: F-HMC-ESCALATE. A private Hostel complaint on
+  B2 goes to the A–B HMC account (not to Hostel staff); a C2 complaint with no HMC
+  account goes straight to Hostel staff. The HMC account updates the status and
+  escalates with a reason, is refused on staff routes and on another group's
+  complaint, and Hostel staff then see "Escalated by HMC" with the reason and the
+  HMC Members page.
+  F-HMC-RESPONSIVE (mobile 390 px and tablet 820 px): the HMC Complaints page, the
+  HMC Members page and the admin Staff & hostels page never scroll sideways.
+- `tests/staff-signup.spec.ts`: F-STAFF-SIGNUP. The admin generates the staff and
+  HMC codes on Staff & hostels. A department staff member signs up on the Staff tab
+  (a wrong code and the HMC code are refused first) and signs in. An HMC member
+  picks Old Hostel for Men / Wings C-D / Floor 2, signs in and lands on HMC
+  Complaints for that wing pair. The login page has no tabs.
+  F-STAFF-SIGNUP-RESPONSIVE checks the form on mobile and tablet.
 - `tests/expiry.spec.ts`: R-EXPIRY, only with `E2E_TOKEN_MINUTES=1`.
 
 Several tests simulate "another tab finished signing in" by writing the shared
