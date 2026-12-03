@@ -1506,3 +1506,61 @@ Some manual `422` errors (e.g. reversed `date_from`/`date_to`) use a string `det
 - **This document is the canonical API contract** (v3 merged in PR #43). Contract changes are made through a PR approved by Taksh; no route, request/response field, access rule or error code is final until merged.
 - When a `[S3-PLANNED]` route merges, the same PR (or a follow-up docs PR approved by Taksh) changes its tag to `[MAIN]` and corrects any detail that differs from the implementation.
 - Backend route owners confirm paths, bodies, schemas, permissions, filters and errors against code and OpenAPI; frontend owners add typed API functions and screens only when the matching backend route is `[MAIN]`.
+
+### 7.18 `GET /api/v1/admin/metrics/feedback` - [MAIN]
+
+**Access:** Active administrators only. `401` for missing/invalid token; `403` for non-admin users.
+
+**Request:** No parameters.
+
+**Response:** `200 FeedbackMetricsResponse`.
+
+```ts
+interface DepartmentFeedbackSummary {
+  department_id: number;
+  department_name: string;
+  count: number;
+  average_rating: number | null;
+}
+
+interface FeedbackMetricsResponse {
+  count: number;
+  average_rating: number | null;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  by_department: DepartmentFeedbackSummary[];
+}
+```
+
+**Example response:**
+
+```json
+{
+  "count": 4,
+  "average_rating": 4.25,
+  "distribution": {
+    "1": 0,
+    "2": 1,
+    "3": 0,
+    "4": 0,
+    "5": 3
+  },
+  "by_department": [
+    {
+      "department_id": 1,
+      "department_name": "IT",
+      "count": 4,
+      "average_rating": 4.25
+    }
+  ]
+}
+```
+
+**Rules:**
+- Distribution always contains all five rating buckets (1-5), including zero counts.
+- Overall and department averages are rounded to two decimal places.
+- Overall average is `null` when there is no feedback.
+- Empty result returns `count: 0`, `average_rating: null`, all buckets as `0`, and `by_department: []`.
+- `by_department` contains only departments with feedback.
+- All summary values are calculated from one database query.
+
+**Errors:** `401 Unauthorized`; `403 Forbidden`.
