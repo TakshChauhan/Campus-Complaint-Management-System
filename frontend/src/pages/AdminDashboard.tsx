@@ -6,6 +6,7 @@ import { errorMessage } from '../api/client';
 import { AdminMetricsSummary, Department, FeedbackMetricsResponse, HealthResponse, ReadinessResponse } from '../types';
 import { Alert, Button, DetailList, PageHeader, Panel, Skeleton, StatusBadge } from '../components/ui';
 import { CoverageGapsSection } from '../components/CoverageGapsSection';
+import { ComplaintHeatmap } from '../components/ComplaintHeatmap';
 import { useDocumentTitle } from '../hooks/useMediaState';
 import { StatRow } from '../components/workspace';
 
@@ -136,8 +137,11 @@ export default function AdminDashboard() {
           { label: 'In progress', value: countFor('in_progress'), tone: 'in_progress', testId: 'stat-in-progress' },
           { label: 'Reopened', value: countFor('reopened'), tone: 'reopened', testId: 'stat-reopened' },
           { label: 'Resolved', value: countFor('resolved'), tone: 'resolved', testId: 'stat-resolved' },
+          { label: 'Rejected', value: countFor('rejected'), tone: 'rejected', testId: 'stat-rejected' },
         ]}
       />
+
+      <ComplaintHeatmap />
 
       <div className="admin-overview-grid">
         <Panel title="Resolution time (last 30 days)">
@@ -161,12 +165,6 @@ export default function AdminDashboard() {
               ]}
             />
           )}
-          <div className="metric-definition-box" role="region" aria-label="Metric definition">
-            <p className="metric-definition-box__text">
-              Average = mean of (resolved_at − created_at), in hours, over complaints resolved in the last 30 days. A
-              reopened complaint counts from its first submission to its final resolution.
-            </p>
-          </div>
         </Panel>
 
         <Panel title="Complaints by department">

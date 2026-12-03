@@ -81,8 +81,8 @@ function StudentSignupForm() {
 
   return (
     <>
-      <h1 className="auth-title">Create a student account</h1>
-      <p className="auth-lede">Register with your university email. We'll email a verification link before you can sign in.</p>
+      <h1 className="auth-title">Create an account</h1>
+      <p className="auth-lede">Students register with their university email. We'll email a verification link before you can sign in.</p>
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         {formError ? <Alert tone="error">{formError}</Alert> : null}
@@ -166,7 +166,7 @@ export default function RegisterPage() {
     new URLSearchParams(window.location.search).get('as') === 'staff' ? 'staff' : 'student');
   const tabs: { id: SignupTab; label: string }[] = [
     { id: 'student', label: 'Student' },
-    { id: 'staff', label: 'Staff' },
+    { id: 'staff', label: 'Staff / HMC' },
   ];
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;

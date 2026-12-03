@@ -23,6 +23,7 @@ from app.schemas.complaint import (
     ComplaintResponse,
     ComplaintReopenRequest,
     ComplaintReopenResponse,
+    MyComplaintStatusSummary,
 )
 from app.schemas.complaint_history import ComplaintStatusHistoryItem
 from app.schemas.department import (
@@ -35,7 +36,9 @@ from app.schemas.duplicate import (
 )
 from app.services.complaint_service import (
     create_student_complaint,
+    delete_my_complaint,
     get_my_complaint,
+    get_my_complaint_summary,
     get_my_complaints,
     reopen_student_complaint,
 )
@@ -234,6 +237,22 @@ def read_my_complaints(
 
 
 @router.get(
+    "/mine/summary",
+    response_model=MyComplaintStatusSummary,
+    summary="Count my complaints by status",
+    responses={
+        401: {"description": "Missing or invalid bearer token"},
+        403: {"description": "Only students have personal complaints"},
+    },
+)
+def read_my_complaint_summary(
+    db: Session = Depends(get_db),
+    current_student: User = Depends(require_student),
+) -> MyComplaintStatusSummary:
+    return get_my_complaint_summary(db=db, student_id=current_student.id)
+
+
+@router.get(
     "/{complaint_id}/history",
     response_model=List[ComplaintStatusHistoryItem],
 )
@@ -329,3 +348,29 @@ def read_complaint(
         student_id=current_student.id,
         complaint_id=complaint_id,
     )
+
+
+
+@router.delete(
+    "/{complaint_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete my complaint (within the delete window)",
+    description=(
+        "Students may delete their own complaint only while it is still 'submitted' "
+        "and within COMPLAINT_DELETE_WINDOW_MINUTES (default 60) of submitting it."
+    ),
+    responses={
+        204: {"description": "Complaint deleted"},
+        401: {"description": "Missing or invalid bearer token"},
+        403: {"description": "Only students can delete complaints"},
+        404: {"description": "Complaint not found for this student"},
+        409: {"description": "Already being handled, or the delete window has passed"},
+    },
+)
+def delete_complaint(
+    complaint_id: int = Path(..., gt=0),
+    db: Session = Depends(get_db),
+    current_student: User = Depends(require_student),
+) -> Response:
+    delete_my_complaint(db=db, student_id=current_student.id, complaint_id=complaint_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -14,7 +14,23 @@
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+/* Every enabled button lifts slightly with a soft shadow on hover. */
+.btn:hover:not(:disabled) {
+  box-shadow: var(--shadow-button-hover);
+  transform: translateY(-1px);
+}
+
+.btn:focus-visible:hover:not(:disabled) {
+  box-shadow: var(--focus-ring), var(--shadow-button-hover);
+}
+
+.btn:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(0);
 }
 
 .btn:focus-visible {
@@ -354,31 +370,37 @@
   background: currentColor;
 }
 
-.status--pending,
-.status--reopened,
-.status--submitted {
-  background: var(--gold-100);
-  color: var(--gold-700);
-}
-
-.status--in_progress {
-  background: var(--info-50);
-  color: var(--info-700);
-}
-
-.status--verified,
+.status--submitted,
+.status--in_progress,
 .status--resolved,
-.status--closed {
-  background: var(--success-50);
-  color: var(--success-700);
+.status--rejected,
+.status--reopened,
+.status--closed,
+.status--pending,
+.status--verified {
+  background: var(--status-bg);
+  color: var(--status-fg);
 }
 
-.status--rejected {
-  background: var(--danger-50);
-  color: var(--danger-700);
-}
+.status--submitted { --status-bg: var(--status-submitted-bg); --status-fg: var(--status-submitted-fg); }
+.status--in_progress { --status-bg: var(--status-in_progress-bg); --status-fg: var(--status-in_progress-fg); }
+.status--resolved { --status-bg: var(--status-resolved-bg); --status-fg: var(--status-resolved-fg); }
+.status--rejected { --status-bg: var(--status-rejected-bg); --status-fg: var(--status-rejected-fg); }
+.status--reopened { --status-bg: var(--status-reopened-bg); --status-fg: var(--status-reopened-fg); }
+.status--closed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
+.status--pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); }
+.status--verified { --status-bg: var(--status-verified-bg); --status-fg: var(--status-verified-fg); }
 
 /* ---------------------------------------------------------------- copy */
+.copy-btn {
+  transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+.copy-btn:hover {
+  box-shadow: var(--shadow-button-hover);
+  transform: translateY(-1px);
+}
+
 .copy-btn {
   display: inline-flex;
   align-items: center;
@@ -468,22 +490,54 @@
 
 /* ---------------------------------------------------------------- page header */
 .page-header {
+  position: sticky;
+  top: var(--page-header-top, 0px);
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-6);
+  /* Pull up to the top of the content area so the band reads as the page's header. */
+  margin: calc(-1 * var(--content-pad-top, 0px)) 0 var(--space-8);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: saturate(140%) blur(10px);
+  backdrop-filter: saturate(140%) blur(10px);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  transition: padding 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
 }
 
+/* Gold accent under the title */
 .page-header__title {
+  position: relative;
   font-size: var(--text-xl);
+  padding-bottom: var(--space-2);
+  transition: font-size 180ms var(--ease-out);
 }
 
-.page-header__desc {
-  margin-top: var(--space-1);
-  color: var(--ink-muted);
-  max-width: 62ch;
+.page-header__title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--gold-600);
+}
+
+.page-header--scrolled {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  box-shadow: var(--shadow-raised);
+}
+
+.page-header--scrolled .page-header__title {
+  font-size: var(--text-lg);
 }
 
 .page-header__actions {
@@ -526,5 +580,99 @@
   .detail-list__row {
     grid-template-columns: 1fr;
     gap: 2px;
+  }
+}
+
+
+/* ------------------------------------------------------------------ modal (residence popup) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(16, 41, 31, 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: modal-fade 160ms var(--ease-out);
+}
+
+.modal {
+  width: min(660px, 100%);
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  background: var(--surface);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raised);
+  outline: none;
+  animation: modal-rise 200ms var(--ease-out);
+}
+
+/* The dialog itself takes focus on open (for screen readers); no ring around the whole box. */
+.modal:focus,
+.modal:focus-visible {
+  outline: none;
+}
+
+.modal__head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.modal__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--forest-50);
+  color: var(--forest-700);
+}
+
+.modal__title {
+  font-size: var(--text-lg);
+}
+
+.modal__text {
+  margin-top: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.modal__foot {
+  font-size: var(--text-xs);
+  color: var(--ink-subtle);
+  text-align: right;
+}
+
+@keyframes modal-fade {
+  from { opacity: 0; }
+}
+
+@keyframes modal-rise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+/* Hostel / wing / floor in the popup: give Floor enough room ("Second floor"). */
+.modal .accommodation-grid {
+  grid-template-columns: 1.2fr 1fr 1.2fr;
+}
+
+@media (max-width: 600px) {
+  .modal .accommodation-grid {
+    grid-template-columns: 1fr;
   }
 }

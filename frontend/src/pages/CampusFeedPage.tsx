@@ -318,7 +318,6 @@ export default function CampusFeedPage() {
     <div>
       <PageHeader
         title="Campus Public Feed"
-        description="Published complaints from across campus. Student names and emails are never shown."
         actions={
           <Button
             variant="secondary"

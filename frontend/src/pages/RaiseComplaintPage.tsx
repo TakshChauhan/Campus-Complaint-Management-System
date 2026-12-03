@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { getDepartmentsApi, suggestDepartmentApi } from "../api/departments";
+import { getDepartmentsApi } from "../api/departments";
 import { createComplaintApi, getDuplicateSuggestionsApi } from "../api/complaints";
 import { ApiClientError, errorMessage, fieldFromLoc } from "../api/client";
 import {
   ComplaintCreatePayload,
   ComplaintResponse,
   Department,
-  DepartmentSuggestionResponse,
   DuplicateComplaintItem,
 } from "../types";
 import { DuplicateComplaintWarning } from "../components/DuplicateComplaintWarning";
@@ -68,10 +67,6 @@ export default function RaiseComplaintPage() {
   const [attempted, setAttempted] = useState(false);
   const [serverErrors, setServerErrors] = useState<Errors>({});
 
-  const [suggestion, setSuggestion] = useState<DepartmentSuggestionResponse | null>(null);
-  const [suggesting, setSuggesting] = useState(false);
-  const [suggestError, setSuggestError] = useState<string | null>(null);
-  const [suggestedFor, setSuggestedFor] = useState("");
 
   // Duplicate warning states
   const [duplicateMatches, setDuplicateMatches] = useState<DuplicateComplaintItem[]>([]);
@@ -154,30 +149,6 @@ export default function RaiseComplaintPage() {
     serverErrors[field] ?? ((touched[field] || attempted) ? clientErrors[field] : undefined);
   const touch = (field: FieldName) => () => setTouched((t) => ({ ...t, [field]: true }));
 
-  const draftKey = `${title.trim()}\u0000${description.trim()}`;
-  const suggestionStale = suggestion !== null && suggestedFor !== draftKey;
-  const canSuggest = title.trim().length >= LIMITS.titleMin && description.trim().length >= LIMITS.descriptionMin;
-
-  const requestSuggestion = async () => {
-    if (!canSuggest || suggesting) return;
-    setSuggesting(true);
-    setSuggestError(null);
-    try {
-      const res = await suggestDepartmentApi(title.trim(), description.trim());
-      setSuggestion(res);
-      setSuggestedFor(draftKey);
-    } catch (err) {
-      setSuggestion(null);
-      setSuggestError(errorMessage(err, "Couldn't get a suggestion. Choose a department yourself."));
-    } finally {
-      setSuggesting(false);
-    }
-  };
-
-  const applyDepartment = (id: number) => {
-    setDepartmentId(String(id));
-    setServerErrors((s) => ({ ...s, department_id: undefined, floor_id: undefined }));
-  };
 
   const executeSubmission = async () => {
     if (inFlight.current) return;
@@ -246,8 +217,6 @@ export default function RaiseComplaintPage() {
     setTouched({});
     setAttempted(false);
     setServerErrors({});
-    setSuggestion(null);
-    setSuggestedFor("");
     setDuplicateMatches([]);
     setDuplicateWarningDismissed(false);
     setSubmitError(null);
@@ -325,12 +294,6 @@ export default function RaiseComplaintPage() {
     );
   }
 
-  const topSuggestion =
-    suggestion && suggestion.status === "provisional_advisory" && suggestion.suggestions.length > 0
-      ? suggestion.suggestions[0]
-      : null;
-  const tiedSuggestions =
-    suggestion && suggestion.status === "uncertain" && suggestion.suggestions.length > 1 ? suggestion.suggestions : [];
   const selectedName = departments.find((d) => String(d.id) === departmentId)?.name;
 
   const showDuplicateWarning = duplicateMatches.length > 0 && !duplicateWarningDismissed;
@@ -339,7 +302,6 @@ export default function RaiseComplaintPage() {
     <div>
       <PageHeader
         title="Raise a complaint"
-        description="One issue per complaint. Say exactly where it is and since when."
       />
 
       <div className="raise-layout">
@@ -430,58 +392,6 @@ export default function RaiseComplaintPage() {
                 ))}
               </SelectField>
             )}
-
-            {/* Keyword department suggestion: advisory only, applied when the student accepts it. */}
-            {deptState === "ready" ? (
-              <div className="suggest-inline" aria-live="polite">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  icon="lightbulb"
-                  onClick={requestSuggestion}
-                  loading={suggesting}
-                  disabled={!canSuggest || submitting}
-                  title={canSuggest ? undefined : "Write a title and a short description first"}
-                >
-                  {suggestion && !suggestionStale ? "Suggest again" : "Suggest a department"}
-                </Button>
-                {suggestError ? (
-                  <span className="suggest-inline__text suggest-inline__text--warn">{suggestError}</span>
-                ) : suggestion && !suggestionStale ? (
-                  topSuggestion ? (
-                    <span className="suggest-inline__text">
-                      Suggested department: <strong>{topSuggestion.department_name}</strong>
-                      {String(topSuggestion.department_id) === departmentId ? (
-                        <span className="suggest-inline__applied"> · selected</span>
-                      ) : (
-                        <Button size="sm" variant="secondary" onClick={() => applyDepartment(topSuggestion.department_id)}>
-                          Use {topSuggestion.department_name}
-                        </Button>
-                      )}
-                    </span>
-                  ) : tiedSuggestions.length > 0 ? (
-                    <span className="suggest-inline__text">
-                      Could be:{" "}
-                      {tiedSuggestions.map((s) => (
-                        <Button
-                          key={s.department_id}
-                          size="sm"
-                          variant={String(s.department_id) === departmentId ? "primary" : "secondary"}
-                          onClick={() => applyDepartment(s.department_id)}
-                        >
-                          {s.department_name}
-                        </Button>
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="suggest-inline__text">No department keywords matched. Choose the department yourself.</span>
-                  )
-                ) : suggestionStale ? (
-                  <span className="suggest-inline__text">You've edited the text since the last suggestion.</span>
-                ) : null}
-              </div>
-            ) : null}
 
             {/* Location selector for accommodation complaints (required) or general complaints (optional) */}
             {departmentId ? (

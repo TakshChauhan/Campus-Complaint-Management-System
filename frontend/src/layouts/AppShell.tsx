@@ -20,6 +20,7 @@ interface NavItem {
 const STAFF_RESIDENCES = '/staff/residences';
 const STAFF_HMC_MEMBERS = '/staff/hmc-members';
 
+// The Campus Feed is shown to students only.
 const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   student: [
     { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
@@ -41,13 +42,11 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
     },
     { to: STAFF_RESIDENCES, label: 'Residence Verification', icon: 'shield', hostelStaffOnly: true },
     { to: STAFF_HMC_MEMBERS, label: 'HMC Members', icon: 'user', hostelStaffOnly: true },
-    { to: '/feed', label: 'Campus Feed', icon: 'building' },
   ],
   admin: [
     { to: '/admin', label: 'Dashboard', icon: 'dashboard' },
     { to: '/admin/complaints', label: 'Complaint Management', icon: 'list' },
     { to: '/admin/staff', label: 'Staff & Hostel Management', icon: 'shield' },
-    { to: '/feed', label: 'Campus Feed', icon: 'building' },
   ],
   // HMC committee accounts handle complaints of their wing pair only.
   hmc: [{ to: '/hmc', label: 'HMC Complaints', icon: 'list' }],

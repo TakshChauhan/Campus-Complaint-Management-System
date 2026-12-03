@@ -94,11 +94,6 @@ function isNotFound(error: unknown) {
   return error instanceof ApiClientError && error.status === 404;
 }
 
-function joinNames(names: string[]) {
-  if (names.length <= 1) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
-
 function queueLocation(complaint: StaffComplaintQueueItem) {
   return (
     [complaint.hostel, complaint.wing, complaint.floor]
@@ -574,11 +569,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     <div>
       <PageHeader
         title={view === 'residences' ? 'Residence requests' : 'Complaints'}
-        description={
-          isHostelStaff && hostels.length > 0
-            ? `Complaints and residence declarations for ${joinNames(hostels.map((h) => h.name))}.`
-            : undefined
-        }
         actions={
           <Button
             size="sm"

@@ -146,7 +146,7 @@ export function StaffSignupForm() {
 
   const heading = (
     <>
-      <h1 className="auth-title">Create a staff account</h1>
+      <h1 className="auth-title">Create an account</h1>
       <p className="auth-lede">For department staff and HMC members. You need the sign-up code from the admin.</p>
     </>
   );

@@ -131,6 +131,7 @@
 }
 
 .google-btn:hover:not(:disabled) {
+  box-shadow: var(--shadow-button-hover);
   background: var(--surface-sunken);
   border-color: #a8b2ab;
 }

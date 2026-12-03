@@ -154,7 +154,7 @@ describe('Hostel staff and admin', () => {
     }));
     renderAt('/staff');
     await waitFor(() => expect(api.callsTo('GET /api/v1/staff/me/hostels').length).toBeGreaterThan(0));
-    await waitFor(() => expect(navLabels()).toEqual(['Complaint Management', 'Campus Feed']));
+    await waitFor(() => expect(navLabels()).toEqual(['Complaint Management']));
   });
 
   it('admins manage HMC members on Staff & Hostel Management', async () => {

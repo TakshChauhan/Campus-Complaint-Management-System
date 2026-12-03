@@ -24,3 +24,33 @@ export function ComplaintRow({ item, compact = false }: { item: ComplaintListIte
     </Link>
   );
 }
+
+/**
+ * Placeholder rows shaped like real complaint rows, with a moving shimmer
+ * (the WhatsApp/Instagram-style loading look). Shown while a list loads or
+ * refreshes after a filter change, instead of freezing the old list.
+ */
+export function ComplaintRowsSkeleton({ count = 4, compact = false }: { count?: number; compact?: boolean }) {
+  return (
+    <ul className="complaint-rows complaint-rows--skeleton" aria-busy="true" aria-label="Loading complaints">
+      {Array.from({ length: count }).map((_, i) => (
+        <li key={i}>
+          <div className="complaint-row complaint-row--placeholder" aria-hidden="true">
+            <div className="complaint-row__main">
+              <div className="complaint-row__meta">
+                <span className="shimmer shimmer--text" style={{ width: 54 }} />
+                <span className="shimmer shimmer--text" style={{ width: 84 }} />
+              </div>
+              <span className="shimmer shimmer--title" style={{ width: `${55 + ((i * 17) % 30)}%` }} />
+              {compact ? null : <span className="shimmer shimmer--text" style={{ width: `${70 + ((i * 11) % 25)}%` }} />}
+            </div>
+            <div className="complaint-row__side">
+              <span className="shimmer shimmer--pill" />
+              <span className="shimmer shimmer--text" style={{ width: 72 }} />
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

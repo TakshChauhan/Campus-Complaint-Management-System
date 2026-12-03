@@ -9,6 +9,7 @@ import {
   ComplaintResponse,
   ComplaintStatusHistoryItem,
   DuplicateSuggestionsResponse,
+  MyComplaintStatusSummary,
 } from "../types";
 
 export function createComplaintApi(payload: ComplaintCreatePayload): Promise<ComplaintResponse> {
@@ -89,4 +90,14 @@ export function reopenComplaintApi(
     method: "POST",
     body: payload?.remark ? { remark: payload.remark.trim() } : {},
   });
+}
+
+/** GET /complaints/mine/summary — the student's complaint counts by status. */
+export function getMyComplaintSummaryApi(signal?: AbortSignal): Promise<MyComplaintStatusSummary> {
+  return apiFetch<MyComplaintStatusSummary>("/complaints/mine/summary", { signal });
+}
+
+/** DELETE /complaints/{id} — owner only, while still submitted and within the delete window (1 hour). */
+export async function deleteComplaintApi(complaintId: number): Promise<void> {
+  await apiFetch<null>(`/complaints/${complaintId}`, { method: "DELETE" });
 }

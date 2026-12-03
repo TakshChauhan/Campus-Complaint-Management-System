@@ -164,7 +164,7 @@ export default function LoginPage() {
         Forgot your password? <Link to="/forgot-password" state={{ registeredEmail: email.trim() }}>Reset password</Link>
       </p>
       <p className="auth-switch">
-        New to CCMS? <Link to="/register">Create a student account</Link>
+        New to CCMS? <Link to="/register">Create an account</Link>
       </p>
       <p className="auth-switch">
         Awaiting email verification? <Link to="/resend-verification" state={{ registeredEmail: email.trim() }}>Resend verification email</Link>
