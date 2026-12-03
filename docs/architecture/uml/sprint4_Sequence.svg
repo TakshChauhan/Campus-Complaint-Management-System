@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1630" height="1479" viewBox="0 0 1630 1479">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="815.0" y="38" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#24364b">Sprint 4 — Atomic hostel assignments and scoped staff access</text>
+<rect x="75.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="150" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Admin</text>
+<line x1="150" y1="100" x2="150" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="280.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="355" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">React UI</text>
+<line x1="355" y1="100" x2="355" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="485.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="560" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Admin Staff API</text>
+<line x1="560" y1="100" x2="560" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="690.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="765" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Assignment Service</text>
+<line x1="765" y1="100" x2="765" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="895.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="970" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">HostelScopeService</text>
+<line x1="970" y1="100" x2="970" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="1100.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="1175" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Complaint Service</text>
+<line x1="1175" y1="100" x2="1175" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="1305.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="1380" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Database</text>
+<line x1="1380" y1="100" x2="1380" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<text x="252.5" y="146" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">1. Select staff member and hostels</text>
+<line x1="150" y1="154" x2="347" y2="154" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 347 149 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="457.5" y="214" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">2. PUT /admin/staff/{id}/hostels</text>
+<line x1="355" y1="222" x2="552" y2="222" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 552 217 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="662.5" y="268" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">3. Require admin; validate</text>
+<text x="662.5" y="282" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">Hostel-department staff</text>
+<line x1="560" y1="290" x2="757" y2="290" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 757 285 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="970.0" y="336" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">4. Validate all requested hostels</text>
+<text x="970.0" y="350" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">are active</text>
+<line x1="765" y1="358" x2="1167" y2="358" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1167 353 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="970.0" y="404" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">5. Deduplicate submitted hostel</text>
+<text x="970.0" y="418" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">IDs</text>
+<line x1="765" y1="426" x2="1167" y2="426" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1167 421 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="1072.5" y="472" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">6. Delete old assignments + insert</text>
+<text x="1072.5" y="486" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">complete new set</text>
+<line x1="765" y1="494" x2="1372" y2="494" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1372 489 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="1072.5" y="540" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">7. Commit atomically; rollback all</text>
+<text x="1072.5" y="554" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">on failure</text>
+<line x1="1380" y1="562" x2="773" y2="562" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 773 557 l -8 5 l 8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="457.5" y="608" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">8. Open staff complaint queue /</text>
+<text x="457.5" y="622" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">detail</text>
+<line x1="355" y1="630" x2="552" y2="630" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 552 625 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="765.0" y="676" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">9. Resolve department + assigned</text>
+<text x="765.0" y="690" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">hostel scope</text>
+<line x1="560" y1="698" x2="962" y2="698" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 962 693 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="1072.5" y="744" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">10. Fail closed if scope missing</text>
+<text x="1072.5" y="758" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">or invalid</text>
+<line x1="970" y1="766" x2="1167" y2="766" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1167 761 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="1277.5" y="812" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">11. Check complaint lies inside</text>
+<text x="1277.5" y="826" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">permitted scope</text>
+<line x1="1175" y1="834" x2="1372" y2="834" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1372 829 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="1277.5" y="880" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">12. Commit status + history</text>
+<text x="1277.5" y="894" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">together</text>
+<line x1="1175" y1="902" x2="1372" y2="902" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1372 897 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="457.5" y="948" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">13. GET /staff/residences</text>
+<text x="457.5" y="962" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">verification queue</text>
+<line x1="355" y1="970" x2="552" y2="970" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 552 965 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="765.0" y="1016" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">14. Apply HostelScopeService to</text>
+<text x="765.0" y="1030" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">residence rows</text>
+<line x1="560" y1="1038" x2="962" y2="1038" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 962 1033 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="1072.5" y="1070" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">15. Filter by assigned active</text>
+<text x="1072.5" y="1084" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">hostel IDs; fail closed when</text>
+<text x="1072.5" y="1098" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">unassigned</text>
+<line x1="970" y1="1106" x2="1167" y2="1106" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1167 1101 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="457.5" y="1152" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">16. POST</text>
+<text x="457.5" y="1166" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">/staff/residences/{id}/decision</text>
+<line x1="355" y1="1174" x2="552" y2="1174" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 552 1169 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="765.0" y="1220" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">17. Re-check same scope before</text>
+<text x="765.0" y="1234" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">approve / reject</text>
+<line x1="560" y1="1242" x2="962" y2="1242" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 962 1237 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<rect x="55" y="1306" width="1520" height="112" rx="8" fill="#fff6df" stroke="#c49a45"/>
+<text x="72" y="1328" font-family="Arial" font-size="13" fill="#5c4a24">Assignment replacement validates the target staff member and every active hostel before mutation. Duplicate IDs</text>
+<text x="72" y="1350" font-family="Arial" font-size="13" fill="#5c4a24">are normalized. A failed write rolls back the replacement. Scope is derived from the staff member's department</text>
+<text x="72" y="1372" font-family="Arial" font-size="13" fill="#5c4a24">and hostel assignments. Residence verification queue and decisions also use StaffScope and assigned-hostel</text>
+<text x="72" y="1394" font-family="Arial" font-size="13" fill="#5c4a24">filtering.</text>
+</svg>

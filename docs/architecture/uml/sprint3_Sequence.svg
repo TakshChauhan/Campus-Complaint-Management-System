@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1630" height="1457" viewBox="0 0 1630 1457">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="815.0" y="38" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#24364b">Sprint 3 — Residence declaration, verification and historical hostel feed</text>
+<rect x="75.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="150" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Student</text>
+<line x1="150" y1="100" x2="150" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="280.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="355" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">React UI</text>
+<line x1="355" y1="100" x2="355" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="485.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="560" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Residence / Feed API</text>
+<line x1="560" y1="100" x2="560" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="690.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="765" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Residence Service</text>
+<line x1="765" y1="100" x2="765" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="895.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="970" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Location Service</text>
+<line x1="970" y1="100" x2="970" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="1100.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="1175" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Database</text>
+<line x1="1175" y1="100" x2="1175" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<rect x="1305.0" y="58" width="150" height="42" rx="8" fill="#e8f0fa" stroke="#52647a" stroke-width="1.5"/>
+<text x="1380" y="78" text-anchor="middle" font-family="Arial" font-size="13" fill="#24364b">Hostel Staff</text>
+<line x1="1380" y1="100" x2="1380" y2="1286" stroke="#7b8794" stroke-width="1.2" stroke-dasharray="6,5"/>
+<text x="252.5" y="146" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">1. Select hostel → wing → floor</text>
+<line x1="150" y1="154" x2="347" y2="154" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 347 149 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="457.5" y="214" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">2. PATCH /users/me/residence</text>
+<line x1="355" y1="222" x2="552" y2="222" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 552 217 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="662.5" y="268" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">3. Validate declared canonical</text>
+<text x="662.5" y="282" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">floor</text>
+<line x1="560" y1="290" x2="757" y2="290" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 757 285 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="867.5" y="350" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">4. Resolve active hostel hierarchy</text>
+<line x1="765" y1="358" x2="962" y2="358" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 962 353 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="970.0" y="418" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">5. Save / update pending residence</text>
+<line x1="765" y1="426" x2="1167" y2="426" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1167 421 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="970.0" y="472" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">6. GET staff residence</text>
+<text x="970.0" y="486" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">verification queue</text>
+<line x1="1380" y1="494" x2="568" y2="494" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 568 489 l -8 5 l 8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="662.5" y="554" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">7. Authorize staff verifier</text>
+<line x1="560" y1="562" x2="757" y2="562" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 757 557 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="970.0" y="622" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">8. Load pending residence</text>
+<line x1="765" y1="630" x2="1167" y2="630" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1167 625 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="970.0" y="676" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">9. POST</text>
+<text x="970.0" y="690" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">/staff/residences/{id}/decision</text>
+<line x1="1380" y1="698" x2="568" y2="698" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 568 693 l -8 5 l 8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="662.5" y="758" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">10. Validate decision and verifier</text>
+<line x1="560" y1="766" x2="757" y2="766" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 757 761 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="970.0" y="812" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">11. Persist status, verifier and</text>
+<text x="970.0" y="826" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">timestamp</text>
+<line x1="765" y1="834" x2="1167" y2="834" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1167 829 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="252.5" y="894" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">12. Open hostel feed</text>
+<line x1="150" y1="902" x2="347" y2="902" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 347 897 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="457.5" y="962" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">13. GET /feeds/hostel</text>
+<line x1="355" y1="970" x2="552" y2="970" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 552 965 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="662.5" y="1030" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">14. Require verified residence</text>
+<line x1="560" y1="1038" x2="757" y2="1038" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 757 1033 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="867.5" y="1098" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">15. Resolve resident floor</text>
+<line x1="765" y1="1106" x2="962" y2="1106" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 962 1101 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="970.0" y="1152" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">16. Query allowed published</text>
+<text x="970.0" y="1166" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">complaints</text>
+<line x1="765" y1="1174" x2="1167" y2="1174" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 1167 1169 l 8 5 l -8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<text x="765.0" y="1220" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">17. Return feed or deny if</text>
+<text x="765.0" y="1234" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#26384a">residence invalid</text>
+<line x1="1175" y1="1242" x2="363" y2="1242" stroke="#355c7d" stroke-width="1.5"/>
+<path d="M 363 1237 l -8 5 l 8 5" fill="none" stroke="#355c7d" stroke-width="1.5"/>
+<rect x="55" y="1306" width="1520" height="90" rx="8" fill="#fff6df" stroke="#c49a45"/>
+<text x="72" y="1328" font-family="Arial" font-size="13" fill="#5c4a24">Historical Sprint 3 feed behaviour is retained here. Sprint 5 changes the policy: backend derives the resident's</text>
+<text x="72" y="1350" font-family="Arial" font-size="13" fill="#5c4a24">HMC group from verified residence and fails closed for invalid or missing group mappings; see</text>
+<text x="72" y="1372" font-family="Arial" font-size="13" fill="#5c4a24">sprint5_Sequence.svg.</text>
+</svg>
