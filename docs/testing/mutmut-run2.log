@@ -1,0 +1,127 @@
+⠋ Generating mutantsapp\services\email_service.py
+app\services\google_auth_service.py
+app\services\hmc_pairs.py
+app\services\hostel_scope_service.py
+app\services\location_service.py
+app\services\public_feed_service.py
+app\services\residence_service.py
+app\services\staff_service.py
+app\services\suggestion_service.py
+app\services\admin_complaint_service.py
+app\services\auth_service.py
+app\services\complaint_search.py
+app\services\complaint_service.py
+app\services\coverage_service.py
+app\services\department_service.py
+app\services\duplicate_service.py
+app\services\admin_metrics_service.py
+app\services\complaint_lifecycle_service.py
+
+    done in 3664ms (3 files mutated, 15 ignored, 0 unmodified)
+⠙ Running stats     ⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats⠦ Running stats⠧ Running stats⠇ Running stats⠏ Running stats⠋ Running stats⠙ Running stats⠹ Running stats⠸ Running stats⠼ Running stats⠴ Running stats
+C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 29%]
+................................................................E
+=================================== ERRORS ====================================
+_ ERROR at setup of test_sprint3_migrations_form_one_unbroken_chain_ending_at_head _
+Traceback (most recent call last):
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    result: TResult | None = func()
+                             ^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 195, in _multicall
+    raise exception
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\logging.py", line 871, in pytest_runtest_setup
+    yield
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\capture.py", line 901, in pytest_runtest_setup
+    return (yield)
+            ^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\runner.py", line 170, in pytest_runtest_setup
+    item.session._setupstate.setup(item)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\runner.py", line 536, in setup
+    col.setup()
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\python.py", line 1801, in setup
+    self._request._fillfixtures()
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\fixtures.py", line 877, in _fillfixtures
+    item.funcargs[argname] = self.getfixturevalue(argname)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\fixtures.py", line 701, in getfixturevalue
+    fixturedef = self._get_active_fixturedef(argname)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\fixtures.py", line 797, in _get_active_fixturedef
+    fixturedef.execute(request=subrequest)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\fixtures.py", line 1301, in execute
+    result: FixtureValue = ihook.pytest_fixture_setup(
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    return self._hookexec(
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 195, in _multicall
+    raise exception
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pytest_asyncio\plugin.py", line 934, in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 64, in run_old_style_hookwrapper
+    return result.get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_result.py", line 103, in get_result
+    raise exc.with_traceback(tb)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 49, in run_old_style_hookwrapper
+    res = yield
+          ^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    teardown.throw(exception)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\setuponly.py", line 36, in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\fixtures.py", line 1407, in pytest_fixture_setup
+    result = call_fixture_func(fixturefunc, request, kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\_pytest\fixtures.py", line 1067, in call_fixture_func
+    fixture_result = next(generator)
+                     ^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Temp\ccms_clean\CCMS_Final_Clean\backend\mutants\tests\test_sprint3_acceptance.py", line 214, in migrated
+    command.upgrade(config, "head")
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\alembic\command.py", line 467, in upgrade
+    script = ScriptDirectory.from_config(config)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\alembic\script\base.py", line 180, in from_config
+    return ScriptDirectory(
+           ^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\alembic\script\base.py", line 99, in __init__
+    raise util.CommandError(
+alembic.util.exc.CommandError: Path doesn't exist: C:\Users\sutar\AppData\Local\Temp\ccms_clean\CCMS_Final_Clean\backend\mutants\alembic.  Please use the 'init' command to create a new scripts folder.
+=========================== short test summary info ===========================
+ERROR tests/test_sprint3_acceptance.py::test_sprint3_migrations_form_one_unbroken_chain_ending_at_head
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
+136 passed, 1 error in 43.94s
+failed to collect stats. runner returned 1
+

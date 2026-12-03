@@ -49,7 +49,7 @@ def create_access_token(
 
     payload: Dict[str, Any] = {
         "sub": str(subject),
-        "iat": int(now.timestamp()),
+        "iat": now.timestamp(),
         "exp": int(expire.timestamp()),
     }
     if claims:

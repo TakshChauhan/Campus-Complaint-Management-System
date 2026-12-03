@@ -1,0 +1,8 @@
+Method,Name,Error,Occurrences
+GET,GET /feeds/departments/{id},HTTPError('500 Server Error: Internal Server Error for url: GET /feeds/departments/{id}'),8
+GET,GET /departments,HTTPError('500 Server Error: Internal Server Error for url: GET /departments'),7
+POST,POST /complaints/duplicate-suggestions,HTTPError('500 Server Error: Internal Server Error for url: POST /complaints/duplicate-suggestions'),2
+GET,GET /complaints/mine,HTTPError('500 Server Error: Internal Server Error for url: GET /complaints/mine'),11
+POST,POST /departments/suggest,HTTPError('500 Server Error: Internal Server Error for url: POST /departments/suggest'),8
+GET,GET /departments,RemoteDisconnected('Remote end closed connection without response'),1
+GET,GET /health/ready,HTTPError('503 Server Error: Service Unavailable for url: GET /health/ready'),4
