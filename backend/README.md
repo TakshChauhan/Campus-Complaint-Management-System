@@ -322,3 +322,23 @@ no preexisting user is automatically falsely marked verified.
 Set `EMAIL_PROVIDER=resend` with `RESEND_API_KEY` and a verified sender domain,
 or set `EMAIL_PROVIDER=smtp` with local Mailpit/Mailtrap. Copy the new lines from
 `backend/.env.example`. See root `MERGE_NOTES.md`.
+
+## Sprint 5 Password Reset & Change Password (S5-25)
+
+`POST /api/v1/auth/forgot-password` with `{ "email": "..." }` requests a single-use
+password reset link valid for 30 minutes. Always returns `202 Accepted` with a neutral
+message to prevent user account enumeration. Rate limited to 3 requests per email per hour.
+
+`POST /api/v1/auth/reset-password` with `{ "token": "...", "password": "..." }` consumes
+the single-use token, updates the password hash, voids prior reset tokens, and invalidates
+all existing login sessions for the user. Google-only users can set a local password through
+this flow without unlinking their Google external identity.
+
+`POST /api/v1/users/me/change-password` allows authenticated users to change their password
+by verifying their current password and invalidating prior sessions.
+
+### Environment & Deployment Settings
+- `PASSWORD_RESET_URL`: URL to frontend reset page (default: `http://localhost:5173/reset-password`).
+- `PASSWORD_RESET_TOKEN_TTL_MINUTES`: Expiration time in minutes for reset tokens (default: `30`).
+- `EMAIL_PROVIDER`: Supports `resend`, `gmail_api`, `smtp`, or `mock`. For Render deployments, use `gmail_api` with `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, and `GMAIL_REFRESH_TOKEN`.
+
