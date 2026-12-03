@@ -21,9 +21,15 @@ Campus Complaint Management System (CCMS) for Dhirubhai Ambani University. This 
 | --- | --- | --- |
 | **Student** | Anyone who registers with a university email | Raise complaints, track and reopen their own complaints, declare their hostel residence, read the campus feed |
 | **Staff** | Department staff, created by the CCMS team | Work on complaints in their own department; Hostel staff also verify residence declarations for their assigned hostels |
-| **Admin** | Campus administrators | See complaint metrics for the whole campus, service status, and every department |
+| **Admin** | Campus administrators | View campus-wide metrics and service status, search every complaint, manage Hostel staff assignments, and spot uncovered hostels |
 
-The left-hand menu changes with your role. Students see **Dashboard, Campus feed, Raise complaint, My complaints, Profile**. Staff see **Staff overview, Campus feed, Profile**. Administrators see **System overview, Campus feed, Profile**.
+The left-hand menu changes with your role:
+
+- **Student:** **Dashboard** (`/dashboard`), **Campus Feed** (`/feed`), **Raise Complaint** (`/complaints/new`), **My Complaints** (`/complaints`).
+- **Staff:** **Complaint Management** (`/staff`), **Campus Feed** (`/feed`); Hostel-department staff also see **Residence Verification** (`/staff/residences`).
+- **Admin:** **Dashboard** (`/admin`), **Complaint Management** (`/admin/complaints`), **Staff & Hostel Management** (`/admin/staff`), **Campus Feed** (`/feed`).
+
+Your name, initials, and role sit in the account block at the bottom of the left-hand menu; select it to open **Profile** (`/profile`). **Sign out** is directly below. *(Existing screenshots below reflect the earlier menu layout before the navigation redesign.)*
 
 ## 2. Getting started
 
@@ -62,14 +68,14 @@ The dashboard shows how many complaints you have submitted and your most recent 
 4. Choose the **visibility**:
    - **Private**: only you and the staff handling it can see it.
    - **Public**: shared on the campus feed. Your name, email and roll number are never shown.
-5. While you type, CCMS may warn that **similar complaints** already exist. Read them first: if one describes your issue, you may not need a new complaint.
+5. While you type, CCMS may warn that **similar complaints** already exist. Under the HMC policy, suggestions for hostel complaints come only from your own complaints, campus-wide department complaints, and published complaints on your verified floor's HMC group. Read them first: if one describes your issue, you may not need a new complaint.
 6. Choose **Submit complaint**.
 
 ![Complaint submitted](user-manual/images/04-complaint-submitted.jpg)
 
 You get a **complaint reference** (for example `CMP-8`). Keep it: staff use it to find your complaint. **Copy reference** copies it to the clipboard.
 
-### 3.3 My complaints
+### 3.3 My Complaints
 
 ![My complaints](user-manual/images/05-my-complaints.jpg)
 
@@ -103,10 +109,7 @@ The campus feed lists **published public complaints** across campus departments 
 **Filtering complaints:**
 - **Department filter:** Browse complaints for **All Departments** or filter by a specific department (e.g. IT Services, Library, Maintenance, or Hostel).
 - **Status filter:** Filter complaints by status (**Submitted**, **In Progress**, **Resolved**, **Reopened**) or view all statuses together.
-- **Student scope toggle:** When viewing hostel complaints, students can toggle their localized visibility scope:
-  - **Hostel:** Public complaints across the entire hostel building.
-  - **My Wing:** Complaints located specifically in your residential wing.
-  - **My Floor:** Complaints located strictly on your residential floor.
+- **My Hostel Feed (students, HMC group policy):** Hostel-located complaints visible to a verified student come **only from their own HMC group** — their canonical wing pair on their floor (for example, *My Hostel Feed — Wings A–B · Floor 2*), derived from their verified residence. The Sprint 4 hostel/wing/floor selector was removed (`scope`, `hmc_group_id`, `group_id`, and `floor_id` query overrides are ignored). If your residence is undeclared, **Pending**, or **Rejected**, Campus Feed fails closed and displays a notice linking to **Profile**; if your floor has no mapped HMC group yet, hostel complaints remain unavailable. Campus-wide non-hostel department complaints remain visible.
 - **Staff and Admin hostel selector:** For staff and administrators, selecting the **Hostel** department reveals a **Hostel dropdown** to filter complaints by a specific hostel building. When viewing **All Departments** or any other department, this selector is hidden.
 - **Clear all filters:** Quickly reset all active filters and return to the default page 1 feed view.
 
@@ -114,24 +117,28 @@ The campus feed lists **published public complaints** across campus departments 
 - Navigate between pages using **Previous** and **Next** buttons, with the current position displayed as **Page X of Y** (10 complaints per page). Changing any filter resets navigation to page 1.
 - In the **All Departments** view, the feed displays up to the **100 most recent complaints** across all departments combined. When more than 100 complaints exist, a notice informs you: *"Showing the 100 most recent complaints. Use filters to narrow the list."* Next is disabled on page 10.
 
-**Publication rules:**
-Public **Hostel** complaints are published automatically when they come from a verified resident of that hostel. Other public Hostel complaints wait for Hostel staff or an administrator to review them before they appear. Public complaints for other departments are published directly.
+**Publication rules (HMC policy):**
+A public complaint about a hostel location (regardless of department, including an IT complaint on a hostel floor) is HMC-scoped and publishes automatically only when submitted by a verified resident for their own HMC group. A public hostel-located complaint about another group, another hostel, or a floor with no HMC group waits for Hostel staff or an administrator to approve or reject it; once approved, it is visible only to that affected floor's HMC group. Public complaints for non-hostel departments with no hostel location publish directly to the campus-wide feed, and private complaints never appear in any feed.
 
 ### 3.6 Profile and hostel residence
 
 ![Profile with a verified residence](user-manual/images/08-profile-residence.jpg)
 
-The profile shows your account details and your **hostel residence**:
+Open **Profile** (`/profile`) from your account block at the bottom of the left-hand menu:
 
-1. Choose **Declare residence** (or **Change residence**) and pick your hostel, wing and floor.
-2. Choose **Save residence**. Its status becomes **Pending** until Hostel staff for that hostel review it.
-3. When they approve it, the status becomes **Verified**. If they reject it, their remark is shown; correct your residence and save it again.
+- **Personal information (all roles):** View your full name, university email, role, and department (plus **Assigned hostels** for Hostel staff). Choose **Edit profile** to update your **Full name** (2–100 characters) and **Save changes**; email, role, and department remain read-only.
+- **Hostel residence (students):** Declare and track your verified room so hostel complaints route cleanly and unlock your floor's HMC group on **Campus Feed**:
+  1. Choose **Declare residence** (or **Change residence**) and pick your hostel, wing and floor.
+  2. Choose **Save residence**. Its status becomes **Pending** until Hostel staff for that hostel review it.
+  3. When they approve it, the status becomes **Verified**. If they reject it, their remark is shown; correct your residence and save it again.
 
-Changing a verified residence sends it back to **Pending**, and the earlier decision no longer applies.
+Changing a verified residence sends it back to **Pending** (pausing HMC group feed access until re-verified), and the earlier decision no longer applies.
+
+- **Sign-in & connected accounts:** Shows whether your university email is verified and lets you link Google sign-in when enabled on your deployment.
 
 ## 4. Staff
 
-### 4.1 Staff overview
+### 4.1 Complaint Management
 
 ![Staff overview for a staff member with two hostels](user-manual/images/09-staff-dashboard.jpg)
 
@@ -139,8 +146,8 @@ Changing a verified residence sends it back to **Pending**, and the earlier deci
 
 **Hostel department staff** work only on the hostels assigned to them:
 
-- The header and **Assigned hostels** show which hostels you cover.
-- The complaint queue and the residence queue contain only those hostels.
+- The header **Assigned hostels** line (and your **Profile**) lists the hostels you cover, with **Complaints** (`/staff`) and **Residence requests** (`/staff/residences`) tabs matching the **Complaint Management** and **Residence Verification** sidebar links.
+- Both queues contain only your assigned hostels.
 - **Filter by hostel** lists only your hostels. **All my hostels** shows all of them together.
 - Hostel assignments are set by an administrator. If yours look wrong, contact an administrator.
 
@@ -150,7 +157,7 @@ Staff in other departments (IT Services, Library and so on) see their whole depa
 
 ![Complaint details for staff](user-manual/images/10-staff-complaint-detail.jpg)
 
-1. Use **Filter by status** (and **Filter by hostel** for Hostel staff) to narrow the queue. The queue shows 20 complaints per page; use **Previous** and **Next** to move between pages.
+1. Use **Search complaints** (by reference such as `CMP-8`, title, description, or location) along with **Filter by status**, date range, sort order, and **Filter by hostel** (Hostel staff) to narrow the queue (choose **Clear filters** to reset). Results stay strictly within your department and assigned hostels, shown 20 per page.
 2. Select a complaint to see its details, location and status history. Reopened complaints are marked **Reopened complaint**.
 
 ![Updating a complaint's status](user-manual/images/11-staff-status-update.jpg)
@@ -165,7 +172,7 @@ If CCMS says a complaint is **not in your assigned hostels**, your hostel assign
 
 ![Residence verification queue](user-manual/images/12-staff-residence-queue.jpg)
 
-The **Residence verification queue** lists students' residence declarations for your hostels.
+Open **Residence Verification** (`/staff/residences`, or switch to the **Residence requests** tab). The **Residence verification queue** lists students' residence declarations for your hostels; approving a declaration grants the student verified access to that floor's HMC group in **Campus Feed**.
 
 1. Use the status filter to see **Pending verification**, **Verified** or **Rejected** declarations.
 2. For a pending declaration, check the student's hostel, wing and floor.
@@ -183,14 +190,28 @@ A Hostel staff member with no assigned hostels sees **No hostels assigned to you
 
 ![Admin overview](user-manual/images/14-admin-dashboard.jpg)
 
-The **System overview** page shows:
+The admin workspace is split into focused sidebar destinations:
 
-- **Complaint statistics by status**: total, submitted, in progress, resolved and reopened, across all departments.
-- **Resolution performance (rolling 30 days)**: how many complaints were resolved in the window, and the median, fastest and longest resolution times.
-- **Active departments**: each department's scope and its number of complaints.
-- **Service status**: whether the API and database are healthy, plus the version and environment. Use **Check again** to refresh.
+- **Dashboard** (`/admin`): **Admin metrics & system overview**, showing **Complaint statistics by status**, **Resolution performance (rolling 30 days)**, **Complaints by department** / active departments, **Hostel coverage gaps**, and **Service status** (use **Check again** to refresh).
+- **Complaint Management** (`/admin/complaints`): Search across **all** departments by complaint reference, title, description, location, or student name/email, filter by department, status, or hostel, and inspect read-only complaint details and status history.
+- **Staff & Hostel Management** (`/admin/staff`): Assign hostels to Hostel-department staff (section 5.1).
+- **Campus Feed** (`/feed`): Browse published public complaints across all departments and hostels (hostel filter available under the **Hostel** department).
 
-Administrators can also open the **Campus feed**, which shows every published complaint.
+### 5.1 Assign hostels to Hostel staff
+
+Open **Staff & Hostel Management** (`/admin/staff`). The **Staff Hostel Assignments** panel lists every staff member with their email, department and **Currently assigned** hostels.
+
+1. Find the Hostel-department staff member and tick the hostels they look after under **Assign hostels** (untick a hostel to remove it).
+2. Choose **Save assignments**. A confirmation appears above the list, and **Currently assigned** updates (`No hostels` when none remain).
+3. Open or reload **Dashboard** / **System overview** if you want the **Hostel coverage gaps** panel to refresh after your change.
+
+Only staff in the active **Hostel** department can have hostels (non-Hostel rows show that hostel assignment applies to Hostel staff only, and saving for anyone else via the API returns "User must be staff in the active Hostel department"). A Hostel staff member with no hostels sees "No hostels assigned to you yet" until you assign at least one.
+
+### 5.2 Hostel coverage gaps
+
+The **Hostel coverage gaps** panel on admin **Dashboard** (`/admin`) lists active hostels that have open **Hostel-department** complaints mapped to a hostel floor (`Submitted`, `In progress` or `Reopened`) but no active **Hostel-department** staff member assigned, with the number of open complaints for each. Only assigning an active Hostel-department staff member closes a gap.
+
+Unassigned Hostel staff cannot see or work on those complaints from their staff queue until assigned (though published public complaints may still be visible in the **Campus feed** to the affected HMC group). Assign staff to those hostels in **Staff Hostel Assignments** (section 5.1), then return to or reload **Dashboard** (`/admin`) to refresh the list. When every hostel with open complaints has assigned staff, the panel shows "No coverage gaps. All hostels with open complaints have assigned staff."
 
 ## 6. Complaint statuses
 
@@ -206,6 +227,7 @@ Residence declarations are **Pending**, **Verified** or **Rejected**.
 ## 7. Privacy
 
 - Public complaints never show the student's name, email or roll number.
+- Hostel-located public complaints follow **HMC group isolation**: verified students see only published complaints mapped to their own canonical wing-pair/floor HMC group; unverified students and unmapped floors fail closed without exposing other groups or hostels.
 - Private complaints are visible only to the student and the staff handling them.
 - Staff see only their own department's complaints; Hostel staff see only their assigned hostels. Items outside your scope behave as if they do not exist.
 
@@ -219,4 +241,8 @@ Residence declarations are **Pending**, **Verified** or **Rejected**.
 | Cannot reopen a resolved complaint | Reopening is allowed only within 7 days of resolution and at most twice |
 | Staff: "No hostels assigned to you yet" | Ask an administrator to assign your hostels |
 | Staff: "not in your assigned hostels" | Your assignments changed; choose **Refresh** |
+| Admin: "User must be staff in the active Hostel department" | Hostels can only be assigned to staff in the Hostel department (section 5.1) |
+| Admin: a hostel appears under **Hostel coverage gaps** | Assign at least one Hostel staff member to it (section 5.1) |
+| Campus Feed: "Hostel complaints require a verified student residence" | Declare your hostel, wing, and floor on **Profile** (section 3.6) and wait for Hostel staff approval |
+| Staff/Admin search shows "No matching complaints" | Use **Clear filters**; staff search is scoped strictly to your department and assigned hostels |
 | A page shows "Couldn't load …" | Check your connection and use **Try again**; if it continues, contact the CCMS team |
