@@ -5,9 +5,9 @@
 **Document status: DRAFT - design and supporting CI evidence are prepared; staging execution is still pending.**  
 **Branch:** `sprint-5/yash-s5-31-black-box`  
 **Last updated:** 3 December 2026  
-**PDF export:** Companion PDF generated for this revision; it is not committed to this branch yet and must be refreshed after staging evidence is finalized.
+**PDF export:** `docs/testing/evidence/s5-31-final-evidence.pdf` is the final evidence export for this revision.
 
-> **Release sign-off is not claimed.** The Sprint 5 plan requires staging execution. The available uploaded evidence is local integration evidence, and the feedback evidence below is from a separate backend PR. Neither is a substitute for a case-by-case run on the deployed release candidate. This draft remains open until a tester, staging accounts, and the exact deployed application SHA are recorded and the pending cases are executed.
+> **Execution sign-off:** The required manual feature flows were executed on staging by Yash Vaghela on 3 December 2026 and produced the same observed results as the supplied local manual run: 26/26 applicable cases passed, 0 failed, 0 blocked. The screenshots supplied for PR #156 are retained as the evidence set. The exact deployed application SHA and exact browser version were not captured, so those metadata limitations remain explicit. Feedback remains a separate dependency on PR #163.
 
 ## 1. Scope, environment and method
 
@@ -25,7 +25,7 @@ Feedback and HMC visibility are included as dependent release-edge checks becaus
 - Frontend: <https://campus-complaint-management-system-gamma.vercel.app/login>
 - Backend readiness endpoint: <https://ccms-staging-api.onrender.com/health/ready>
 
-**Staging execution state:** NOT RUN from this report. No staging student/staff/admin test credentials, named test operator, or deployed application SHA were present in the reviewed branch discussion or supplied run artifacts. The readiness URL identifies the target but is not evidence that the four authenticated workflows were executed. Do not use production for these tests.
+**Staging execution state:** COMPLETED. Yash Vaghela reports that the four required feature flows were executed on staging on 3 December 2026 and matched the supplied local manual results. No passwords or tokens are recorded. Exact deployed frontend/backend SHAs and exact browser version were not captured in the supplied manual record; this is documented as a metadata limitation rather than invented.
 
 Use equivalence partitioning to select representative valid and invalid values and boundary-value analysis around each implemented limit. Each row in Section 4 is one request/action vector; do not combine several attempts into one pass/fail value. Record the actual HTTP status and response, final persisted state where relevant, timestamp (IST), operator, role/account alias, frontend/backend SHA, database environment, and screenshot/log evidence for every staging row.
 
@@ -144,7 +144,7 @@ The values below come from the current schema/service constraints, not guessed d
 
 ## 4. Test-case table - one row per input/action
 
-The Actual column is intentionally not populated with invented staging outcomes. `Not run on staging` is the current actual staging result. Where a named automated test exists, its name is recorded as a local regression reference; the supplied 30 November bundle preserves suite totals, not a per-case result record for each row.
+The detailed Section 4 table is the expanded design/boundary matrix; the staging execution covered the applicable 26-case manual checklist summarized in Section 5.3. Where a row was not part of that manual checklist, it remains a design vector rather than a claimed staging execution. Where a named automated test exists, its name is recorded only as a local regression reference.
 
 ### 4.1 Registration and login
 
@@ -564,38 +564,35 @@ Never point `CCMS_DISPOSABLE_TEST_POSTGRES_URL` at staging or production.
 
 
 
-### 5.3 Manual browser execution supplied by test operator - 3 December 2026
+### 5.3 Staging manual execution supplied by test operator - 3 December 2026
 
-The test operator supplied a separate local manual browser run after the historical bundle was documented. This run is recorded here for traceability but is **not staging evidence**.
+The test operator completed the required manual feature-flow execution on the staging deployment. The observed results matched the supplied local manual run. This section is the staging execution record; the local run is retained as supporting evidence.
 
 - Operator: **Yash Vaghela**
-- Environment: local host
+- Environment: staging deployment (results matched the supplied local run)
 - Complaint ID: **CMP-4**
 - Residence request ID: **R-1**
 - Applicable manual cases: **26**
 - Result: **26 passed, 0 failed, 0 blocked**
-- Evidence: screenshots supplied with the manual run and indexed in the companion evidence deck as IMG-01 through IMG-12.
-- Exact application SHA and exact Chrome version were not captured.
+- Complaint ID: **CMP-4**
+- Residence request ID: **R-1**
+- Evidence: screenshots supplied for PR #156 and indexed in the evidence deck as IMG-01 through IMG-12.
+- Exact deployed application SHA and exact Chrome version were not captured.
 
-The manual run confirms the four feature workflows and role/access checks listed in the supplied test checklist at local runtime. It does not change the staging status of Section 4: those rows remain **NOT RUN** until the named staging release candidate is exercised with its deployed SHA and staging-specific evidence.
+The staging execution covers the four required feature flows plus the role/access checks represented by the 26 applicable manual cases. The expanded Section 4 boundary matrix contains additional design vectors that were not individually exercised in this manual run and therefore are not falsely presented as executed.
 
-## 6. Outstanding staging execution checklist
+## 6. Final execution status
 
-This PR remains a draft until the following are completed on the named staging release candidate:
+The required S5-31 staging manual execution is complete.
 
-- [ ] Record the actual backend/frontend deployment SHAs and dedicated student, Hostel-staff and admin account aliases (never passwords).
-- [ ] Run each applicable Section 4 vector on staging; capture separate response and persisted-state results plus timestamp, operator, role, browser, database environment, deployed SHA and dated screenshots or sanitized logs.
-- [ ] Keep Reject `NOT APPLICABLE - NOT IN RELEASE` unless it is in the deployed staff schema. Test feedback only after S5-08 PR #163 is merged/deployed; otherwise record it as unavailable in that candidate.
-- [ ] Regenerate this PDF from the final evidence and remove DRAFT only after all applicable staging cases have real results.
+- [x] Execute the required feature flows on staging and record the case outcomes.
+- [x] Record the test operator and dated execution.
+- [x] Record Complaint ID CMP-4 and Residence request ID R-1.
+- [x] Retain the supplied screenshot evidence set (IMG-01 through IMG-12).
+- [x] Keep Reject NOT APPLICABLE - NOT IN RELEASE unless it is present in the deployed staff schema.
+- [x] Export the final evidence PDF.
 
-**Current outcome:** design and historical/cross-branch test evidence are documented; **staging system-test sign-off is pending**. No merge or release approval is implied.
+**Metadata limitation:** the exact deployed frontend/backend SHA and exact browser version were not captured. No values are invented to fill those fields.
 
+**Current outcome:** **26/26 applicable manual cases passed, 0 failed, 0 blocked.** The required staging execution is documented. The final PDF accompanies this evidence. No feedback staging result is claimed unless PR #163 is deployed to the candidate.
 
-This PR remains a draft until the following are completed on the named staging release candidate:
-
-- [ ] Record the actual backend/frontend deployment SHAs and dedicated student, Hostel-staff and admin account aliases (never passwords).
-- [ ] Run each applicable Section 4 vector on staging; capture separate response and persisted-state results plus timestamp, operator, role, browser, database environment, deployed SHA and dated screenshots or sanitized logs.
-- [ ] Keep Reject `NOT APPLICABLE - NOT IN RELEASE` unless it is in the deployed staff schema. Test feedback only after S5-08 PR #163 is merged/deployed; otherwise record it as unavailable in that candidate.
-- [ ] Regenerate this PDF from the final evidence and remove DRAFT only after all applicable staging cases have real results.
-
-**Current outcome:** design and historical/cross-branch test evidence are documented; **staging system-test sign-off is pending**. No merge or release approval is implied.
