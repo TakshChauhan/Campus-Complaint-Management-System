@@ -58,7 +58,7 @@ const baseAdmin = {
   'GET /api/v1/admin/coverage-gaps': () => ({ body: [] }),
 };
 
-describe('Sprint 2 Admin Workflow â€” Admin Metrics Dashboard', () => {
+describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
   it('loads admin metrics summary and displays complaint counts by status', async () => {
     mockApi(baseAdmin);
     renderAt('/admin');
@@ -163,7 +163,7 @@ describe('Sprint 2 Admin Workflow â€” Admin Metrics Dashboard', () => {
     const defBox = screen.getByRole('region', { name: /metric definition/i });
     expect(defBox).toBeInTheDocument();
     expect(
-      within(defBox).getByText(/mean of \(resolved_at âˆ’ created_at\), in hours/i)
+      within(defBox).getByText(/mean of \(resolved_at − created_at\), in hours/i)
     ).toBeInTheDocument();
   });
 
@@ -264,7 +264,7 @@ describe('Sprint 2 Admin Workflow â€” Admin Metrics Dashboard', () => {
     expect(screen.getAllByText('Admin Officer').length).toBeGreaterThan(0);
   });
 
-  it('displays dash (â€”) for department complaint counts when metrics API fails, but keeps 0 when count is zero (Fixes #73)', async () => {
+  it('displays dash (—) for department complaint counts when metrics API fails, but keeps 0 when count is zero (Fixes #73)', async () => {
     // 1. When metrics API fails with 500 error
     mockApi({
       ...baseAdmin,
@@ -281,11 +281,11 @@ describe('Sprint 2 Admin Workflow â€” Admin Metrics Dashboard', () => {
     const errorRows = within(deptTable).getAllByRole('row');
 
     expect(within(errorRows[1]).getByText('Hostel')).toBeInTheDocument();
-    expect(within(errorRows[1]).getByText('â€”')).toBeInTheDocument();
+    expect(within(errorRows[1]).getByText('—')).toBeInTheDocument();
     expect(within(errorRows[1]).queryByText('0')).not.toBeInTheDocument();
 
     expect(within(errorRows[2]).getByText('IT Services')).toBeInTheDocument();
-    expect(within(errorRows[2]).getByText('â€”')).toBeInTheDocument();
+    expect(within(errorRows[2]).getByText('—')).toBeInTheDocument();
     expect(within(errorRows[2]).queryByText('0')).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-﻿import React, { ReactNode, useCallback, useEffect, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getHealthApi, getReadinessApi } from '../api/system';
 import { getDepartmentsApi } from '../api/departments';
@@ -136,13 +136,13 @@ export default function AdminDashboard() {
 
   const countFor = (statusKey: string) => {
     if (metrics.state === 'loading') return <Skeleton width={40} height={28} />;
-    if (metrics.state === 'error') return 'â€”';
+    if (metrics.state === 'error') return '—';
     return statusCountsMap[statusKey] ?? 0;
   };
 
   const totalComplaintsCount = () => {
     if (metrics.state === 'loading') return <Skeleton width={50} height={28} />;
-    if (metrics.state === 'error') return 'â€”';
+    if (metrics.state === 'error') return '—';
     return metrics.data.total_complaints;
   };
 
@@ -151,7 +151,7 @@ export default function AdminDashboard() {
 
   const averageHoursDisplay = () => {
     if (metrics.state === 'loading') return <Skeleton width={140} height={42} />;
-    if (!resolutionData || resolutionData.average_resolution_hours === null) return 'â€”';
+    if (!resolutionData || resolutionData.average_resolution_hours === null) return '—';
     return `${resolutionData.average_resolution_hours.toFixed(1)} hrs`;
   };
 
@@ -261,21 +261,21 @@ export default function AdminDashboard() {
                   value:
                     resolutionData?.median_resolution_hours !== null && resolutionData?.median_resolution_hours !== undefined
                       ? `${resolutionData.median_resolution_hours.toFixed(1)} hrs`
-                      : 'â€”',
+                      : '—',
                 },
                 {
                   label: 'Fastest resolution (min)',
                   value:
                     resolutionData?.min_resolution_hours !== null && resolutionData?.min_resolution_hours !== undefined
                       ? `${resolutionData.min_resolution_hours.toFixed(1)} hrs`
-                      : 'â€”',
+                      : '—',
                 },
                 {
                   label: 'Longest resolution (max)',
                   value:
                     resolutionData?.max_resolution_hours !== null && resolutionData?.max_resolution_hours !== undefined
                       ? `${resolutionData.max_resolution_hours.toFixed(1)} hrs`
-                      : 'â€”',
+                      : '—',
                 },
               ]}
             />
@@ -285,7 +285,7 @@ export default function AdminDashboard() {
           <div className="metric-definition-box" role="region" aria-label="Metric definition">
             <p className="metric-definition-box__title">Rolling-Average Resolution Time Definition</p>
             <p className="metric-definition-box__text">
-              The rolling-average resolution time is the mean of (resolved_at âˆ’ created_at), in hours, calculated across all
+              The rolling-average resolution time is the mean of (resolved_at − created_at), in hours, calculated across all
               complaints resolved within the last 30 days. For complaints reopened within allowed policy windows, duration
               is measured from initial submission to final resolution.
             </p>
@@ -325,10 +325,10 @@ export default function AdminDashboard() {
                 {departments.data.map((d) => {
                   const deptCount =
                     metrics.state === 'error'
-                      ? 'â€”'
+                      ? '—'
                       : metrics.state === 'ok'
                       ? metrics.data.department_counts.find((dc) => dc.department_id === d.id)?.count ?? 0
-                      : 'â€”';
+                      : '—';
                   return (
                     <tr key={d.id}>
                       <th scope="row">{d.name}</th>
@@ -401,7 +401,7 @@ export default function AdminDashboard() {
                           <th scope="row">{department.department_name}</th>
                           <td style={{ textAlign: 'right' }}>{department.count}</td>
                           <td style={{ textAlign: 'right' }}>
-                            {department.average_rating?.toFixed(2) ?? 'â€”'} / 5
+                            {department.average_rating?.toFixed(2) ?? '—'} / 5
                           </td>
                         </tr>
                       ))}
@@ -547,13 +547,13 @@ export default function AdminDashboard() {
             items={[
               { label: 'API', value: apiValue },
               { label: 'Database', value: dbValue },
-              { label: 'Version', value: health.state === 'ok' ? health.data.version : 'â€”' },
-              { label: 'Environment', value: health.state === 'ok' ? health.data.environment : 'â€”' },
+              { label: 'Version', value: health.state === 'ok' ? health.data.version : '—' },
+              { label: 'Environment', value: health.state === 'ok' ? health.data.environment : '—' },
               {
                 label: 'Last checked',
                 value: checkedAt
                   ? checkedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
-                  : 'â€”',
+                  : '—',
               },
             ]}
           />
