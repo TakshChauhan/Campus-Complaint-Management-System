@@ -10,7 +10,7 @@ from app.models.department import Department
 from app.services.complaint_lifecycle_service import calculate_rolling_resolution_metrics
 
 
-COMPLAINT_LIFECYCLE_STATUSES = ("submitted", "in_progress", "resolved", "reopened")
+COMPLAINT_LIFECYCLE_STATUSES = ("submitted", "in_progress", "resolved", "reopened", "rejected")
 DEFAULT_ADMIN_METRICS_WINDOW_DAYS = 30
 
 
