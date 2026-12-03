@@ -61,28 +61,6 @@
   z-index: 1;
 }
 
-.campus-bg__toggle {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(16, 41, 31, 0.35);
-  color: #fff;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-}
-
-.campus-bg__toggle:hover {
-  background: rgba(16, 41, 31, 0.6);
-}
-
-.campus-bg__toggle:focus-visible {
-  outline: 2px solid var(--gold-600);
-  outline-offset: 2px;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .campus-bg__img {
     transform: none;

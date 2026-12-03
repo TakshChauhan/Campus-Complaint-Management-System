@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getMyComplaintsApi } from '../api/complaints';
+import { getMyComplaintsApi, getMyComplaintSummaryApi } from '../api/complaints';
 import { errorMessage } from '../api/client';
-import { ComplaintPage } from '../types';
+import { ComplaintPage, MyComplaintStatusSummary } from '../types';
 import { Alert, Button, ButtonLink, EmptyState, Panel, Skeleton } from '../components/ui';
 import { ComplaintRow } from '../components/ComplaintRow';
+import { ResidencePrompt } from '../components/ResidencePrompt';
 import { CAMPUS_AERIAL } from '../lib/campusPhotos';
 import { firstName } from '../lib/format';
 import { useDocumentTitle } from '../hooks/useMediaState';
 
 const RECENT_LIMIT = 5;
+
+/** Status breakdown shown under the total. In progress includes reopened complaints. */
+const BREAKDOWN: { key: 'in_progress' | 'resolved' | 'rejected'; label: string }[] = [
+  { key: 'in_progress', label: 'In progress' },
+  { key: 'resolved', label: 'Resolved' },
+  { key: 'rejected', label: 'Rejected' },
+];
 
 export default function StudentDashboard() {
   useDocumentTitle('Dashboard');
@@ -17,10 +25,18 @@ export default function StudentDashboard() {
   const [page, setPage] = useState<ComplaintPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState<MyComplaintStatusSummary | null>(null);
+  const [residenceSaved, setResidenceSaved] = useState(false);
 
   const load = useCallback((signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
+    // The breakdown is a bonus: if it fails the total and list still show.
+    getMyComplaintSummaryApi(signal)
+      .then((result) => setSummary(result))
+      .catch(() => {
+        if (!signal?.aborted) setSummary(null);
+      });
     getMyComplaintsApi({ limit: RECENT_LIMIT, offset: 0 }, signal)
       .then((result) => setPage(result))
       .catch((err) => {
@@ -42,6 +58,12 @@ export default function StudentDashboard() {
 
   return (
     <div className="dashboard">
+      {user ? <ResidencePrompt userId={user.id} onSubmitted={() => setResidenceSaved(true)} /> : null}
+      {residenceSaved ? (
+        <Alert tone="success" title="Residence submitted" className="mb-6">
+          Hostel staff will verify it. You can see its status in Profile.
+        </Alert>
+      ) : null}
       <section className="hero" aria-labelledby="welcome-heading">
         <img
           className="hero__img"
@@ -81,6 +103,18 @@ export default function StudentDashboard() {
           ) : (
             <p className="stat-panel__unavailable">{error ? 'Unavailable right now' : 'Not available'}</p>
           )}
+          <ul className="stat-breakdown" aria-label="Complaints by status">
+            {BREAKDOWN.map(({ key, label }) => {
+              const value = summary ? (key === 'in_progress' ? summary.in_progress + summary.reopened : summary[key]) : null;
+              return (
+                <li key={key} className={`stat-breakdown__item stat-breakdown__item--${key}`}>
+                  <span className="stat-breakdown__dot" aria-hidden="true" />
+                  <span className="stat-breakdown__label">{label}</span>
+                  <span className="stat-breakdown__value">{value === null ? '–' : value}</span>
+                </li>
+              );
+            })}
+          </ul>
         </Panel>
 
         <Panel

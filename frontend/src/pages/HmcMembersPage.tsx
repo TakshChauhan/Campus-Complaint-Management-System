@@ -7,7 +7,7 @@ export default function HmcMembersPage() {
   useDocumentTitle('HMC Members');
   return (
     <div className="ws-page">
-      <PageHeader title="HMC Members" description="Who handles each wing pair's complaints before they reach you." />
+      <PageHeader title="HMC Members" />
       <HmcMembersPanel />
     </div>
   );

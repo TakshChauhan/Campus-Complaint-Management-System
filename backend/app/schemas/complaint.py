@@ -94,6 +94,10 @@ class ComplaintResponse(BaseModel):
     handling_level: str = Field("staff", description="hmc = with the HMC member of its wing pair; staff = with staff")
     hmc_group_label: Optional[str] = Field(None, description="e.g. 'Wings A–B · Floor 2' for a Hostel complaint")
     escalated_at: Optional[datetime] = None
+    # Student delete window (set only on the student's own detail view).
+    delete_deadline: Optional[datetime] = Field(
+        None, description="Last moment the owner may delete this complaint; null when deletion is not allowed"
+    )
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -188,3 +192,15 @@ class ResolutionMetricsResponse(BaseModel):
     max_resolution_hours: Optional[float] = Field(None, description="Longest resolution time in hours", examples=[72.0])
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class MyComplaintStatusSummary(BaseModel):
+    """Counts of the signed-in student's complaints, by lifecycle status."""
+
+    total: int = Field(..., ge=0)
+    submitted: int = Field(0, ge=0)
+    in_progress: int = Field(0, ge=0)
+    resolved: int = Field(0, ge=0)
+    rejected: int = Field(0, ge=0)
+    reopened: int = Field(0, ge=0)
+    closed: int = Field(0, ge=0)

@@ -292,6 +292,7 @@ export default function ProfilePage() {
       {user.role === 'student' ? (
         <Panel
           title="Hostel residence"
+          className="profile-residence-card"
           action={
             !isEditingResidence && residence && !residenceLoading ? (
               <Button

@@ -154,6 +154,28 @@ export interface ComplaintResponse {
   /** e.g. "Wings A–B · Floor 2" for a Hostel complaint. */
   hmc_group_label?: string | null;
   escalated_at?: string | null;
+  /** Last moment the owner may delete it; null once it can no longer be deleted. */
+  delete_deadline?: string | null;
+}
+
+/** GET /complaints/mine/summary */
+export interface MyComplaintStatusSummary {
+  total: number;
+  submitted: number;
+  in_progress: number;
+  resolved: number;
+  rejected: number;
+  reopened: number;
+  closed: number;
+}
+
+/** GET /admin/metrics/daily — one entry per day, zero days included. */
+export interface DailyComplaintActivity {
+  start_date: string;
+  end_date: string;
+  total: number;
+  max_count: number;
+  days: { date: string; count: number }[];
 }
 
 export interface DuplicateComplaintItem {

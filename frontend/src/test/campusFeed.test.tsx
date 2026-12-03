@@ -76,13 +76,27 @@ const baseHandlers = {
 };
 
 describe('Campus Public Feed (Dev Task B Takeover)', () => {
+  it('is for students only: staff and admin get the not-available page and no feed requests', async () => {
+    for (const role of ['staff', 'admin'] as const) {
+      const api = mockApi({
+        ...baseHandlers,
+        'GET /api/v1/users/me': () => ({ body: makeUser({ role, department_id: role === 'staff' ? 1 : null }) }),
+        'GET /api/v1/staff/me/hostels': () => ({ body: { department_id: 1, hostel_scoped: true, hostels: [] } }),
+      });
+      const view = renderAt('/feed');
+      expect(await screen.findByText(/this page isn't available for your account/i)).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /campus feed/i })).not.toBeInTheDocument();
+      expect(api.calls.filter((c) => c.url.pathname.includes('/feeds/'))).toHaveLength(0);
+      view.unmount();
+    }
+  });
+
   it('renders published complaints and verifies privacy protection (no student names or emails)', async () => {
     mockApi(baseHandlers);
     renderAt('/feed');
 
-    // Page title and the privacy notice (now one line in the page header)
+    // Page title (the one-line description under titles was removed in the final UI pass)
     expect(await screen.findByRole('heading', { name: /campus public feed/i })).toBeInTheDocument();
-    expect(screen.getByText(/student names and emails are never shown/i)).toBeInTheDocument();
 
     // Verify complaint items are displayed
     expect(await screen.findByText('Water cooler leaking near water station')).toBeInTheDocument();
@@ -127,45 +141,6 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
       expect(screen.queryByText('Water cooler leaking near water station')).not.toBeInTheDocument();
       expect(screen.queryByText('Library printer paper jam')).not.toBeInTheDocument();
     });
-  });
-
-  it('filters complaints by location for staff and admin via hostel_id', async () => {
-    const user = userEvent.setup();
-    let requestedHostelId: string | null = null;
-    mockApi({
-      ...baseHandlers,
-      'GET /api/v1/users/me': () => ({ body: makeUser({ role: 'admin' }) }),
-      'GET /api/v1/feeds/departments/2': () => ({ body: [] }),
-      'GET /api/v1/feeds/departments/3': () => ({ body: [] }),
-      'GET /api/v1/feeds/hostel': (req) => {
-        requestedHostelId = req.url.searchParams.get('hostel_id');
-        if (requestedHostelId === '1') {
-          return { body: [mockFeedHostel[0]] }; // Hostel A only
-        }
-        return { body: mockFeedHostel };
-      },
-    });
-    renderAt('/feed');
-
-    await screen.findByText('Water cooler leaking near water station');
-    expect(screen.getByText('Corridor light fixture flickering')).toBeInTheDocument();
-
-    // Select Hostel department
-    const deptSelect = screen.getByLabelText(/department/i, { selector: 'select' });
-    await user.selectOptions(deptSelect, '1');
-
-    // Select Hostel A (value="1")
-    const hostelSelect = await screen.findByLabelText(/^hostel$/i, { selector: 'select' });
-    await user.selectOptions(hostelSelect, '1');
-
-    // Server requested with hostel_id=1
-    await waitFor(() => {
-      expect(requestedHostelId).toBe('1');
-    });
-
-    // Hostel A complaint visible, Hostel B hidden
-    expect(await screen.findByText('Water cooler leaking near water station')).toBeInTheDocument();
-    expect(screen.queryByText('Corridor light fixture flickering')).not.toBeInTheDocument();
   });
 
   it('filters complaints by status', async () => {
@@ -344,152 +319,6 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
       expect(await screen.findByText(/no HMC group/)).toBeInTheDocument();
       expect(await screen.findByText('Lab 3 Wi-Fi connection dropping repeatedly')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Go to Profile' })).not.toBeInTheDocument();
-    });
-
-    it('staff and admin never request the student group endpoint', async () => {
-      for (const role of ['staff', 'admin'] as const) {
-        const api = mockApi({
-          ...baseHandlers,
-          'GET /api/v1/users/me': () => ({ body: makeUser({ role, department_id: role === 'staff' ? 1 : null }) }),
-          'GET /api/v1/staff/me/hostels': () => ({ body: { department_id: 1, hostel_scoped: true, hostels: [] } }),
-        });
-        const view = renderAt('/feed');
-        await screen.findByText('Water cooler leaking near water station');
-        expect(api.callsTo('GET /api/v1/feeds/hostel/group')).toHaveLength(0);
-        view.unmount();
-      }
-    });
-
-    it('does not render scope toggle for staff or admin, but renders hostel selector on Hostel department and sends hostel_id', async () => {
-      const user = userEvent.setup();
-      let requestedScope: string | null = null;
-      let requestedHostelId: string | null = null;
-
-      mockApi({
-        ...baseHandlers,
-        'GET /api/v1/users/me': () => ({ body: makeUser({ role: 'staff' }) }),
-        'GET /api/v1/feeds/hostel': (req) => {
-          requestedScope = req.url.searchParams.get('scope');
-          requestedHostelId = req.url.searchParams.get('hostel_id');
-          return { body: mockFeedHostel };
-        },
-      });
-
-      renderAt('/feed');
-      await screen.findByText('Water cooler leaking near water station');
-
-      expect(screen.queryByRole('radiogroup', { name: /hostel feed scope/i })).not.toBeInTheDocument();
-
-      // On All Departments, hostel dropdown is NOT rendered
-      expect(screen.queryByLabelText(/^hostel$/i, { selector: 'select' })).not.toBeInTheDocument();
-
-      // Select Hostel department
-      const deptSelect = screen.getByLabelText(/department/i, { selector: 'select' });
-      await user.selectOptions(deptSelect, '1');
-
-      // Now hostel dropdown is rendered
-      const hostelSelect = await screen.findByLabelText(/^hostel$/i, { selector: 'select' });
-      expect(hostelSelect).toBeInTheDocument();
-      expect(requestedScope).toBeNull();
-      expect(requestedHostelId).toBeNull();
-
-      await user.selectOptions(hostelSelect, '1');
-
-      await waitFor(() => {
-        expect(requestedHostelId).toBe('1');
-        expect(requestedScope).toBeNull();
-      });
-    });
-
-    it('admin requests include numeric hostel_id and no scope', async () => {
-      const user = userEvent.setup();
-      let requestedScope: string | null = null;
-      let requestedHostelId: string | null = null;
-
-      mockApi({
-        ...baseHandlers,
-        'GET /api/v1/users/me': () => ({ body: makeUser({ role: 'admin' }) }),
-        'GET /api/v1/feeds/hostel': (req) => {
-          requestedScope = req.url.searchParams.get('scope');
-          requestedHostelId = req.url.searchParams.get('hostel_id');
-          return { body: mockFeedHostel };
-        },
-      });
-
-      renderAt('/feed');
-      await screen.findByText('Water cooler leaking near water station');
-
-      expect(screen.queryByRole('radiogroup', { name: /hostel feed scope/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('radio', { name: /^hostel$/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('radio', { name: /my wing/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('radio', { name: /my floor/i })).not.toBeInTheDocument();
-
-      // On All Departments, hostel dropdown is NOT rendered
-      expect(screen.queryByLabelText(/^hostel$/i, { selector: 'select' })).not.toBeInTheDocument();
-
-      // Select Hostel department
-      const deptSelect = screen.getByLabelText(/department/i, { selector: 'select' });
-      await user.selectOptions(deptSelect, '1');
-
-      const hostelSelect = await screen.findByLabelText(/^hostel$/i, { selector: 'select' });
-      expect(hostelSelect).toBeInTheDocument();
-      expect(requestedScope).toBeNull();
-      expect(requestedHostelId).toBeNull();
-
-      await user.selectOptions(hostelSelect, '1');
-
-      await waitFor(() => {
-        expect(requestedHostelId).toBe('1');
-        expect(requestedScope).toBeNull();
-      });
-
-      expect(screen.queryByRole('radiogroup', { name: /hostel feed scope/i })).not.toBeInTheDocument();
-    });
-
-    it('hostel dropdown is hidden on All Departments, appears when Hostel is selected, and switching away clears hostel_id', async () => {
-      const user = userEvent.setup();
-      let requestedHostelId: string | null = null;
-
-      mockApi({
-        ...baseHandlers,
-        'GET /api/v1/users/me': () => ({ body: makeUser({ role: 'admin' }) }),
-        'GET /api/v1/feeds/departments/2': () => ({ body: [] }),
-        'GET /api/v1/feeds/departments/3': () => ({ body: [] }),
-        'GET /api/v1/feeds/hostel': (req) => {
-          requestedHostelId = req.url.searchParams.get('hostel_id');
-          return { body: mockFeedHostel };
-        },
-      });
-
-      renderAt('/feed');
-      await screen.findByText('Water cooler leaking near water station');
-
-      // 1. Hidden on All Departments
-      expect(screen.queryByLabelText(/^hostel$/i, { selector: 'select' })).not.toBeInTheDocument();
-
-      // 2. Select Hostel department -> dropdown appears
-      const deptSelect = screen.getByLabelText(/department/i, { selector: 'select' });
-      await user.selectOptions(deptSelect, '1');
-      const hostelSelect = await screen.findByLabelText(/^hostel$/i, { selector: 'select' });
-      expect(hostelSelect).toBeInTheDocument();
-
-      // Select a hostel
-      await user.selectOptions(hostelSelect, '1');
-      await waitFor(() => {
-        expect(requestedHostelId).toBe('1');
-      });
-
-      // 3. Switch away to IT Services (Dept 2) -> hostel dropdown hidden
-      await user.selectOptions(deptSelect, '2');
-      expect(screen.queryByLabelText(/^hostel$/i, { selector: 'select' })).not.toBeInTheDocument();
-
-      // 4. Switch back to Hostel department -> hostel is cleared to 'all' and requested without hostel_id
-      await user.selectOptions(deptSelect, '1');
-      const restoredHostelSelect = await screen.findByLabelText(/^hostel$/i, { selector: 'select' });
-      expect(restoredHostelSelect).toHaveValue('all');
-      await waitFor(() => {
-        expect(requestedHostelId).toBeNull();
-      });
     });
 
     it('merges multiple department feeds and sorts them chronologically in All Departments view', async () => {
@@ -1182,54 +1011,6 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
 
       // Change status
       await user.selectOptions(screen.getByLabelText(/^status$/i, { selector: 'select' }), 'submitted');
-
-      // Resets to Page 1
-      expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
-    });
-
-    it('returns to page 1 when changing hostel on page 3 (staff/admin)', async () => {
-      const user = userEvent.setup();
-      const items = Array.from({ length: 30 }, (_, i) => ({
-        id: 1400 - i,
-        title: `Item Delta ${1400 - i}`,
-        department_id: 1,
-        department_name: 'Hostel',
-        status: 'submitted',
-        created_at: new Date(2026, 9, 28, 12, 0, 0 - i).toISOString(),
-        updated_at: new Date(2026, 9, 28, 12, 0, 0 - i).toISOString(),
-        reopen_count: 0,
-      }));
-
-      mockApi({
-        ...baseHandlers,
-        'GET /api/v1/users/me': () => ({ body: makeUser({ role: 'admin' }) }),
-        'GET /api/v1/feeds/departments/2': () => ({ body: [], headers: { 'X-Total-Count': '0' } }),
-        'GET /api/v1/feeds/departments/3': () => ({ body: [], headers: { 'X-Total-Count': '0' } }),
-        'GET /api/v1/feeds/hostel': (req) => {
-          const limit = Number(req.url.searchParams.get('limit') || 10);
-          const offset = Number(req.url.searchParams.get('offset') || 0);
-          return {
-            body: items.slice(offset, offset + limit),
-            headers: { 'X-Total-Count': '30' },
-          };
-        },
-      });
-
-      renderAt('/feed');
-      await screen.findByText('Item Delta 1400');
-      const deptSelect = screen.getByLabelText(/department/i, { selector: 'select' });
-      await user.selectOptions(deptSelect, '1');
-      expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
-
-      // Navigate to page 3
-      await user.click(screen.getByRole('button', { name: /next/i }));
-      expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: /next/i }));
-      expect(await screen.findByText('Page 3 of 3')).toBeInTheDocument();
-
-      // Change hostel
-      const hostelSelect = await screen.findByLabelText(/^hostel$/i, { selector: 'select' });
-      await user.selectOptions(hostelSelect, '1');
 
       // Resets to Page 1
       expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();

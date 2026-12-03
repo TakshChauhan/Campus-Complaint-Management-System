@@ -12,12 +12,15 @@ from app.models.user import User
 from app.schemas.admin_metrics import (
     AdminMetricsSummary,
     FeedbackMetricsResponse,
+    DailyComplaintActivity,
     HostelResolutionMetricsResponse,
 )
 from app.schemas.complaint import ResolutionMetricsResponse
 from app.services.admin_metrics_service import (
     get_admin_metrics_summary as build_admin_metrics_summary,
     get_feedback_metrics as build_feedback_metrics,
+    MAX_HEATMAP_DAYS,
+    get_daily_complaint_activity,
 )
 from app.services.complaint_lifecycle_service import (
     calculate_hostel_resolution_metrics,
@@ -127,3 +130,26 @@ def get_feedback_metrics(
     _admin: User = Depends(require_admin),
 ) -> FeedbackMetricsResponse:
     return FeedbackMetricsResponse(**build_feedback_metrics(db))
+
+@router.get(
+    "/daily",
+    response_model=DailyComplaintActivity,
+    status_code=status.HTTP_200_OK,
+    summary="Complaints submitted per day (admin heatmap)",
+    description=(
+        "Returns one entry per calendar day (Asia/Kolkata) for the last `days` days, "
+        "including days with zero complaints. Restricted to administrators."
+    ),
+    responses={
+        200: {"description": "Daily complaint submission counts"},
+        401: {"description": "Missing or invalid bearer token"},
+        403: {"description": "Administrator role required"},
+        422: {"description": "Invalid query parameters"},
+    },
+)
+def get_daily_activity(
+    days: int = Query(182, ge=1, le=MAX_HEATMAP_DAYS, description="Number of days to include, ending today"),
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> DailyComplaintActivity:
+    return DailyComplaintActivity(**get_daily_complaint_activity(db, days=days))

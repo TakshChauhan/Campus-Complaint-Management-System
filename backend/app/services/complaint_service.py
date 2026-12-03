@@ -10,6 +10,10 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
 from app.models.complaint import Complaint
+from app.models.complaint_comment import ComplaintComment
+from app.models.complaint_feedback import ComplaintFeedback
+from app.models.complaint_hmc_audience import ComplaintHMCAudience
+from app.models.complaint_publication_audit import ComplaintPublicationAudit
 from app.models.complaint_status_history import ComplaintStatusHistory
 from app.models.department import Department
 from app.models.hostel_floor import HostelFloor
@@ -19,6 +23,7 @@ from app.schemas.complaint import (
     ComplaintLocation,
     ComplaintListItem,
     ComplaintResponse,
+    MyComplaintStatusSummary,
 )
 from app.services.complaint_lifecycle_service import (
     calculate_rolling_resolution_metrics,
@@ -352,5 +357,101 @@ def get_my_complaint(
         visibility_scope=complaint.visibility_scope,
         feed_review_status=complaint.feed_review_status,
         publication_status=complaint.publication_status,
+        delete_deadline=complaint_delete_deadline(complaint),
         **handling_summary(db, complaint),
+    )
+
+
+# ---------------------------------------------------------------- student delete
+
+DELETABLE_STATUS = "submitted"
+
+
+def _as_utc(value: datetime) -> datetime:
+    """SQLite returns naive datetimes; every stored timestamp is UTC."""
+    return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+
+
+def complaint_delete_deadline(complaint: Complaint) -> Optional[datetime]:
+    """When the owner can still delete, the deadline; otherwise None.
+
+    Deletion is allowed only while the complaint is still 'submitted' (nobody
+    has acted on it) and within COMPLAINT_DELETE_WINDOW_MINUTES of creation.
+    """
+    if complaint.status != DELETABLE_STATUS or complaint.created_at is None:
+        return None
+    deadline = _as_utc(complaint.created_at) + timedelta(
+        minutes=settings.COMPLAINT_DELETE_WINDOW_MINUTES
+    )
+    if datetime.now(timezone.utc) > deadline:
+        return None
+    return deadline
+
+
+def delete_my_complaint(db: Session, student_id: int, complaint_id: int) -> None:
+    """Hard-delete a student's own complaint inside the delete window.
+
+    404 when the complaint is not the student's (no existence leak);
+    409 when it has been acted on or the window has passed.
+    """
+    complaint = (
+        db.query(Complaint)
+        .filter(
+            Complaint.id == complaint_id,
+            Complaint.created_by_id == student_id,
+        )
+        .with_for_update()
+        .first()
+    )
+    if complaint is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Complaint not found.")
+
+    if complaint.status != DELETABLE_STATUS:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This complaint is already being handled, so it can no longer be deleted.",
+        )
+    if complaint_delete_deadline(complaint) is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Complaints can only be deleted within "
+                f"{settings.COMPLAINT_DELETE_WINDOW_MINUTES} minutes of submitting them."
+            ),
+        )
+
+    try:
+        # Child rows use ON DELETE RESTRICT, so remove them first.
+        for model in (
+            ComplaintStatusHistory,
+            ComplaintComment,
+            ComplaintFeedback,
+            ComplaintPublicationAudit,
+            ComplaintHMCAudience,
+        ):
+            db.query(model).filter(model.complaint_id == complaint.id).delete(synchronize_session=False)
+        db.delete(complaint)
+        db.commit()
+    except Exception:
+        logger.exception("Failed to delete complaint_id=%s for student_id=%s", complaint_id, student_id)
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete the complaint due to a transaction error.",
+        )
+
+
+def get_my_complaint_summary(db: Session, student_id: int) -> MyComplaintStatusSummary:
+    """Count the student's complaints per lifecycle status (one grouped query)."""
+    rows = (
+        db.query(Complaint.status, func.count(Complaint.id))
+        .filter(Complaint.created_by_id == student_id)
+        .group_by(Complaint.status)
+        .all()
+    )
+    counts = {status_name: int(count) for status_name, count in rows}
+    known = ("submitted", "in_progress", "resolved", "rejected", "reopened", "closed")
+    return MyComplaintStatusSummary(
+        total=sum(counts.values()),
+        **{name: counts.get(name, 0) for name in known},
     )

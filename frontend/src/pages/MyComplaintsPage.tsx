@@ -3,8 +3,8 @@ import { getMyComplaintsApi } from '../api/complaints';
 import { getDepartmentsApi } from '../api/departments';
 import { errorMessage } from '../api/client';
 import { ComplaintPage, Department } from '../types';
-import { Alert, Button, ButtonLink, EmptyState, Icon, PageHeader, Panel, Skeleton } from '../components/ui';
-import { ComplaintRow } from '../components/ComplaintRow';
+import { Alert, Button, ButtonLink, EmptyState, Icon, PageHeader, Panel } from '../components/ui';
+import { ComplaintRow, ComplaintRowsSkeleton } from '../components/ComplaintRow';
 import { useSearchParams } from '../lib/router';
 import { useDebouncedValue, useDocumentTitle } from '../hooks/useMediaState';
 
@@ -98,7 +98,6 @@ export default function MyComplaintsPage() {
     <div>
       <PageHeader
         title="My complaints"
-        description="Everything you have submitted, newest first. Search covers your full history."
         actions={
           <ButtonLink to="/complaints/new" icon="plus">
             Raise complaint
@@ -167,16 +166,9 @@ export default function MyComplaintsPage() {
           >
             {error}
           </Alert>
-        ) : loading && !result ? (
-          <div className="row-skeletons" aria-busy="true" aria-label="Loading complaints">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div className="row-skeleton" key={i}>
-                <Skeleton width="28%" height={12} />
-                <Skeleton width="65%" height={16} />
-                <Skeleton width="90%" height={12} />
-              </div>
-            ))}
-          </div>
+        ) : loading ? (
+          // Filter/search/page changes show shimmer rows instead of a frozen list.
+          <ComplaintRowsSkeleton count={Math.min(Math.max(items.length, 3), 6)} />
         ) : items.length === 0 ? (
           filtersActive ? (
             <EmptyState icon="search" title="No complaints match" action={<Button variant="secondary" onClick={clearFilters}>Clear search and filters</Button>}>
@@ -188,7 +180,7 @@ export default function MyComplaintsPage() {
             </EmptyState>
           )
         ) : (
-          <ul className={['complaint-rows', loading && 'is-refreshing'].filter(Boolean).join(' ')} aria-busy={loading || undefined}>
+          <ul className="complaint-rows">
             {items.map((item) => (
               <li key={item.id}>
                 <ComplaintRow item={item} />

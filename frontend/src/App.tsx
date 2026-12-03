@@ -24,7 +24,7 @@ import NotFoundPage from './pages/NotFoundPage';
 /**
  * Route table.
  *   /login, /register            public only
- *   /dashboard, /complaints/*    students
+ *   /dashboard, /complaints/*, /feed    students
  *   /staff, /staff/residences, /staff/hmc-members    staff
  *   /hmc                         HMC committee accounts
  *   /admin, /admin/complaints, /admin/staff   admins
@@ -53,7 +53,7 @@ export function AppRoutes() {
   if (detail && /^\d+$/.test(detail.id)) {
     return <RequireAuth roles={['student']}><ComplaintDetailPage id={Number(detail.id)} /></RequireAuth>;
   }
-  if (pathname === '/feed') return <RequireAuth><CampusFeedPage /></RequireAuth>;
+  if (pathname === '/feed') return <RequireAuth roles={['student']}><CampusFeedPage /></RequireAuth>;
   if (pathname === '/profile') return <RequireAuth><ProfilePage /></RequireAuth>;
   if (pathname === '/staff') return <RequireAuth roles={['staff']}><StaffDashboard /></RequireAuth>;
   if (pathname === '/staff/residences') return <RequireAuth roles={['staff']}><StaffDashboard view="residences" /></RequireAuth>;

@@ -266,7 +266,10 @@ export const SelectField = React.forwardRef<HTMLSelectElement, SelectProps>(func
   );
 });
 
-/** Password input with a working show/hide toggle. */
+/** Blocks copying, cutting, pasting and dropping text into password fields. */
+const blockClipboard = (event: React.SyntheticEvent) => event.preventDefault();
+
+/** Password input with a working show/hide toggle. Copy and paste are disabled. */
 export const PasswordField = React.forwardRef<HTMLInputElement, Omit<InputProps, 'type' | 'trailing'>>(
   function PasswordField(props, ref) {
     const [visible, setVisible] = useState(false);
@@ -274,6 +277,10 @@ export const PasswordField = React.forwardRef<HTMLInputElement, Omit<InputProps,
       <TextField
         ref={ref}
         {...props}
+        onCopy={blockClipboard}
+        onCut={blockClipboard}
+        onPaste={blockClipboard}
+        onDrop={blockClipboard}
         type={visible ? 'text' : 'password'}
         trailing={
           <button
@@ -382,13 +389,24 @@ export function EmptyState({
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: React.ReactNode; actions?: React.ReactNode }) {
+/**
+ * Page title band. It sticks to the top while the page scrolls and turns
+ * compact (smaller title, soft shadow) once content passes under it, so the
+ * title stays visibly separate from the rest of the page.
+ */
+export function PageHeader({ title, actions }: { title: string; actions?: React.ReactNode }) {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+
   return (
-    <header className="page-header">
-      <div>
-        <h1 className="page-header__title">{title}</h1>
-        {description ? <p className="page-header__desc">{description}</p> : null}
-      </div>
+    <header className={['page-header', scrolled && 'page-header--scrolled'].filter(Boolean).join(' ')}>
+      <h1 className="page-header__title">{title}</h1>
       {actions ? <div className="page-header__actions">{actions}</div> : null}
     </header>
   );

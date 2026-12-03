@@ -4,7 +4,7 @@ import { isSafeInternalPath } from './router';
 /** Which signed-in roles may open a given app path (mirrors the route table in App.tsx). */
 export function rolesForPath(pathname: string): UserRole[] | 'any' | null {
   if (pathname === '/profile') return 'any';
-  if (pathname === '/dashboard' || pathname === '/complaints' || pathname === '/complaints/new' || /^\/complaints\/\d+$/.test(pathname)) {
+  if (pathname === '/dashboard' || pathname === '/feed' || pathname === '/complaints' || pathname === '/complaints/new' || /^\/complaints\/\d+$/.test(pathname)) {
     return ['student'];
   }
   if (pathname === '/staff' || pathname === '/staff/residences' || pathname === '/staff/hmc-members') return ['staff'];
