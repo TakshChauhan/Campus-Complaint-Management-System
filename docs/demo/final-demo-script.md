@@ -1,6 +1,6 @@
 # CCMS v1.0 Final 10-Minute Live Demo & Walkthrough Script (S5-22)
 
-**Document Status:** Updated for `origin/main` @ `1a443d6` (All Shipped Flows Verified Against Code + Live Staging URLs)  
+**Document Status:** Updated for `origin/main` @ `1a443d6` *(Verified against `main` code & `#121`/`#143` baselines; live staging Render backend redeploy & interactive post-deploy verification currently pending — see PR #141 / `BUG-UAT-07`)*  
 **Owner:** Dev Thakkar (`202401225`, Group 22)  
 **Reviewer:** Krish Rathod (`@kri-2006`)  
 **Live Frontend URL:** `https://campus-complaint-management-system-gamma.vercel.app` *(update if custom production alias is published at release)*  
