@@ -37,6 +37,10 @@ class Settings(BaseSettings):
 
     ENABLE_API_DOCS: Optional[bool] = None
 
+    # A student may delete their own complaint only within this many minutes of
+    # submitting it, and only while it is still 'submitted' (untouched by staff).
+    COMPLAINT_DELETE_WINDOW_MINUTES: int = 60
+
     # API contract 7.6 requires floor_id for new Hostel complaints. Off by default
     # until the frontend sends floor_id; unlocated Hostel complaints are still
     # never published (they stay pending_mapping).

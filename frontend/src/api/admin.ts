@@ -2,6 +2,7 @@ import { apiFetch, apiRequest } from './client';
 import {
   AdminMetricsSummary,
   FeedbackMetricsResponse,
+  DailyComplaintActivity,
   ResolutionMetricsResponse,
   AdminStaffListItem,
   StaffHostelAssignmentUpdate,
@@ -170,4 +171,11 @@ export async function getFeedbackMetricsApi(
   return apiFetch<FeedbackMetricsResponse>('/admin/metrics/feedback', {
     signal,
   });
+}
+/**
+ * Complaints submitted per day, for the admin activity heatmap.
+ * Backend contract: GET /api/v1/admin/metrics/daily?days=182
+ */
+export async function getDailyComplaintActivityApi(days = 182, signal?: AbortSignal): Promise<DailyComplaintActivity> {
+  return apiFetch<DailyComplaintActivity>(`/admin/metrics/daily?days=${days}`, { signal });
 }

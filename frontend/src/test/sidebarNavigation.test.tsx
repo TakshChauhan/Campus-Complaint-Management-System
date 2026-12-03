@@ -69,13 +69,13 @@ describe('Sidebar navigation for each role', () => {
     );
   });
 
-  it('Hostel staff: Complaint Management, Residence Verification, HMC Members, Campus Feed with correct highlighting', async () => {
+  it('Hostel staff: Complaint Management, Residence Verification, HMC Members with correct highlighting', async () => {
     const user = userEvent.setup();
     setup(hostelStaff, { 'GET /api/v1/staff/me/hostels': () => ({ body: makeStaffScope(HOSTEL_DEPARTMENT_ID, [1]) }) });
     renderAt('/staff');
 
     await waitFor(() =>
-      expect(navLabels()).toEqual(['Complaint Management', 'Residence Verification', 'HMC Members', 'Campus Feed']),
+      expect(navLabels()).toEqual(['Complaint Management', 'Residence Verification', 'HMC Members']),
     );
     expect(within(mainNav()).getByRole('link', { name: 'Complaint Management' })).toHaveAttribute('aria-current', 'page');
 
@@ -91,23 +91,23 @@ describe('Sidebar navigation for each role', () => {
     renderAt('/staff');
 
     await waitFor(() => expect(api.callsTo('GET /api/v1/staff/me/hostels').length).toBeGreaterThan(0));
-    await waitFor(() => expect(navLabels()).toEqual(['Complaint Management', 'Campus Feed']));
+    await waitFor(() => expect(navLabels()).toEqual(['Complaint Management']));
     expect(screen.queryByRole('link', { name: 'Residence Verification' })).not.toBeInTheDocument();
   });
 
   it('keeps Residence Verification hidden when the staff scope cannot be loaded (fails closed)', async () => {
     setup(hostelStaff, { 'GET /api/v1/staff/me/hostels': () => ({ status: 500, body: { detail: 'Server error' } }) });
     renderAt('/staff');
-    await waitFor(() => expect(navLabels()).toEqual(['Complaint Management', 'Campus Feed']));
+    await waitFor(() => expect(navLabels()).toEqual(['Complaint Management']));
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByRole('link', { name: 'Residence Verification' })).not.toBeInTheDocument();
   });
 
-  it('admin: Dashboard, Complaint Management, Staff & Hostel Management, Campus Feed', async () => {
+  it('admin: Dashboard, Complaint Management, Staff & Hostel Management (no Campus Feed)', async () => {
     const api = setup(admin);
     renderAt('/admin/staff');
     await waitFor(() =>
-      expect(navLabels()).toEqual(['Dashboard', 'Complaint Management', 'Staff & Hostel Management', 'Campus Feed']),
+      expect(navLabels()).toEqual(['Dashboard', 'Complaint Management', 'Staff & Hostel Management']),
     );
     expect(within(mainNav()).getByRole('link', { name: 'Staff & Hostel Management' })).toHaveAttribute('aria-current', 'page');
     expect(within(mainNav()).getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');

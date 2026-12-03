@@ -1,4 +1,8 @@
 /* ---------------------------------------------------------------- shared */
+.mb-6 {
+  margin-bottom: var(--space-6);
+}
+
 .mt-4 {
   margin-top: var(--space-4);
 }
@@ -146,6 +150,62 @@
   margin: var(--space-3) 0;
   color: var(--ink-muted);
   font-weight: 600;
+}
+
+/* Status breakdown under "Complaints you have submitted" */
+.stat-breakdown {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.stat-breakdown__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  background: var(--status-bg, var(--surface-sunken));
+  color: var(--status-fg, var(--ink-muted));
+}
+
+.stat-breakdown__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.stat-breakdown__label {
+  font-weight: 600;
+}
+
+.stat-breakdown__value {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-breakdown__item--in_progress {
+  --status-bg: var(--status-in_progress-bg);
+  --status-fg: var(--status-in_progress-fg);
+}
+
+.stat-breakdown__item--resolved {
+  --status-bg: var(--status-resolved-bg);
+  --status-fg: var(--status-resolved-fg);
+}
+
+.stat-breakdown__item--rejected {
+  --status-bg: var(--status-rejected-bg);
+  --status-fg: var(--status-rejected-fg);
 }
 
 .stat-panel__note {
@@ -817,7 +877,8 @@
 }
 
 /* ---------------------------------------------------------------- profile connected accounts */
-.account-linking-card {
+.account-linking-card,
+.profile-residence-card {
   margin-top: var(--space-6);
 }
 
@@ -1283,6 +1344,55 @@
 .reopen-box__actions {
   display: flex;
   gap: var(--space-3);
+}
+
+/* ------------------------------------------------ Delete complaint panel (1-hour window) */
+.delete-box {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  background: var(--danger-50);
+  border: 1px solid var(--danger-line);
+  border-radius: var(--radius-control);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.delete-box__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.delete-box__icon {
+  color: var(--danger-600);
+  display: inline-flex;
+  margin-top: 2px;
+}
+
+.delete-box__title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--danger-700);
+  margin: 0 0 2px 0;
+}
+
+.delete-box__text {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.delete-box__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.delete-box__confirm {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--danger-700);
 }
 
 /* ------------------------------------------------ Feedback rating panel (S5-09) */
@@ -2225,4 +2335,271 @@
 .comments__copy-status {
   font-size: var(--text-sm);
   color: var(--ink-muted);
+}
+
+/* ------------------------------------------------------------------ roomier stacked cards (final review)
+ * More vertical space between stacked cards and inner boxes. Only spacing
+ * changes here; layout, borders and colours stay as they were.
+ */
+.staff-residence-list,
+.staff-complaint-list {
+  gap: var(--space-5);
+}
+
+.staff-residence-item {
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-6);
+}
+
+.staff-residence-item:first-child {
+  padding-top: var(--space-2);
+}
+
+.feed-list {
+  gap: var(--space-6);
+}
+
+.scope-list {
+  gap: var(--space-5);
+}
+
+.complaint-row {
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+.staff-assign-row {
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+.duplicate-warning__list {
+  gap: var(--space-4);
+}
+
+.reopen-box + .detail-section,
+.delete-box + .detail-section,
+.feedback-box + .feedback-box {
+  margin-top: var(--space-8);
+}
+
+
+/* ------------------------------------------------------------------ admin daily activity heatmap
+ * Sequential single-hue (forest) ramp: light = few, dark = many. Level 0 is a
+ * neutral sunken cell so "no complaints" never reads as a value.
+ */
+.heatmap-panel {
+  --cell: 13px;
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.heatmap-range {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+}
+
+.heatmap-range__btn {
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 160ms ease, background 120ms ease;
+}
+
+.heatmap-range__btn:hover {
+  color: var(--forest-800);
+  box-shadow: var(--shadow-button-hover);
+}
+
+.heatmap-range__btn.is-active {
+  background: var(--surface);
+  color: var(--forest-800);
+  box-shadow: var(--shadow-panel);
+}
+
+.heatmap-range__btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.heatmap-summary {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.heatmap-summary strong {
+  color: var(--ink);
+}
+
+.heatmap-scroll {
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  transition: opacity 150ms ease;
+}
+
+.heatmap-scroll.is-refreshing {
+  opacity: 0.55;
+}
+
+/* Cells grow to fill the panel (square, up to ~22px) so 3, 6 and 12 months all read well. */
+.heatmap {
+  display: grid;
+  grid-template-columns: 30px repeat(var(--heatmap-weeks), minmax(9px, 1fr));
+  grid-template-rows: 18px repeat(7, auto);
+  gap: 3px;
+  width: min(100%, calc(30px + var(--heatmap-weeks) * 25px));
+  min-width: calc(30px + var(--heatmap-weeks) * 12px);
+}
+
+.heatmap .heatmap__cell {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.heatmap__month,
+.heatmap__weekday {
+  font-size: 0.7rem;
+  line-height: 1;
+  align-self: center;
+  color: var(--ink-subtle);
+  white-space: nowrap;
+}
+
+.heatmap__month {
+  align-self: end;
+  padding-bottom: 3px;
+}
+
+.heatmap__cell {
+  display: inline-block;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 3px;
+  outline: 1px solid rgba(16, 41, 31, 0.06);
+  outline-offset: -1px;
+}
+
+.heatmap__cell[role='gridcell'] {
+  cursor: default;
+}
+
+.heatmap__cell[role='gridcell']:hover,
+.heatmap__cell[role='gridcell']:focus-visible {
+  outline: 2px solid var(--gold-600);
+  outline-offset: 1px;
+}
+
+.heatmap__cell--empty {
+  visibility: hidden;
+}
+
+.heatmap__cell--l0 { background: #ebefe9; }
+.heatmap__cell--l1 { background: #c3dcc9; }
+.heatmap__cell--l2 { background: #7fb38f; }
+.heatmap__cell--l3 { background: #3f7f57; }
+.heatmap__cell--l4 { background: #1b4535; }
+
+.heatmap-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.heatmap-readout {
+  min-height: 1.2em;
+}
+
+.heatmap-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.heatmap-legend > span:first-child {
+  margin-right: var(--space-1);
+}
+
+.heatmap-legend > span:last-child {
+  margin-left: var(--space-1);
+}
+
+/* ------------------------------------------------------------------ shimmer placeholders (My complaints)
+ * Grey blocks in the shape of the real rows with a light sweep moving across
+ * them, so a filter change looks like loading instead of a frozen list.
+ */
+.shimmer {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e7ebe5;
+}
+
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.75) 50%, transparent 100%);
+  animation: shimmer-sweep 1.2s ease-in-out infinite;
+}
+
+.shimmer--text {
+  height: 12px;
+}
+
+.shimmer--title {
+  height: 18px;
+  margin: var(--space-1) 0;
+}
+
+.shimmer--pill {
+  width: 88px;
+  height: 22px;
+  border-radius: 999px;
+}
+
+.complaint-row--placeholder {
+  pointer-events: none;
+}
+
+.complaint-row--placeholder .complaint-row__main {
+  display: grid;
+  gap: var(--space-2);
+  flex: 1;
+}
+
+.complaint-row--placeholder .complaint-row__side {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+}
+
+@keyframes shimmer-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after {
+    animation: none;
+  }
 }

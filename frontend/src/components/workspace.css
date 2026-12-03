@@ -79,20 +79,15 @@
   background: var(--ink-subtle);
 }
 
-.ws-stat__dot--submitted,
-.ws-stat__dot--reopened,
-.ws-stat__dot--pending {
-  background: var(--gold-600);
-}
-
-.ws-stat__dot--in_progress {
-  background: var(--info-700);
-}
-
-.ws-stat__dot--resolved,
-.ws-stat__dot--verified {
-  background: var(--success-700);
-}
+/* Each status uses its own colour (tokens.css). */
+.ws-stat__dot--submitted { background: var(--status-submitted-fg); }
+.ws-stat__dot--in_progress { background: var(--status-in_progress-fg); }
+.ws-stat__dot--resolved { background: var(--status-resolved-fg); }
+.ws-stat__dot--rejected { background: var(--status-rejected-fg); }
+.ws-stat__dot--reopened { background: var(--status-reopened-fg); }
+.ws-stat__dot--closed { background: var(--status-closed-fg); }
+.ws-stat__dot--pending { background: var(--status-pending-fg); }
+.ws-stat__dot--verified { background: var(--status-verified-fg); }
 
 /* ---------------------------------------------------------------- filters */
 
@@ -643,4 +638,13 @@
 
 .signup-code-note {
   display: block;
+}
+
+/* Roomier stacked items (final review): spacing only. */
+.hmc-member-list {
+  gap: var(--space-3);
+}
+
+.signup-code-list {
+  gap: var(--space-5);
 }

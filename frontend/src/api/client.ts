@@ -227,7 +227,7 @@ function messageFromBody(status: number, body: unknown): { message: string; vali
 // ---------------------------------------------------------------- request
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   /** Attach this tab's session token (default true). */
   auth?: boolean;

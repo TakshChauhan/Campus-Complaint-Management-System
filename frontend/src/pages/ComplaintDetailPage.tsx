@@ -20,6 +20,7 @@ import {
 } from "../components/ui";
 import { ComplaintStatusTimeline } from "../components/ComplaintStatusTimeline";
 import { ComplaintComments } from "../components/ComplaintComments";
+import { DeleteComplaintBox } from "../components/DeleteComplaintBox";
 import { Link } from "../lib/router";
 import { complaintReference, formatDateTime } from "../lib/format";
 import { useDocumentTitle } from "../hooks/useMediaState";
@@ -264,6 +265,11 @@ export default function ComplaintDetailPage({ id }: { id: number }) {
               ]}
             />
           </section>
+
+          {/* Student delete: only while still submitted and within 1 hour (backend decides) */}
+          {complaint.status === "submitted" && complaint.delete_deadline ? (
+            <DeleteComplaintBox complaintId={complaint.id} deadline={complaint.delete_deadline} />
+          ) : null}
 
           {/* Conditional Reopen section for resolved complaints */}
           {reopenSuccess ? (

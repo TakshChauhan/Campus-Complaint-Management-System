@@ -109,42 +109,14 @@ describe('raise complaint', () => {
     expect(screen.getByRole('button', { name: /submit complaint/i })).toBeEnabled();
   });
 
-  it('shows the keyword suggestion and applies it only when accepted', async () => {
-    mockApi({
-      ...base,
-      'POST /api/v1/departments/suggest': () => ({
-        body: {
-          status: 'provisional_advisory',
-          version: 'v1.2.0-keyword',
-          suggestions: [{ department_id: 2, department_name: 'IT Services', confidence_score: 0.8, rationale: 'Matched keywords relating to IT Services: wifi' }],
-          disclaimer: 'advisory',
-        },
-      }),
-    });
+  it('has no keyword department suggestion (removed in the final UI review)', async () => {
+    const api = mockApi(base);
     const user = userEvent.setup();
     renderAt('/complaints/new');
     await user.type(await screen.findByLabelText(/complaint title/i), 'Wi-Fi down in Lab 3');
     await user.type(screen.getByLabelText(/description/i, { selector: 'textarea' }), 'The Wi-Fi drops every few minutes.');
-    await user.click(screen.getByRole('button', { name: /suggest a department/i }));
-    expect(await screen.findByText(/suggested department:/i)).toBeInTheDocument();
-    expect(screen.queryByText(/machine learning|AI prediction/i)).not.toBeInTheDocument();
-    const select = screen.getByLabelText(/^department/i, { selector: 'select' });
-    expect(select).toHaveValue('');
-    await user.click(screen.getByRole('button', { name: /use it services/i }));
-    expect(select).toHaveValue('2');
-  });
-
-  it('explains an uncertain suggestion', async () => {
-    mockApi({
-      ...base,
-      'POST /api/v1/departments/suggest': () => ({ body: { status: 'uncertain', version: 'v', suggestions: [], disclaimer: '' } }),
-    });
-    const user = userEvent.setup();
-    renderAt('/complaints/new');
-    await user.type(await screen.findByLabelText(/complaint title/i), 'Something odd');
-    await user.type(screen.getByLabelText(/description/i, { selector: 'textarea' }), 'Hard to describe issue here.');
-    await user.click(screen.getByRole('button', { name: /suggest a department/i }));
-    expect(await screen.findByText(/no department keywords matched/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /suggest a department/i })).not.toBeInTheDocument();
+    expect(api.callsTo('POST /api/v1/departments/suggest')).toHaveLength(0);
   });
 
   it('offers retry when departments fail to load', async () => {

@@ -84,3 +84,19 @@ class FeedbackMetricsResponse(BaseModel):
     average_rating: Optional[float] = None
     distribution: Dict[int, int]
     by_department: List[DepartmentFeedbackSummary]
+
+class DailyComplaintCount(BaseModel):
+    """Complaints submitted on one calendar day (campus time, Asia/Kolkata)."""
+
+    date: str = Field(..., description="ISO date, YYYY-MM-DD")
+    count: int = Field(..., ge=0)
+
+
+class DailyComplaintActivity(BaseModel):
+    """Day-by-day complaint submissions for the admin heatmap. Every day in the range is listed."""
+
+    start_date: str
+    end_date: str
+    total: int = Field(..., ge=0)
+    max_count: int = Field(..., ge=0)
+    days: List[DailyComplaintCount]

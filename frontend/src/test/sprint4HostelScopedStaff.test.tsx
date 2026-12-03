@@ -142,7 +142,7 @@ function queueCalls(api: ReturnType<typeof mockApi>) {
 
 describe('S4-14 hostel-scoped staff screens', () => {
   describe('staff with one hostel', () => {
-    it('shows the hostel on the account panel and header, and only it in the filter', async () => {
+    it('shows the hostel on the account panel, and only it in the filter', async () => {
       const api = setup(hostelStaff, assigned(2));
 
       const panel = await findAccountPanel();
@@ -150,9 +150,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
       expect(within(panel).getByText('Assigned hostels:').parentElement).toHaveTextContent(
         'Assigned hostels: Hostel B',
       );
-      expect(
-        screen.getByText('Complaints and residence declarations for Hostel B.'),
-      ).toBeInTheDocument();
+      // The one-line header description was removed; the account panel above still names the hostels.
 
       const select = await screen.findByLabelText('Filter by hostel');
       expect(optionNames(select)).toEqual(['All my hostels', 'Hostel B']);
@@ -214,9 +212,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
       expect(within(panel).getByText('Assigned hostels:').parentElement).toHaveTextContent(
         'Assigned hostels: Hostel A, Hostel C',
       );
-      expect(
-        screen.getByText('Complaints and residence declarations for Hostel A and Hostel C.'),
-      ).toBeInTheDocument();
+      // The one-line header description was removed; the account panel above still names the hostels.
     });
 
     it('switches between the two hostels and back to all of them', async () => {

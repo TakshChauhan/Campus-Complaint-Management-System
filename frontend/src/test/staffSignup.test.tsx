@@ -35,8 +35,9 @@ const OPTIONS: StaffSignupOptions = {
 
 async function openStaffTab() {
   const user = userEvent.setup();
-  await user.click(screen.getByRole('tab', { name: 'Staff' }));
-  await screen.findByRole('heading', { name: 'Create a staff account' });
+  await user.click(screen.getByRole('tab', { name: 'Staff / HMC' }));
+  // Wait until the sign-up options have loaded (form or "closed" notice).
+  await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument());
   return user;
 }
 
@@ -52,10 +53,11 @@ describe('sign-up page tabs', () => {
     mockApi({ 'GET /api/v1/auth/staff-signup/options': () => ({ body: OPTIONS }) });
     renderAt('/register');
     expect(screen.getByRole('tab', { name: 'Student' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('heading', { name: 'Create a student account' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Create an account' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/sign-up code/i)).not.toBeInTheDocument();
     await openStaffTab();
-    expect(screen.getByRole('tab', { name: 'Staff' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Staff / HMC' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Create an account' })).toBeInTheDocument();
     expect(screen.getByLabelText(/sign-up code/i)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Department staff' })).toBeChecked();
   });
@@ -63,7 +65,8 @@ describe('sign-up page tabs', () => {
   it('opens on the Staff tab with ?as=staff, and the login page has no tabs', async () => {
     mockApi({ 'GET /api/v1/auth/staff-signup/options': () => ({ body: OPTIONS }) });
     renderAt('/register?as=staff');
-    expect(await screen.findByRole('heading', { name: 'Create a staff account' })).toBeInTheDocument();
+    expect(await screen.findByLabelText(/sign-up code/i)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Staff / HMC' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('says sign-up is closed when the admin has no code on', async () => {

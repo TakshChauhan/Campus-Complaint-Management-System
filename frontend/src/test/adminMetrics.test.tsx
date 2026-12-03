@@ -144,7 +144,7 @@ describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
     ).toBeInTheDocument();
   });
 
-  it('displays rolling-average resolution time and its prominent definition', async () => {
+  it('displays rolling-average resolution time without the formula box', async () => {
     mockApi(baseAdmin);
     renderAt('/admin');
 
@@ -159,12 +159,8 @@ describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
     expect(screen.getByText('2.5 hrs')).toBeInTheDocument();
     expect(screen.getByText('72.0 hrs')).toBeInTheDocument();
 
-    // Definition must be clearly displayed on screen
-    const defBox = screen.getByRole('region', { name: /metric definition/i });
-    expect(defBox).toBeInTheDocument();
-    expect(
-      within(defBox).getByText(/mean of \(resolved_at − created_at\), in hours/i)
-    ).toBeInTheDocument();
+    // The "Average = mean of (resolved_at − created_at)" box was removed in the final UI review.
+    expect(screen.queryByRole('region', { name: /metric definition/i })).not.toBeInTheDocument();
   });
 
   it('displays department-wise complaint breakdown', async () => {

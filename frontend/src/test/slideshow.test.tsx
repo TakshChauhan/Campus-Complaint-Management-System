@@ -80,13 +80,12 @@ describe('CampusBackgroundSlideshow', () => {
     expect(activeCaption()).toBe('Academic blocks');
   });
 
-  it('can be paused by the viewer', () => {
+  it('has no pause button (removed from the home page)', () => {
     render(<CampusBackgroundSlideshow photos={photos} />);
     act(() => loadAll());
-    fireEvent.click(screen.getByRole('button', { name: /pause campus photo slideshow/i }));
-    act(() => vi.advanceTimersByTime(20000));
-    expect(activeCaption()).toBe('Lotus pond');
-    expect(screen.getByRole('button', { name: /play campus photo slideshow/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /pause|play/i })).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(6000));
+    expect(activeCaption()).toBe('Academic blocks');
   });
 
   it('does not auto-advance when reduced motion is preferred', () => {

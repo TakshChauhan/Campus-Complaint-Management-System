@@ -44,7 +44,7 @@ export default function VerifyEmailPage() {
   return (
     <AuthLayout>
       <h1 className="auth-title">Email verification</h1>
-      <p className="auth-lede">Confirm your university email to activate your CCMS student account.</p>
+      <p className="auth-lede">Confirm your university email to activate your CCMS account.</p>
       <div className="auth-form">
         {state === 'verifying' ? <Alert tone="info">{message}</Alert> : null}
         {state === 'verified' ? (
