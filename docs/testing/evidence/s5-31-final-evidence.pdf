@@ -1,0 +1,72 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 1089 >>
+stream
+BT
+/F1 10 Tf
+50 790 Td
+(PR #156 - S5-31 Black-box Testing) Tj
+0 -16 Td
+(FINAL EVIDENCE & EXECUTION REPORT) Tj
+0 -16 Td
+(Operator: Yash Vaghela | Date: 3 December 2026 | Environment: staging) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(RESULT) Tj
+0 -16 Td
+(Authentication & registration: 6/6 PASS) Tj
+0 -16 Td
+(Complaint creation & privacy: 8/8 PASS) Tj
+0 -16 Td
+(Staff workflow: 3/3 PASS) Tj
+0 -16 Td
+(Residence workflow: 4/4 PASS) Tj
+0 -16 Td
+(Role & access control: 5/5 PASS) Tj
+0 -16 Td
+(TOTAL: 26/26 PASS | 0 FAIL | 0 BLOCKED) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Identifiers: Complaint CMP-4 | Residence request R-1) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Evidence: supplied PR #156 screenshots, indexed IMG-01 through IMG-12.) Tj
+0 -16 Td
+(Expanded equivalence-class and boundary matrices are in black-box.md.) Tj
+0 -16 Td
+(Exact deployed frontend/backend SHA and exact Chrome version were not captured.) Tj
+0 -16 Td
+(Feedback remains a separate PR #163 dependency and is not claimed as S5-31 staging evidence.) Tj
+0 -16 Td
+(Reject is NOT APPLICABLE - NOT IN RELEASE unless present in the deployed staff schema.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1451
+%%EOF
