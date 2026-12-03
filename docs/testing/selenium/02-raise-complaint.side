@@ -1,0 +1,362 @@
+{
+  "id": "c432e3c9-55be-561b-a5db-a6c3d58bf797",
+  "version": "2.0",
+  "name": "CCMS S5-35: Raise Complaint and Duplicate Warning",
+  "url": "http://127.0.0.1:5180",
+  "tests": [
+    {
+      "id": "09d34f9a-cbaa-5a24-8a29-56b9eb8db082",
+      "name": "Show duplicate warning on similar issue and submit",
+      "commands": [
+        {
+          "id": "7056fd0b-b395-53be-aef5-e897edae4786",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "22707c3d-90b1-5605-8ca4-c66257853102",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "cf3b7168-ae24-5849-b740-101e407f5006",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "bee08220-8e0b-5abc-ba16-614862746444",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "fadbece3-0334-5cc9-b779-534023b86415",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "6f012b33-c3a1-536a-b836-568061155ded",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "82181cb3-027d-58fc-88d8-b81e57aa3fba",
+          "comment": "",
+          "command": "open",
+          "target": "/complaints/new",
+          "targets": [
+            [
+              "/complaints/new",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "4d817a53-a2c2-5623-99a8-132ed1929ca8",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//button[normalize-space()='Submit complaint']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Submit complaint']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "58f37a53-8858-5313-90ec-2789cb508c36",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[name='title']",
+          "targets": [
+            [
+              "css=input[name='title']",
+              "css"
+            ]
+          ],
+          "value": "Projector broken in lab 3"
+        },
+        {
+          "id": "02182678-ffb3-5037-b973-ddfced85ccb4",
+          "comment": "",
+          "command": "type",
+          "target": "css=textarea[name='description']",
+          "targets": [
+            [
+              "css=textarea[name='description']",
+              "css"
+            ]
+          ],
+          "value": "The classroom projector stops showing a picture after two minutes."
+        },
+        {
+          "id": "2f30278c-b7cb-5f53-94c1-52f0b9f69a52",
+          "comment": "",
+          "command": "select",
+          "target": "css=select",
+          "targets": [
+            [
+              "css=select",
+              "css"
+            ]
+          ],
+          "value": "label=IT Services"
+        },
+        {
+          "id": "2ad6c3ad-2f4e-59b7-b579-509a2af1cec9",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Similar complaints already reported')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Similar complaints already reported')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "10d29ded-896d-51ab-b303-885cd45c6b4c",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Submit complaint']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Submit complaint']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "91af3482-e4a2-5bd3-aa61-49d4f117c0ab",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'CMP-')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'CMP-')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    },
+    {
+      "id": "0ff0dfcf-d3f9-569e-93bb-c58e7497e093",
+      "name": "Unrelated issue shows no duplicate warning",
+      "commands": [
+        {
+          "id": "931baf10-4de7-57cf-b0d0-3639879d3322",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "62fe10f1-e0a9-59cb-a565-5b531b207034",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "26799024-49ab-5aa8-8faa-0009c354163f",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "636e833a-de03-5d3c-8367-45cdd2bb1ded",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "dc56c42c-e7be-533b-9f83-0b1bf6321632",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "558124ae-ab7c-5b73-8c71-376dc0f615f0",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "214442a8-38ce-5883-8c89-07856413be2a",
+          "comment": "",
+          "command": "open",
+          "target": "/complaints/new",
+          "targets": [
+            [
+              "/complaints/new",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "195480b1-2bb0-5231-9f3f-9d678cae7258",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[name='title']",
+          "targets": [
+            [
+              "css=input[name='title']",
+              "css"
+            ]
+          ],
+          "value": "Broken basketball hoop"
+        },
+        {
+          "id": "12a2435c-cf93-5b45-a4a8-5e8f07d9084e",
+          "comment": "",
+          "command": "type",
+          "target": "css=textarea[name='description']",
+          "targets": [
+            [
+              "css=textarea[name='description']",
+              "css"
+            ]
+          ],
+          "value": "The hoop on the outdoor court is bent and the net is missing."
+        },
+        {
+          "id": "563e9df5-417d-5852-96f0-98dfd14fc316",
+          "comment": "",
+          "command": "pause",
+          "target": "1500",
+          "targets": [
+            [
+              "1500",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "a979c030-afb4-596d-950d-5f3b23ffcc1b",
+          "comment": "",
+          "command": "assertElementNotPresent",
+          "target": "css=[aria-label='Possible duplicate complaints warning']",
+          "targets": [
+            [
+              "css=[aria-label='Possible duplicate complaints warning']",
+              "css"
+            ]
+          ],
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "07462b2f-3418-52f2-b303-7088e370e043",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "09d34f9a-cbaa-5a24-8a29-56b9eb8db082",
+        "0ff0dfcf-d3f9-569e-93bb-c58e7497e093"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5180/"
+  ],
+  "plugins": []
+}

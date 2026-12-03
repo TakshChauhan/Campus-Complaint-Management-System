@@ -100,3 +100,24 @@ class UnpublishRequest(BaseModel):
     @classmethod
     def normalize_note(cls, value: str) -> str:
         return _required_reason(value)
+
+
+class HmcGroupInfo(BaseModel):
+    """A student's own HMC group, derived on the server from the verified residence."""
+    id: int
+    name: str
+    hostel_name: str
+    wings: list[str]  # wing letters, e.g. ["A", "B"]
+    floor_name: str
+    model_config = ConfigDict(extra="forbid")
+
+
+class MyHmcGroupResponse(BaseModel):
+    """GET /feeds/hostel/group. access is one of:
+    available (verified, valid group), residence_missing, residence_pending,
+    residence_rejected, residence_unverified (verified by an inactive account, or its
+    location became inactive), group_unavailable (verified but no valid group for that floor),
+    not_applicable (staff/admin)."""
+    access: str
+    group: HmcGroupInfo | None = None
+    model_config = ConfigDict(extra="forbid")

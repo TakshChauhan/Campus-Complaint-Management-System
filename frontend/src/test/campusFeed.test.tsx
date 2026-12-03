@@ -80,9 +80,9 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
     mockApi(baseHandlers);
     renderAt('/feed');
 
-    // Page title and privacy banner
+    // Page title and the privacy notice (now one line in the page header)
     expect(await screen.findByRole('heading', { name: /campus public feed/i })).toBeInTheDocument();
-    expect(screen.getByText(/personal identifiers \(names, email addresses, and roll numbers\) are never exposed/i)).toBeInTheDocument();
+    expect(screen.getByText(/student names and emails are never shown/i)).toBeInTheDocument();
 
     // Verify complaint items are displayed
     expect(await screen.findByText('Water cooler leaking near water station')).toBeInTheDocument();
@@ -270,17 +270,21 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
     expect(await screen.findByText('Water cooler leaking near water station')).toBeInTheDocument();
   });
 
-  describe('Task S4-12 Student Scope Toggle and Requests', () => {
-    it('renders scope toggle for students with Hostel selected by default and sends scope=hostel without hostel_id', async () => {
-      let requestedScope: string | null = null;
-      let requestedHostelId: string | null = null;
+  describe('Student HMC group feed and requests (final HMC policy; replaces the S4-12 scope toggle)', () => {
+    it('shows no scope selector, sends neither scope nor hostel_id, and labels the student\'s own HMC group', async () => {
+      const requests: URLSearchParams[] = [];
 
       mockApi({
         ...baseHandlers,
         'GET /api/v1/users/me': () => ({ body: makeUser({ role: 'student' }) }),
+        'GET /api/v1/feeds/hostel/group': () => ({
+          body: {
+            access: 'available',
+            group: { id: 7, name: 'Old Hostel for Men Floor 2 HMC Wings A-B', hostel_name: 'Old Hostel for Men', wings: ['A', 'B'], floor_name: 'Floor 2' },
+          },
+        }),
         'GET /api/v1/feeds/hostel': (req) => {
-          requestedScope = req.url.searchParams.get('scope');
-          requestedHostelId = req.url.searchParams.get('hostel_id');
+          requests.push(req.url.searchParams);
           return { body: mockFeedHostel };
         },
       });
@@ -288,56 +292,72 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
       renderAt('/feed');
 
       await screen.findByText('Water cooler leaking near water station');
-
-      const scopeGroup = screen.getByRole('radiogroup', { name: /hostel feed scope/i });
-      expect(scopeGroup).toBeInTheDocument();
-
-      const hostelRadio = screen.getByRole('radio', { name: /^hostel$/i });
-      const wingRadio = screen.getByRole('radio', { name: /my wing/i });
-      const floorRadio = screen.getByRole('radio', { name: /my floor/i });
-
-      expect(hostelRadio).toBeChecked();
-      expect(wingRadio).not.toBeChecked();
-      expect(floorRadio).not.toBeChecked();
-
-      expect(requestedScope).toBe('hostel');
-      expect(requestedHostelId).toBeNull();
+      expect(screen.getByText(/Wings A–B · Floor 2/)).toBeInTheDocument();
+      expect(screen.getByText('My Hostel Feed')).toBeInTheDocument();
+      expect(screen.queryByRole('radiogroup', { name: /hostel feed scope/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/^hostel$/i, { selector: 'select' })).not.toBeInTheDocument();
+      expect(requests.length).toBeGreaterThan(0);
+      for (const params of requests) {
+        expect(params.get('scope')).toBeNull();
+        expect(params.get('hostel_id')).toBeNull();
+        expect(params.get('hmc_group_id')).toBeNull();
+      }
     });
 
-    it('updates scope and sends scope=wing or scope=floor on toggle without hostel_id', async () => {
-      const user = userEvent.setup();
-      let requestedScope: string | null = null;
-      let requestedHostelId: string | null = null;
-
+    it.each([
+      ['residence_pending', /waiting for Hostel staff to verify/],
+      ['residence_missing', /Add your hostel residence in Profile/],
+      ['residence_rejected', /was not approved/],
+    ])('explains %s with a short notice and a link to Profile', async (access, message) => {
       mockApi({
         ...baseHandlers,
         'GET /api/v1/users/me': () => ({ body: makeUser({ role: 'student' }) }),
-        'GET /api/v1/feeds/hostel': (req) => {
-          requestedScope = req.url.searchParams.get('scope');
-          requestedHostelId = req.url.searchParams.get('hostel_id');
-          return { body: mockFeedHostel };
-        },
+        'GET /api/v1/feeds/hostel/group': () => ({ body: { access, group: null } }),
+        'GET /api/v1/feeds/hostel': () => ({
+          status: 403,
+          body: { detail: { code: 'residence_not_verified', message: 'Verify your residence first.' } },
+        }),
       });
 
       renderAt('/feed');
-      await screen.findByText('Water cooler leaking near water station');
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Go to Profile' })).toHaveAttribute('href', '/profile');
+      // Campus-wide department complaints still show, and the old generic notice is not repeated.
+      expect(await screen.findByText('Lab 3 Wi-Fi connection dropping repeatedly')).toBeInTheDocument();
+      expect(screen.queryByText('Hostel complaints require a verified student residence.')).not.toBeInTheDocument();
+      expect(screen.queryByText(/My Hostel Feed/)).not.toBeInTheDocument();
+    });
 
-      const wingRadio = screen.getByRole('radio', { name: /my wing/i });
-      await user.click(wingRadio);
-
-      await waitFor(() => {
-        expect(requestedScope).toBe('wing');
-        expect(requestedHostelId).toBeNull();
+    it('explains that hostel complaints are unavailable when the floor has no HMC group', async () => {
+      mockApi({
+        ...baseHandlers,
+        'GET /api/v1/users/me': () => ({ body: makeUser({ role: 'student' }) }),
+        'GET /api/v1/feeds/hostel/group': () => ({ body: { access: 'group_unavailable', group: null } }),
+        'GET /api/v1/feeds/hostel': () => ({
+          status: 403,
+          body: { detail: { code: 'hmc_group_unavailable', message: 'No HMC group.' } },
+        }),
       });
 
-      const floorRadio = screen.getByRole('radio', { name: /my floor/i });
-      await user.click(floorRadio);
+      renderAt('/feed');
+      expect(await screen.findByText(/no HMC group/)).toBeInTheDocument();
+      expect(await screen.findByText('Lab 3 Wi-Fi connection dropping repeatedly')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Go to Profile' })).not.toBeInTheDocument();
+    });
 
-      await waitFor(() => {
-        expect(requestedScope).toBe('floor');
-        expect(requestedHostelId).toBeNull();
-      });
+    it('staff and admin never request the student group endpoint', async () => {
+      for (const role of ['staff', 'admin'] as const) {
+        const api = mockApi({
+          ...baseHandlers,
+          'GET /api/v1/users/me': () => ({ body: makeUser({ role, department_id: role === 'staff' ? 1 : null }) }),
+          'GET /api/v1/staff/me/hostels': () => ({ body: { department_id: 1, hostel_scoped: true, hostels: [] } }),
+        });
+        const view = renderAt('/feed');
+        await screen.findByText('Water cooler leaking near water station');
+        expect(api.callsTo('GET /api/v1/feeds/hostel/group')).toHaveLength(0);
+        view.unmount();
+      }
     });
 
     it('does not render scope toggle for staff or admin, but renders hostel selector on Hostel department and sends hostel_id', async () => {
@@ -631,7 +651,7 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
       expect(screen.getByText('Paging item 600')).toBeInTheDocument();
     });
 
-    it('resets page to 1 when filters or scope change', async () => {
+    it('resets page to 1 when filters change', async () => {
       const user = userEvent.setup();
       const manyItems = Array.from({ length: 15 }, (_, i) => ({
         id: 700 - i,
@@ -673,9 +693,9 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
       await user.click(screen.getByRole('button', { name: /next/i }));
       expect(await screen.findByText('Page 2 of 2')).toBeInTheDocument();
 
-      // Change scope toggle -> should reset to Page 1
-      const wingRadio = screen.getByRole('radio', { name: /my wing/i });
-      await user.click(wingRadio);
+      // Change department -> should reset to Page 1
+      const deptSelect = screen.getByLabelText(/^department$/i, { selector: 'select' });
+      await user.selectOptions(deptSelect, '2');
 
       expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
     });
@@ -692,8 +712,8 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
         'GET /api/v1/feeds/departments/2': () => ({ body: [] }),
         'GET /api/v1/feeds/departments/3': () => ({ body: [] }),
         'GET /api/v1/feeds/hostel': (req) => {
-          const scope = req.url.searchParams.get('scope');
-          if (scope === 'hostel') {
+          const status = req.url.searchParams.get('status');
+          if (status === null) {
             return {
               body: [
                 {
@@ -732,12 +752,12 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
         },
       });
 
-      // Pause the first scope=hostel call until gate resolves
+      // Pause the first (unfiltered) hostel call until gate resolves
       const originalFetch = api.fetchMock.getMockImplementation()!;
       let intercepted = false;
       api.fetchMock.mockImplementation(async (input, init) => {
         const url = String(input);
-        if (url.includes('scope=hostel') && !intercepted) {
+        if (url.includes('/feeds/hostel?') && !url.includes('status=') && !intercepted) {
           intercepted = true;
           await gate;
         }
@@ -746,9 +766,10 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
 
       renderAt('/feed');
 
-      // Now switch scope to "my wing", triggering the faster second call
-      const wingRadio = await screen.findByRole('radio', { name: /my wing/i });
-      await user.click(wingRadio);
+      // Now change the status filter, triggering the faster second call
+      const statusSelect = await screen.findByLabelText(/^status$/i, { selector: 'select' });
+      await waitFor(() => expect(statusSelect).not.toBeDisabled());
+      await user.selectOptions(statusSelect, 'submitted');
 
       // Call 2 completes and displays new fresh complaint
       expect(await screen.findByText('New Fresh Wing Complaint')).toBeInTheDocument();
@@ -1161,48 +1182,6 @@ describe('Campus Public Feed (Dev Task B Takeover)', () => {
 
       // Change status
       await user.selectOptions(screen.getByLabelText(/^status$/i, { selector: 'select' }), 'submitted');
-
-      // Resets to Page 1
-      expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
-    });
-
-    it('returns to page 1 when changing scope on page 3', async () => {
-      const user = userEvent.setup();
-      const items = Array.from({ length: 30 }, (_, i) => ({
-        id: 1300 - i,
-        title: `Item Gamma ${1300 - i}`,
-        department_id: 2,
-        department_name: 'IT Services',
-        status: 'submitted',
-        created_at: new Date(2026, 9, 28, 12, 0, 0 - i).toISOString(),
-        updated_at: new Date(2026, 9, 28, 12, 0, 0 - i).toISOString(),
-        reopen_count: 0,
-      }));
-
-      mockApi({
-        ...baseHandlers,
-        'GET /api/v1/feeds/departments/2': (req) => {
-          const limit = Number(req.url.searchParams.get('limit') || 10);
-          return {
-            body: items.slice(0, limit),
-            headers: { 'X-Total-Count': '30' },
-          };
-        },
-        'GET /api/v1/feeds/departments/3': () => ({ body: [], headers: { 'X-Total-Count': '0' } }),
-        'GET /api/v1/feeds/hostel': () => ({ body: [], headers: { 'X-Total-Count': '0' } }),
-      });
-
-      renderAt('/feed');
-      expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();
-
-      // Navigate to page 3
-      await user.click(screen.getByRole('button', { name: /next/i }));
-      expect(await screen.findByText('Page 2 of 3')).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: /next/i }));
-      expect(await screen.findByText('Page 3 of 3')).toBeInTheDocument();
-
-      // Change scope
-      await user.click(screen.getByRole('radio', { name: /my wing/i }));
 
       // Resets to Page 1
       expect(await screen.findByText('Page 1 of 3')).toBeInTheDocument();

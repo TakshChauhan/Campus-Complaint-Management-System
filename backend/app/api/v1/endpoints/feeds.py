@@ -7,12 +7,13 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.dependencies.auth import require_any_authenticated
 from app.models.user import User
-from app.schemas.public_feed import FeedItem, HostelFeedItem
-from app.services.public_feed_service import get_feed_item, list_department_feed, list_hostel_feed
+from app.schemas.public_feed import FeedItem, HostelFeedItem, MyHmcGroupResponse
+from app.services.public_feed_service import (
+    describe_student_group, get_feed_item, list_department_feed, list_hostel_feed,
+)
 
 router = APIRouter(prefix="/feeds", tags=["Public Complaint Feeds"])
-StatusFilter = Literal["submitted", "in_progress", "resolved", "reopened"]
-FeedScope = Literal["hostel", "wing", "floor"]
+StatusFilter = Literal["submitted", "in_progress", "resolved", "reopened", "rejected"]
 
 
 @router.get(
@@ -44,20 +45,20 @@ def read_department_feed(
 @router.get(
     "/hostel",
     response_model=list[HostelFeedItem],
-    summary="Browse published complaints in the caller's hostel (students) or any hostel (Hostel staff/admin)",
+    summary="Browse published hostel complaints: the caller's HMC group (students) or any hostel (Hostel staff/admin)",
     description=(
-        "Model 2. Verified residents see published complaints located in their own hostel, narrowed by "
-        "scope=hostel|wing|floor (default hostel), and cannot select a hostel. Hostel-department staff and "
-        "admins see every hostel, may filter by hostel_id, and cannot use scope."
+        "Verified residents see published complaints on the floors of their own HMC group (their wing "
+        "pair on their floor level), derived on the server from the verified residence; they cannot "
+        "select a hostel or group. Hostel-department staff and admins see every hostel and may filter by "
+        "hostel_id. The Sprint 4 scope=hostel|wing|floor parameter was removed (FINAL, Nov 2026)."
     ),
     responses={
-        403: {"description": "residence_not_verified, hostel_selection_forbidden, scope_selection_forbidden, or unauthorized staff"},
+        403: {"description": "residence_not_verified, hmc_group_unavailable, hostel_selection_forbidden, or unauthorized staff"},
         404: {"description": "Hostel department missing/inactive, or hostel_not_found"},
     },
 )
 def read_hostel_feed(
     response: Response,
-    scope: FeedScope | None = Query(None, description="Students only: hostel (default), wing or floor"),
     hostel_id: int | None = Query(None, gt=0, le=2_147_483_647),
     status_filter: StatusFilter | None = Query(None, alias="status"),
     limit: int = Query(20, ge=1, le=100),
@@ -66,11 +67,24 @@ def read_hostel_feed(
     current_user: User = Depends(require_any_authenticated),
 ) -> list[HostelFeedItem]:
     items, total = list_hostel_feed(
-        db, current_user, hostel_id=hostel_id, scope=scope, status_filter=status_filter,
+        db, current_user, hostel_id=hostel_id, status_filter=status_filter,
         limit=limit, offset=offset,
     )
     response.headers["X-Total-Count"] = str(total)
     return items
+
+
+@router.get(
+    "/hostel/group",
+    response_model=MyHmcGroupResponse,
+    summary="The caller's own HMC group and hostel-feed access status",
+    description="Derived from the verified residence on the server. Never lists or reveals other groups.",
+)
+def read_my_hmc_group(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_any_authenticated),
+) -> MyHmcGroupResponse:
+    return describe_student_group(db, current_user)
 
 
 @router.get(

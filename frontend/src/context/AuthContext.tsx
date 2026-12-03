@@ -17,11 +17,13 @@ import {
   getStoredToken,
   removeStoredTokenIf,
   setSessionToken,
+  StaleSessionError,
   storeToken,
   TOKEN_KEY,
   UNAUTHORIZED_EVENT,
   UnauthorizedDetail,
 } from '../api/client';
+import { updateMyProfileApi } from '../api/users';
 import { isTokenExpired, readTokenExpiry, readTokenSubject } from '../lib/jwt';
 import { generatePkceChallenge, generatePkceVerifier } from '../utils/crypto';
 
@@ -54,6 +56,13 @@ interface AuthContextValue {
   register: (payload: RegisterPayload) => Promise<UserSafeResponse>;
   logout: (reason?: SessionNotice) => void;
   refreshProfile: () => Promise<void>;
+  /**
+   * Change the signed-in user's name (PATCH /users/me). The request is pinned to
+   * the token of the account that started the edit; if this tab switched to a
+   * different account meanwhile, the result is not applied and StaleSessionError
+   * is thrown.
+   */
+  updateProfile: (changes: { name: string }) => Promise<UserSafeResponse>;
   /** Re-check the stored session after a network/server failure (status 'unreachable'). */
   retrySession: () => void;
 }
@@ -96,6 +105,7 @@ export function isTrustedGoogleMessage(
 export function homePathForRole(role: UserRole): string {
   if (role === 'admin') return '/admin';
   if (role === 'staff') return '/staff';
+  if (role === 'hmc') return '/hmc';
   return '/dashboard';
 }
 
@@ -624,6 +634,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(profile);
   }, []);
 
+  const updateProfile = useCallback(async (changes: { name: string }) => {
+    const token = tokenRef.current;
+    const owner = userRef.current;
+    if (!token || !owner) throw new StaleSessionError();
+    const profile = await updateMyProfileApi(changes, token);
+    // Apply only to the account that made the change (also after a same-account
+    // token replacement); a different account in this tab never sees it.
+    if (!userRef.current || userRef.current.id !== profile.id || profile.id !== owner.id) {
+      throw new StaleSessionError();
+    }
+    userRef.current = profile;
+    setUser(profile);
+    return profile;
+  }, []);
+
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const value = useMemo<AuthContextValue>(
@@ -638,9 +663,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       logout,
       refreshProfile,
+      updateProfile,
       retrySession,
     }),
-    [status, user, notice, clearNotice, login, loginWithGoogle, linkGoogleAccount, register, logout, refreshProfile, retrySession],
+    [status, user, notice, clearNotice, login, loginWithGoogle, linkGoogleAccount, register, logout, refreshProfile, updateProfile, retrySession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
