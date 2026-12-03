@@ -2,7 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext';
 import { getDepartmentsApi } from '../api/departments';
 import { getHostelLocationsApi } from '../api/locations';
-import { getDepartmentFeedApi, getHostelFeedApi } from '../api/feeds';
+import {
+  getDepartmentFeedApi,
+  getHostelFeedApi,
+  getMyHmcGroupApi,
+  hmcGroupLabel,
+  MyHmcGroupResponse,
+} from '../api/feeds';
+import { Link } from '../lib/router';
 import { errorMessage } from '../api/client';
 import { Department, FeedItem, HostelFeedItem, HostelNode } from '../types';
 import { Alert, Button, EmptyState, Icon, PageHeader, Panel, Skeleton, StatusBadge } from '../components/ui';
@@ -22,11 +29,12 @@ export default function CampusFeedPage() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [locations, setLocations] = useState<HostelNode[]>([]);
   const [metaLoading, setMetaLoading] = useState(true);
+  // Students: their own HMC group, decided by the backend from the verified residence.
+  const [groupInfo, setGroupInfo] = useState<MyHmcGroupResponse | null>(null);
 
   // Filter state
   const [selectedDeptId, setSelectedDeptId] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
-  const [selectedScope, setSelectedScope] = useState<'hostel' | 'wing' | 'floor'>('hostel');
   const [selectedHostelId, setSelectedHostelId] = useState<string>('all');
 
   // Pagination state
@@ -51,19 +59,22 @@ export default function CampusFeedPage() {
 
     Promise.allSettled([
       getDepartmentsApi(controller.signal),
-      getHostelLocationsApi(controller.signal),
+      // Only staff/admin filter by hostel; students never choose a hostel or group.
+      isStaffOrAdmin ? getHostelLocationsApi(controller.signal) : Promise.resolve([] as HostelNode[]),
+      isStaffOrAdmin ? Promise.resolve(null) : getMyHmcGroupApi(controller.signal),
     ])
-      .then(([deptRes, locRes]) => {
+      .then(([deptRes, locRes, groupRes]) => {
         if (controller.signal.aborted) return;
         if (deptRes.status === 'fulfilled') setDepartments(deptRes.value);
         if (locRes.status === 'fulfilled') setLocations(locRes.value);
+        setGroupInfo(groupRes.status === 'fulfilled' ? groupRes.value : null);
       })
       .finally(() => {
         if (!controller.signal.aborted) setMetaLoading(false);
       });
 
     return () => controller.abort();
-  }, []);
+  }, [isStaffOrAdmin]);
 
   // Determine if a department is the Hostel department
   const isHostelDepartment = useCallback(
@@ -91,7 +102,20 @@ export default function CampusFeedPage() {
 
     const statusParam = selectedStatus !== 'all' ? selectedStatus : undefined;
     const numericHostelId = isStaffOrAdmin && selectedHostelId !== 'all' ? Number(selectedHostelId) : undefined;
-    const scopeParam = isStaffOrAdmin ? undefined : selectedScope;
+    // When the group lookup already explains why a student has no hostel
+    // access, the feed's 403 is expected and the group notice is shown instead.
+    const explained = !isStaffOrAdmin && groupInfo !== null;
+    const hostelNoticeFor = (code: unknown, status?: number): string | null | undefined => {
+      if (code === 'residence_not_verified' || code === 'hmc_group_unavailable') {
+        if (explained) return null;
+        return code === 'hmc_group_unavailable'
+          ? 'Hostel complaints are not available for your floor yet.'
+          : 'Hostel complaints require a verified student residence.';
+      }
+      if (status === 401) return 'Authentication required to view hostel complaints.';
+      if (status === 403) return 'Hostel complaints are restricted for your account.';
+      return undefined;
+    };
 
     async function fetchFeed() {
       try {
@@ -101,7 +125,6 @@ export default function CampusFeedPage() {
           if (dept && isHostelDepartment(dept)) {
             try {
               const res = await getHostelFeedApi({
-                scope: scopeParam,
                 hostelId: numericHostelId,
                 status: statusParam,
                 limit: PAGE_SIZE,
@@ -116,8 +139,9 @@ export default function CampusFeedPage() {
               if (controller.signal.aborted || currentReqId !== requestIdRef.current) return;
               const raw = (err as { rawDetail?: unknown })?.rawDetail as Record<string, unknown> | undefined;
               const code = (raw?.detail as Record<string, unknown> | undefined)?.code ?? raw?.code;
-              if (code === 'residence_not_verified') {
-                setHostelFeedNotice('Hostel complaints require a verified student residence.');
+              const notice = hostelNoticeFor(code);
+              if (notice !== undefined && (code === 'residence_not_verified' || code === 'hmc_group_unavailable')) {
+                setHostelFeedNotice(notice);
                 setFeedItems([]);
                 setTotalCount(0);
                 setTotalPages(1);
@@ -162,7 +186,6 @@ export default function CampusFeedPage() {
           if (hasHostelDept || departments.length === 0) {
             try {
               const hostelRes = await getHostelFeedApi({
-                scope: scopeParam,
                 hostelId: undefined,
                 status: statusParam,
                 limit: MAX_FEED_ITEMS,
@@ -175,15 +198,9 @@ export default function CampusFeedPage() {
               const raw = (err as { rawDetail?: unknown })?.rawDetail as Record<string, unknown> | undefined;
               const code = (raw?.detail as Record<string, unknown> | undefined)?.code ?? raw?.code;
               const status = (err as { status?: number }).status;
-              if (code === 'residence_not_verified') {
-                setHostelFeedNotice('Hostel complaints require a verified student residence.');
-              } else if (status === 401) {
-                setHostelFeedNotice('Authentication required to view hostel complaints.');
-              } else if (status === 403) {
-                setHostelFeedNotice('Hostel complaints are restricted for your account.');
-              } else {
-                throw err;
-              }
+              const notice = hostelNoticeFor(code, status);
+              if (notice === undefined) throw err;
+              setHostelFeedNotice(notice);
             }
           }
 
@@ -259,7 +276,6 @@ export default function CampusFeedPage() {
   }, [
     selectedDeptId,
     selectedStatus,
-    selectedScope,
     selectedHostelId,
     page,
     reloadKey,
@@ -267,6 +283,7 @@ export default function CampusFeedPage() {
     metaLoading,
     isHostelDepartment,
     isStaffOrAdmin,
+    groupInfo,
   ]);
 
   const handleDeptChange = (deptId: string) => {
@@ -280,11 +297,6 @@ export default function CampusFeedPage() {
     setPage(1);
   };
 
-  const handleScopeChange = (scope: 'hostel' | 'wing' | 'floor') => {
-    setSelectedScope(scope);
-    setPage(1);
-  };
-
   const handleHostelChange = (hostelId: string) => {
     setSelectedHostelId(hostelId);
     setPage(1);
@@ -293,7 +305,6 @@ export default function CampusFeedPage() {
   const resetFilters = () => {
     setSelectedDeptId('all');
     setSelectedStatus('all');
-    setSelectedScope('hostel');
     setSelectedHostelId('all');
     setPage(1);
   };
@@ -301,14 +312,13 @@ export default function CampusFeedPage() {
   const isFilterActive =
     selectedDeptId !== 'all' ||
     selectedStatus !== 'all' ||
-    (!isStaffOrAdmin && selectedScope !== 'hostel') ||
     (isStaffOrAdmin && isHostelDeptSelected && selectedHostelId !== 'all');
 
   return (
     <div>
       <PageHeader
         title="Campus Public Feed"
-        description="Browse published complaints across campus departments and hostels. Student identities are strictly protected."
+        description="Published complaints from across campus. Student names and emails are never shown."
         actions={
           <Button
             variant="secondary"
@@ -320,14 +330,6 @@ export default function CampusFeedPage() {
           </Button>
         }
       />
-
-      {/* Privacy Protection Banner */}
-      <div className="feed-privacy-banner" role="status">
-        <Icon name="shield" size={18} />
-        <div>
-          <strong>Student Privacy Guaranteed:</strong> Personal identifiers (names, email addresses, and roll numbers) are never exposed on public feeds.
-        </div>
-      </div>
 
       {/* Filter and Control Toolbar */}
       <section className="feed-toolbar" aria-label="Feed filters">
@@ -367,36 +369,6 @@ export default function CampusFeedPage() {
             </select>
           </div>
 
-          {/* Student Scope Selector */}
-          {!isStaffOrAdmin && (
-            <div className="feed-filter-group" role="radiogroup" aria-label="Hostel feed scope">
-              <label id="feed-scope-label">Scope</label>
-              <div className="feed-scope-options" style={{ display: 'flex', gap: 'var(--space-2)' }}>
-                {(['hostel', 'wing', 'floor'] as const).map((sc) => {
-                  const label = sc === 'hostel' ? 'Hostel' : sc === 'wing' ? 'My Wing' : 'My Floor';
-                  return (
-                    <label
-                      key={sc}
-                      className={`btn btn--sm ${selectedScope === sc ? 'btn--primary' : 'btn--secondary'}`}
-                      style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
-                    >
-                      <input
-                        type="radio"
-                        name="feedScope"
-                        value={sc}
-                        checked={selectedScope === sc}
-                        onChange={() => handleScopeChange(sc)}
-                        style={{ position: 'absolute', opacity: 0, width: 0, height: 0 }}
-                        aria-label={label}
-                      />
-                      {label}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {/* Staff and Admin Hostel Selector */}
           {isStaffOrAdmin && isHostelDeptSelected && (
             <div className="feed-filter-group">
@@ -435,6 +407,9 @@ export default function CampusFeedPage() {
           )}
         </div>
       </section>
+
+      {/* Student: which HMC group's hostel complaints are shown, or why none are */}
+      {!isStaffOrAdmin && groupInfo ? <HmcGroupStrip info={groupInfo} /> : null}
 
       {/* Notice Alert if any */}
       {hostelFeedNotice && (
@@ -568,5 +543,42 @@ export default function CampusFeedPage() {
         </nav>
       )}
     </div>
+  );
+}
+
+const RESIDENCE_NOTICES: Partial<Record<MyHmcGroupResponse['access'], string>> = {
+  residence_missing: 'Add your hostel residence in Profile to see complaints from your HMC group.',
+  residence_pending: 'Your residence is waiting for Hostel staff to verify it. Hostel complaints appear once it is verified.',
+  residence_rejected: 'Your residence was not approved. Update it in Profile to see hostel complaints.',
+  residence_unverified: 'Your residence needs to be verified again before hostel complaints can be shown.',
+};
+
+/** Compact one-line label for the student's own HMC group, or a short notice. */
+function HmcGroupStrip({ info }: { info: MyHmcGroupResponse }) {
+  if (info.access === 'available' && info.group) {
+    return (
+      <p className="feed-group-label" title={info.group.name}>
+        <Icon name="building" size={16} />
+        <span>
+          <strong>My Hostel Feed</strong> — {hmcGroupLabel(info.group)}
+          <span className="feed-group-label__hostel"> · {info.group.hostel_name}</span>
+        </span>
+      </p>
+    );
+  }
+  if (info.access === 'group_unavailable') {
+    return (
+      <Alert tone="info" className="mb-4">
+        Hostel complaints are not available for your floor yet because it has no HMC group. Campus-wide
+        complaints are still shown. Please contact Hostel staff.
+      </Alert>
+    );
+  }
+  const message = RESIDENCE_NOTICES[info.access];
+  if (!message) return null;
+  return (
+    <Alert tone="info" className="mb-4">
+      {message} <Link to="/profile">Go to Profile</Link>
+    </Alert>
   );
 }

@@ -44,6 +44,7 @@ from app.services.duplicate_service import (
     find_similar,
     visible_duplicate_candidates,
 )
+from app.services.hmc_service import member_can_view
 from app.services.hostel_scope_service import apply_scope, get_staff_scope
 from app.services.suggestion_service import SuggestionService
 
@@ -264,6 +265,9 @@ def read_complaint_status_history(
 
     elif current_user.role == "admin":
         allowed = True
+
+    elif current_user.role == "hmc":
+        allowed = member_can_view(db, current_user, complaint)
 
     else:
         allowed = False
