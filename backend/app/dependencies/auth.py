@@ -52,6 +52,32 @@ def get_current_user(
             detail="User account is deactivated",
         )
 
+    # Invalidate sessions issued before a password reset
+    token_iat = payload.get("iat")
+    if token_iat is not None:
+        from app.models.password_reset_token import PasswordResetToken
+        from datetime import timezone
+
+        latest_revocation = (
+            db.query(PasswordResetToken.used_at)
+            .filter(
+                PasswordResetToken.user_id == user.id,
+                PasswordResetToken.used_at.is_not(None),
+            )
+            .order_by(PasswordResetToken.used_at.desc())
+            .first()
+        )
+        if latest_revocation and latest_revocation[0]:
+            rev_dt = latest_revocation[0]
+            if rev_dt.tzinfo is None:
+                rev_dt = rev_dt.replace(tzinfo=timezone.utc)
+            if token_iat < rev_dt.timestamp():
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Session invalidated due to password change. Please sign in again.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+
     return user
 
 

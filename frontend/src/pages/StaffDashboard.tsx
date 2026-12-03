@@ -45,6 +45,7 @@ import {
 } from '../components/workspace';
 import { Link } from '../lib/router';
 
+import { ComplaintComments } from '../components/ComplaintComments';
 import { useDocumentTitle } from '../hooks/useMediaState';
 
 type ComplaintFilter = 'all' | StaffComplaintStatus;
@@ -1027,7 +1028,15 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
           )}
         </section>
 
-                {/* Comments (PR #123) mount here after #115 and #123 are merged; see docs/integration/PENDING_TEAM_PRS.md. */}
+        <section className="ws-detail__section">
+          {/* Sprint 5 S5-06: keyed so switching complaints starts a fresh thread. */}
+          <ComplaintComments
+            key={complaintDetail.id}
+            complaintId={complaintDetail.id}
+            audience="staff"
+            headingLevel={3}
+          />
+        </section>
       </div>
     ) : null;
 

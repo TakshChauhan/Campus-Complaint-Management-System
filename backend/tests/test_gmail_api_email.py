@@ -24,6 +24,11 @@ def gmail_credentials(monkeypatch):
         "EMAIL_VERIFICATION_URL",
         "https://example.com/verify-email",
     )
+    monkeypatch.setattr(
+        settings,
+        "PASSWORD_RESET_URL",
+        "https://example.com/reset-password",
+    )
 
 
 def test_gmail_verification_delivery():
@@ -85,5 +90,41 @@ def test_gmail_network_failure():
 
         with pytest.raises(EmailDeliveryError):
             GmailApiEmailSender().send_verification_email(
+                "student@dau.ac.in", "Student", "token"
+            )
+
+
+def test_gmail_password_reset_delivery():
+    with patch("app.services.email_service.httpx.Client") as factory:
+        client = factory.return_value.__enter__.return_value
+        client.post.side_effect = [
+            httpx.Response(200, json={"access_token": "test-access"}),
+            httpx.Response(200, json={"id": "message-id"}),
+        ]
+
+        GmailApiEmailSender().send_password_reset_email(
+            "student@dau.ac.in", "Student", "test-reset-token"
+        )
+
+        assert client.post.call_count == 2
+        request = client.post.call_args_list[1].kwargs
+        assert request["headers"]["Authorization"] == "Bearer test-access"
+
+        raw = base64.urlsafe_b64decode(request["json"]["raw"])
+        message = BytesParser(policy=policy.default).parsebytes(raw)
+        assert message["To"] == "student@dau.ac.in"
+        assert "Reset your CCMS password" in message["Subject"]
+        assert "test-reset-token" in message.get_body(
+            preferencelist=("plain",)
+        ).get_content()
+
+
+def test_gmail_password_reset_failure():
+    with patch("app.services.email_service.httpx.Client") as factory:
+        client = factory.return_value.__enter__.return_value
+        client.post.side_effect = [httpx.Response(500)]
+
+        with pytest.raises(EmailDeliveryError):
+            GmailApiEmailSender().send_password_reset_email(
                 "student@dau.ac.in", "Student", "token"
             )
