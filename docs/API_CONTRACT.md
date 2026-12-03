@@ -1139,15 +1139,158 @@ Extends `PATCH /api/v1/staff/complaints/{complaint_id}/status` (6.9) so authoriz
 - `status=rejected` is supported in the status query filter on `GET /api/v1/staff/complaints`, `GET /api/v1/admin/complaints`, `GET /api/v1/feeds/departments/{department_id}`, and `GET /api/v1/feeds/hostel`.
 
 **Errors:** `401` unauthenticated; `403` non-staff (including students/admins) or staff without department; `404` complaint not found or outside staff department/hostel scope; `409` disallowed transition (e.g., from `resolved` or already `rejected`) or concurrent change; `422` missing/blank/over-length reason or extra body fields.
-### 7.16–7.18 Reserved for pending Sprint 5 work
 
-- 7.16 Complaint comments — added by PR #115 when it is merged.
+### 7.16 Complaint comments — Sprint 5 (S5-05, User Story 6) [MAIN after S5-01 + S5-05 merge]
+
+A message thread on one complaint between the student who raised it and the staff handling it. Comments are **append-only** (no edit, no delete, for NFR-8 auditability) and stay open in **every** status, including `resolved` and `rejected`, so a student can always ask why.
+
+| Method | Path | Who | Success |
+| --- | --- | --- | --- |
+| GET | `/api/v1/complaints/{complaint_id}/comments` | Student who owns the complaint | `200 CommentOut[]` + `X-Total-Count` |
+| POST | `/api/v1/complaints/{complaint_id}/comments` | Student who owns the complaint | `201 CommentOut` |
+| GET | `/api/v1/staff/complaints/{complaint_id}/comments` | Staff of the complaint's department; Hostel staff only for their assigned hostels (S4-04) | `200 CommentOut[]` + `X-Total-Count` |
+| POST | `/api/v1/staff/complaints/{complaint_id}/comments` | Same as the staff GET | `201 CommentOut` |
+
+**Access:** each route loads the complaint with the same function as its detail route (`load_owned_complaint` for 6.3, `load_department_complaint` for 6.8), so a comment route never sees more than the matching detail route.
+
+- No or invalid bearer token → `401`.
+- Any other signed-in user → `404 {"detail": "Complaint not found."}`, the same answer as for an ID that does not exist. This covers another student, staff of another department, Hostel staff outside their hostels or with no hostels, staff with no department, a student on the staff route, staff on the owner route, and admins (admin access to comments is not in v1).
+- A deactivated account gets `403` (API-wide rule, section 2).
+
+**Request (POST):**
+
+```ts
+interface CommentCreate {
+  body: string;   // stripped; must then be 1–1000 characters
+}
+```
+
+Unknown fields are rejected (`422`). A blank or whitespace-only body, one containing null characters (`\u0000`), or one over 1000 characters after stripping, gives `422`.
+
+**List query parameters (GET):** `limit` (default `50`, `1`–`100`), `offset` (default `0`, `0`–`2,147,483,647`). Out-of-range values give `422`. `X-Total-Count` is the total number of comments on the complaint. Comments are ordered **oldest first** (`created_at`, then `id`).
+
+**Response:**
+
+```ts
+interface CommentOut {
+  id: number;
+  body: string;
+  created_at: string;                          // ISO 8601
+  author_role: 'student' | 'staff' | 'admin';
+  author_name: string;
+  is_mine: boolean;                            // true when the caller wrote it
+}
+```
+
+```json
+[
+  {"id": 7, "body": "Is there an update?", "created_at": "2026-11-18T10:02:11Z",
+   "author_role": "student", "author_name": "Asha Patel", "is_mine": true},
+  {"id": 9, "body": "Plumber is visiting at 4 pm.", "created_at": "2026-11-18T11:40:03Z",
+   "author_role": "staff", "author_name": "Hostel Office", "is_mine": false}
+]
+```
+
+**Privacy:** a comment never carries the author's email, user id or the complaint id. Comments never appear in any feed response (7.7, 7.8, 7.11.9), in complaint detail (6.3, 6.8) or in status history (6.6).
+
+**Storage:** table `complaint_comments` (migration `0015_complaint_comments`, S5-01): `body` has a database check of 1–1000 characters; foreign keys to `complaints` and `users` are `ON DELETE RESTRICT`; index on `(complaint_id, created_at, id)`.
+
+**Not supported:** `PATCH` or `DELETE` on a comment (`405` on the collection, `404` on any `/comments/{id}` path).
+
+### 7.17–7.18 Reserved for pending Sprint 5 work
+
 - 7.17 Complaint feedback (student API) — proposed separately in `patches/07-proposed-feedback-backend.diff`, for review by Yash and Rushil.
 - 7.18 Admin feedback summary — added by PR #116 when it is merged.
 
-### 7.19 Reserved — password recovery (PR #117, pending)
+### 7.19 Password reset and change password — Sprint 5 (S5-25) `[MAIN]`
 
-Section number reserved for the forgot/reset-password routes in PR #117. That PR is not part of this release candidate; its routes are documented in the PR itself until it is approved and merged.
+#### `POST /api/v1/auth/forgot-password` — `[MAIN]`
+
+Requests a single-use password reset link sent to the user's university email address. Always returns `202 Accepted` with a neutral response to prevent user account enumeration. Email delivery is executed asynchronously off the synchronous request path via a background worker queue with internal retries.
+
+**Access:** Public (`auth: false`).\
+**Rate limiting:**
+- **Per-email address limit:** Enforces at most 3 reset emails dispatched per address per hour (sliding window). Applies equally to registered and unregistered emails. Additional requests for that address are silently suppressed and continue to return the identical neutral `202 Accepted` response to prevent email enumeration via status or response timing.
+- **Per-IP endpoint limit:** The recovery endpoint is protected by a dedicated per-IP rate limiter (at most 30 recovery requests per 60 seconds per IP address, separate from normal login traffic). Exceeding this limit returns `429 Too Many Requests`.\
+**Request:**
+```json
+{
+  "email": "student@dau.ac.in"
+}
+```
+**Response: `202 Accepted`**
+```json
+{
+  "message": "If this email address is registered, password reset instructions have been sent."
+}
+```
+**Errors:**
+- `422 Unprocessable Entity`: Invalid email format.
+- `429 Too Many Requests`: Rate limit exceeded on recovery IP endpoint (`"Rate limit exceeded: 30 requests per 60s"`).
+
+---
+
+#### `POST /api/v1/auth/reset-password` — `[MAIN]`
+
+Resets the user's password using the single-use token received in the password reset email.
+
+**Access:** Public (`auth: false`).\
+**Token rules:**
+- Tokens are cryptographically secure, single-use, and valid for 30 minutes from generation.
+- The raw token is sent only in the email link; the database stores only the SHA-256 hash.
+- Upon successful password reset, the used token is marked `used_at = now()`, and all other outstanding (unused/unexpired) reset tokens for that user are expired (`expires_at = now()`).
+- All active login sessions (JWT bearer tokens) issued prior to the password reset or password change are immediately invalidated (`401 Unauthorized` on subsequent requests). Simply requesting additional password reset links does not invalidate existing login sessions.
+- Google-only accounts (users registered via Google OAuth who initially have no local password) can set a local password through this reset flow; their existing Google identity link (`UserExternalIdentity`) is preserved so both Google and password logins remain enabled.
+- New passwords must be at least 8 characters, at most 72 UTF-8 bytes, and cannot be purely whitespace.
+
+**Request:**
+```json
+{
+  "token": "raw-urlsafe-reset-token-here",
+  "password": "NewSecurePassword123"
+}
+```
+**Response: `200 OK`**
+```json
+{
+  "message": "Password has been successfully reset. You can now log in with your new password."
+}
+```
+**Errors:**
+- `400 Bad Request`: Invalid, expired, or previously used token (`"Invalid or expired password reset token."`).
+- `422 Unprocessable Entity`: Password validation error (less than 8 chars, exceeds 72 bytes, or all whitespace).
+- `429 Too Many Requests`: Rate limit exceeded.
+
+---
+
+#### `POST /api/v1/users/me/change-password` — `[MAIN]`
+
+Changes the password for the currently authenticated user.
+
+**Access:** Authenticated (`role: student | staff | admin | hmc`). Requires valid Bearer token (`401` if unauthenticated).\
+**Rules:**
+- Requires verifying the caller's `current_password`.
+- Rejects new password if it is identical to `current_password`.
+- Applies standard password constraints (min 8 chars, max 72 bytes, not all whitespace).
+- Inactivates all outstanding password reset tokens for the user and invalidates prior login sessions upon successful change.
+
+**Request:**
+```json
+{
+  "current_password": "OldPassword123",
+  "new_password": "NewSecurePassword123"
+}
+```
+**Response: `200 OK`**
+```json
+{
+  "message": "Password changed successfully."
+}
+```
+**Errors:**
+- `400 Bad Request`: Incorrect current password (`"Incorrect current password."`) or new password identical to current (`"New password cannot be the same as the current password."`).
+- `401 Unauthorized`: Missing, expired, or invalid session token.
+- `422 Unprocessable Entity`: New password validation error.
 
 ### 7.20 `GET /api/v1/admin/complaints` and `GET /api/v1/admin/complaints/{complaint_id}` — FINAL
 
@@ -1254,6 +1397,22 @@ Errors:
 
 The admin role can never be created here. Admins (and staff for special cases) can still be created with `create_staff_user`.
 
+
+### 7.17 Complaint feedback — PROPOSED (S5-08)
+
+Routes:
+- `GET /api/v1/complaints/{complaint_id}/feedback`
+- `POST /api/v1/complaints/{complaint_id}/feedback`
+
+Only the authenticated student who owns the complaint may read or submit feedback. Missing and another student's complaints both return `404`; non-student roles return `403`; missing authentication returns `401`.
+
+- **GET:** returns the feedback object or JSON `null` if none exists.
+- **POST:** accepts a strict integer rating from 1 through 5 and an optional comment trimmed before the 500-character limit is applied. Whitespace-only comments become `null`.
+- Submission is accepted only while the complaint is `resolved`; other statuses return `409`.
+- One feedback record is allowed per complaint for its lifetime, including after reopen/re-resolve. The unique `complaint_id` constraint guards concurrent submissions; an integrity conflict is rolled back and returned as `409`.
+
+This API remains **PROPOSED** until PR #163 is reviewed and merged. The feedback table is provided by migration `0016_complaint_feedback` (PR #110); no new migration is required.
+
 ## 8. Privacy rules
 
 1. A private complaint is visible only to its creator, authorized staff of its assigned department and admins. It never appears in a student/public feed or in another student's duplicate suggestions.
@@ -1347,3 +1506,61 @@ Some manual `422` errors (e.g. reversed `date_from`/`date_to`) use a string `det
 - **This document is the canonical API contract** (v3 merged in PR #43). Contract changes are made through a PR approved by Taksh; no route, request/response field, access rule or error code is final until merged.
 - When a `[S3-PLANNED]` route merges, the same PR (or a follow-up docs PR approved by Taksh) changes its tag to `[MAIN]` and corrects any detail that differs from the implementation.
 - Backend route owners confirm paths, bodies, schemas, permissions, filters and errors against code and OpenAPI; frontend owners add typed API functions and screens only when the matching backend route is `[MAIN]`.
+
+### 7.18 `GET /api/v1/admin/metrics/feedback` - [MAIN]
+
+**Access:** Active administrators only. `401` for missing/invalid token; `403` for non-admin users.
+
+**Request:** No parameters.
+
+**Response:** `200 FeedbackMetricsResponse`.
+
+```ts
+interface DepartmentFeedbackSummary {
+  department_id: number;
+  department_name: string;
+  count: number;
+  average_rating: number | null;
+}
+
+interface FeedbackMetricsResponse {
+  count: number;
+  average_rating: number | null;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+  by_department: DepartmentFeedbackSummary[];
+}
+```
+
+**Example response:**
+
+```json
+{
+  "count": 4,
+  "average_rating": 4.25,
+  "distribution": {
+    "1": 0,
+    "2": 1,
+    "3": 0,
+    "4": 0,
+    "5": 3
+  },
+  "by_department": [
+    {
+      "department_id": 1,
+      "department_name": "IT",
+      "count": 4,
+      "average_rating": 4.25
+    }
+  ]
+}
+```
+
+**Rules:**
+- Distribution always contains all five rating buckets (1-5), including zero counts.
+- Overall and department averages are rounded to two decimal places.
+- Overall average is `null` when there is no feedback.
+- Empty result returns `count: 0`, `average_rating: null`, all buckets as `0`, and `by_department: []`.
+- `by_department` contains only departments with feedback.
+- All summary values are calculated from one database query.
+
+**Errors:** `401 Unauthorized`; `403 Forbidden`.

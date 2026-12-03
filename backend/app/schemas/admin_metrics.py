@@ -1,6 +1,6 @@
-"""Response schemas for administrator complaint metrics."""
+﻿"""Response schemas for administrator complaint metrics."""
 
-from typing import Literal, List, Optional
+from typing import Literal, List, Optional, Dict
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -71,3 +71,16 @@ class HostelResolutionMetricsResponse(BaseModel):
     )
 
     model_config = ConfigDict(from_attributes=True)
+
+class DepartmentFeedbackSummary(BaseModel):
+    department_id: int = Field(..., gt=0)
+    department_name: str
+    count: int = Field(..., ge=0)
+    average_rating: Optional[float] = None
+
+
+class FeedbackMetricsResponse(BaseModel):
+    count: int = Field(..., ge=0)
+    average_rating: Optional[float] = None
+    distribution: Dict[int, int]
+    by_department: List[DepartmentFeedbackSummary]

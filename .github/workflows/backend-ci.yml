@@ -121,12 +121,18 @@ jobs:
           import sys
           import xml.etree.ElementTree as ET
 
+          s4_08_names = {
+              "test_postgresql_two_staff_same_status_update_gives_one_200_and_one_409",
+              "test_postgresql_many_staff_racing_on_one_complaint_give_exactly_one_success",
+              "test_postgresql_racing_updates_on_different_complaints_both_succeed",
+          }
           cases = [
               case for case in ET.parse("postgresql-tests.xml").getroot().iter("testcase")
               if case.get("classname", "").endswith("test_postgresql_concurrency")
+              and case.get("name", "").split("[", 1)[0] in s4_08_names
           ]
           ran = [case for case in cases if case.find("skipped") is None]
           print(f"S4-08 concurrency tests: {len(ran)} ran, {len(cases) - len(ran)} skipped")
           if len(cases) != 5 or len(ran) != 5:
-              sys.exit("Expected all 5 PostgreSQL concurrency tests to run and pass; none may be skipped.")
+              sys.exit("Expected all 5 S4-08 PostgreSQL concurrency cases to run and pass; none may be skipped.")
           EOF
