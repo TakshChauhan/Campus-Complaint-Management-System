@@ -197,16 +197,25 @@ describe('Profile Connected Accounts and Google account linking', () => {
     renderAt('/profile');
 
     const connectBtn = await screen.findByRole('button', { name: /connect google account/i });
-    await user.click(connectBtn);
+   await user.click(connectBtn);
 
-    // Simulate popup posting error message back to opener
-    dispatchPopupMessage(popupMock, {
-      type: GOOGLE_LINK_MESSAGE_ERROR,
-      error: 'The Google account email does not match your CCMS university email.',
-    });
+// Wait for Google linking setup to complete
+await waitFor(() => {
+  expect(popupMock.location.href).toBe(
+    'https://accounts.google.com/o/oauth2/v2/auth?mock=link'
+  );
+});
 
-    expect(
-      await screen.findByText('The Google account email does not match your CCMS university email.')
-    ).toBeInTheDocument();
+// Simulate popup posting error message back to opener
+dispatchPopupMessage(popupMock, {
+  type: GOOGLE_LINK_MESSAGE_ERROR,
+  error: 'The Google account email does not match your CCMS university email.',
+});
+
+expect(
+  await screen.findByText(
+    'The Google account email does not match your CCMS university email.'
+  )
+).toBeInTheDocument();
   });
 });
