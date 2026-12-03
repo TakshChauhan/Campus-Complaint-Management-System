@@ -2,7 +2,7 @@
 
 **Maintainer / QA Owner:** Dev Thakkar (`202401225`, Group 22)  
 **Target Environment:** Staging (`https://campus-complaint-management-system-gamma.vercel.app` & `https://ccms-staging-api.onrender.com`)  
-**Last Updated:** 1 December 2026 (IST)  
+**Last Updated:** 3 December 2026, 10:50 IST  
 
 ---
 
@@ -10,27 +10,18 @@
 
 | Bug ID | GitHub Issue / PR | Component | Observed Behaviour & Reproduction | Severity | Status | Fix / Action Owner |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| **BUG-UAT-01** | `Deployment / Staging` | Render Backend Cold Start | Probing `GET /health` on `https://ccms-staging-api.onrender.com` after idle timed out at `30s` on first request (`2026-12-01 13:20 IST`). Subsequent warm requests (`/health/ready` and `/health`) returned `200 OK` (`database: operational`). | Medium *(Free-tier infra)* | **Observed / Mitigated** | Warm up `/health` **2 minutes before** live demo or UAT session (per Sprint 5 Plan p. 19). |
-| **BUG-UAT-02** | [PR #120](https://github.com/TakshChauhan/Campus-Complaint-Management-System/pull/120) | CORS Middleware (`backend/app/main.py`) | Previously discovered during browser E2E: `PUT` requests (used by Admin Hostel Assignment `/admin/staff/{id}/hostels`) were blocked by browser CORS preflight when frontend and API ran on separate origins (Vercel + Render). | High | **Fixed & Verified** | Merged in #120 (`5594351`); regression check `test_cors_methods.py` prevents recurrence. |
-| **BUG-UAT-03** | [Issue #132](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/132) / [PR #119](https://github.com/TakshChauhan/Campus-Complaint-Management-System/pull/119) | Feedback UI (`FeedbackForm.tsx`, `ComplaintDetailPage.tsx`) | Pre-integration review found: complaint state not reset cleanly across IDs, form shown during failed lookup/before confirmation, weak ownership check, 375px horizontal overflow, and UTF-16 `.length` truncating 350 emoji to 250. | Medium | **Fix Pushed (`cefdbf0`)** | Fixed on PR #119; waiting on S5-08 backend merge (`Patch 07`) and Deep re-review before final staging verification. |
-| **BUG-UAT-04** | [Issue #128](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/128), [#129](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/129) | Comments API & UI (`#115`, `#123`) | Pending validation edge cases (pagination, emoji Unicode length limit, draft retention on failed post) prior to release integration. | Medium | **Open / Tracking** | Yashvi (#128) & Deep (#129) fixing before freeze merge. |
-| **BUG-UAT-05** | [Issue #133](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/133) | Feedback Summary Metrics (`#116`) | Cross-query snapshot inconsistency on concurrent inserts, broken UTF-8 symbols in `adminMetrics.test.tsx`, missing §7.18 contract. | Medium | **Open / Tracking** | Krish (#133) fixing before freeze merge. |
-| **BUG-UAT-06** | [Issue #135](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/135) | Password Recovery (`#117`) | Per-address hourly limits, privacy/log leak checks, conflict resolution with `users.py` / `ProfilePage.tsx`. | High | **Open / Tracking** | Shrey (#135) fixing before freeze merge; gated by security review. |
+| **BUG-UAT-01** | `Deployment / Staging` | Render Backend Cold Start | Probing `GET /health` on `https://ccms-staging-api.onrender.com` after idle timed out at `30s` (`2026-12-01 13:20 IST`). Subsequent warm requests (`/health/ready`, `/health`) returned `HTTP 200 OK` (`database: operational`), re-verified `2026-12-03 10:44 IST`. | Medium *(Free-tier infra)* | **Observed / Mitigated** | Warm up `/health` **2 minutes before** live demo or viva (per Sprint 5 Plan p. 19). |
+| **BUG-UAT-02** | [PR #120](https://github.com/TakshChauhan/Campus-Complaint-Management-System/pull/120) | CORS Middleware (`backend/app/main.py`) | `PUT` requests (Admin Hostel Assignment `/admin/staff/{id}/hostels`) were previously blocked by CORS preflight on cross-origin Vercel + Render. | High | **Fixed & Merged (`5594351`)** | Verified with `test_cors_methods.py` regression guard and Playwright E2E (`#121`). |
+| **BUG-UAT-03** | [Issue #132](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/132) / [PR #119](https://github.com/TakshChauhan/Campus-Complaint-Management-System/pull/119) | Feedback UI (`FeedbackForm.tsx`, `ComplaintDetailPage.tsx`) | Pre-merge review found state leak across complaint IDs, form rendering before lookup confirmation, weak ownership check, 375px rating option overflow, and UTF-16 `.length` truncating 350 emoji to 250. | Medium | **Frontend Fixed & Merged (`527049d`)** | All frontend fixes (`cefdbf0`, `4593a25`) merged into `main`. Live submission waits on backend S5-08 (`PR #163` still open). |
+| **BUG-UAT-04** | [Issue #128](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/128), [#129](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/129) | Comments API & UI (`#115`, `#123`) | Comment pagination, emoji length limits, and draft recovery fixes under review in open PRs `#115` and `#123`. | Medium | **Open / Tracking** | Yashvi & Deep; still pending merge into `main`. |
+| **BUG-UAT-05** | [Issue #133](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/133) | Feedback Summary Metrics (`#116`) | Snapshot consistency, UTF-8 test assertions, and contract §7.18 tracking under `PR #116`. | Medium | **Open / Tracking** | Krish; still pending merge + `PR #163` dependency. |
+| **BUG-UAT-06** | [Issue #135](https://github.com/TakshChauhan/Campus-Complaint-Management-System/issues/135) | Password Recovery (`#117`) | Per-address rate limiting and security review tracking under `PR #117`. | High | **Open / Tracking** | Shrey; gated on security approval before final freeze. |
+| **BUG-UAT-07** | `Deployment / Staging` | Render Redeploy & Conflict in `README.md` (`#147`) | 1) Live staging (`ccms-staging-api.onrender.com`) probed on `2026-12-03 10:44 IST` returns `HTTP 404` on `/api/v1/admin/complaints`, meaning Render has not redeployed recent `main` merges (`#139`–`#173`).<br>2) `main` (`1a443d6`) contains unresolved merge conflict markers (`<<<<<<< HEAD`) inside root `README.md` from `PR #147`. | High | **Observed on `2026-12-03`** | Taksh / Dhaval to redeploy Render/Vercel from final tagged `main` commit and clean up `README.md` conflict markers before v1.0.0 tag. |
 
 ---
 
-## 2. Post-Freeze UAT Run Failures *(Template for Staging Release Candidate)*
+## 2. Documented Known Limitations (Release 1.0 Scope & Infrastructure)
 
-*Any new defect encountered during post-freeze execution on the staging release candidate SHA must be logged below AND opened immediately as a GitHub issue labelled `bug` before 2 Dec, 22:00 IST:*
-
-| Bug ID | Test Case ID | GitHub Issue (`bug`) | Title / Repro Summary | Severity | SHA Tested | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `BUG-RC-01` | `—` | `<Issue #>` | `<None logged yet — post-freeze UAT pending deploy>` | `—` | `<Release SHA>` | `—` |
-
----
-
-## 3. Documented Known Limitations (Scope & Infrastructure)
-
-1. **Deferred Features (Out of v1.0 Scope per Sprint 5 Plan):** File/photo attachments, cross-department complaint reassignment, SLA escalation timers, status-change notification emails, confidential categories, dynamic admin configuration UI, priority field, and Reject status (`S5-03/04`, unless approved before freeze).
-2. **Hosting Cold Starts (Free Tier):** Render free-tier web service sleeps after inactivity; the initial `/health` request can take 30–50 seconds.
-3. **Optional Sprint 5 Features Pending Feature Freeze:** Live verification of Comments, Feedback, and Password Reset on staging depends on their backend/frontend PRs merging before the freeze gate (`1 Dec, 20:00 IST`).
+1. **Deferred Requirements (Per Sprint 5 Plan & `docs/future-work.md`):** File/photo attachments, cross-department reassignment, automated time-based SLA escalation, status-change notification emails, confidential categories, dynamic admin configuration UI, and complaint priority search.
+2. **Hosting Cold Starts (Free Tier):** Render free-tier web service sleeps after inactivity; initial `/health` response may exceed `30s`.
+3. **Open Feature Gates as of `2026-12-03 10:50 IST`:** Live Comments (`#115`/`#123`), Student Feedback API (`#163`), Admin Rating Summary (`#116`), Reject UI (`#161`), and Password Reset (`#117`) remain open PRs awaiting final leader merge decision before `v1.0.0` tagging.
