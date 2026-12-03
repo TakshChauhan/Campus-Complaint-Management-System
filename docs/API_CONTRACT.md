@@ -1311,6 +1311,22 @@ Errors:
 
 The admin role can never be created here. Admins (and staff for special cases) can still be created with `create_staff_user`.
 
+
+### 7.17 Complaint feedback — PROPOSED (S5-08)
+
+Routes:
+- `GET /api/v1/complaints/{complaint_id}/feedback`
+- `POST /api/v1/complaints/{complaint_id}/feedback`
+
+Only the authenticated student who owns the complaint may read or submit feedback. Missing and another student's complaints both return `404`; non-student roles return `403`; missing authentication returns `401`.
+
+- **GET:** returns the feedback object or JSON `null` if none exists.
+- **POST:** accepts a strict integer rating from 1 through 5 and an optional comment trimmed before the 500-character limit is applied. Whitespace-only comments become `null`.
+- Submission is accepted only while the complaint is `resolved`; other statuses return `409`.
+- One feedback record is allowed per complaint for its lifetime, including after reopen/re-resolve. The unique `complaint_id` constraint guards concurrent submissions; an integrity conflict is rolled back and returned as `409`.
+
+This API remains **PROPOSED** until PR #163 is reviewed and merged. The feedback table is provided by migration `0016_complaint_feedback` (PR #110); no new migration is required.
+
 ## 8. Privacy rules
 
 1. A private complaint is visible only to its creator, authorized staff of its assigned department and admins. It never appears in a student/public feed or in another student's duplicate suggestions.
