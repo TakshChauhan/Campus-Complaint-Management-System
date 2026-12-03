@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
-        CheckConstraint("role IN ('student', 'staff', 'admin')", name="ck_users_role"),
+        # 'hmc' = Hostel Management Committee account (migration 0018).
+        CheckConstraint("role IN ('student', 'staff', 'admin', 'hmc')", name="ck_users_role"),
     )
 
     id = Column(Integer, primary_key=True, index=True)

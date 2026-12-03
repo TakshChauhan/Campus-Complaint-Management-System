@@ -1,10 +1,11 @@
-"""Public feeds, Model 2 hostel visibility, moderation and duplicate-candidate security.
+"""Public feeds, HMC group visibility, moderation and duplicate-candidate security.
 
-Ported from PR #46 to the canonical hostel hierarchy in Sprint 3 and updated
-for Model 2 in Sprint 4 (S4-09): a verified resident sees their own hostel,
-Hostel-department staff and admins moderate, and HMC groups no longer decide
-visibility. Alice lives on Main Hostel A1, Bob on Main Hostel C1, and the
-``nh_resident`` fixture on New Hostel N1.
+Ported from PR #46 in Sprint 3, moved to the hostel-wide Model 2 in Sprint 4
+(S4-09) and, for the final release, back to HMC group visibility: a verified
+resident sees only the HMC group (wing pair on one floor) that their verified
+residence floor maps to. Hostel-department staff and admins moderate and see
+every hostel. Alice lives on Main Hostel A1 (group A-B/1), Bob on C1 (group
+C/1), and the ``nh_resident`` fixture on New Hostel N1.
 """
 import pytest
 
@@ -59,8 +60,9 @@ def test_department_feed_excludes_hostel_scoped_and_never_returns_description_or
     assert department_public.status_code == 201, department_public.text
     assert department_public.json()["publication_status"] == "published"
     assert located.status_code == 201, located.text
-    # Alice's own hostel, so it is published, but to the hostel feed only.
-    assert located.json()["publication_status"] == "published"
+    # C/1 belongs to another HMC group than Alice's (A-B/1), so it waits for review,
+    # and a hostel-located complaint never enters the department feed either way.
+    assert located.json()["publication_status"] == "pending_review"
 
     response = client.get(dept_feed(dep), headers=student_headers)
     assert response.headers["X-Total-Count"] == "1"
@@ -150,7 +152,7 @@ def test_unverified_residence_cannot_auto_publish_even_when_reporting_own_floor(
     assert complaint.json()["feed_review_status"] == "pending"
 
 
-def test_verified_resident_auto_publishes_reports_about_their_own_hostel(
+def test_verified_resident_auto_publishes_reports_about_their_own_hmc_group(
     client, db, world, student_headers, student_b_headers, seeded_departments,
 ):
     response = submit(client, student_headers, seeded_departments["hostel"].id,
@@ -160,40 +162,53 @@ def test_verified_resident_auto_publishes_reports_about_their_own_hostel(
     assert item["publication_status"] == "published"
     assert item["feed_review_status"] == "auto_approved"
     assert item["location"] == {"hostel": "Main Hostel", "wing": "Wing A", "floor": "Floor 1"}
-    # Model 2 writes no HMC audience rows.
+    # Visibility is computed from the floor mapping; no audience rows are written.
     assert db.query(ComplaintHMCAudience).filter_by(complaint_id=item["id"]).count() == 0
     assert item["id"] in feed_ids(client.get(HOSTEL_FEED, headers=student_headers))
-    assert item["id"] in feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers))  # same hostel, other wing
+    # Bob lives in the same hostel but in another HMC group (C/1): he does not see it.
+    assert item["id"] not in feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers))
+    assert client.get(f"/api/v1/feeds/items/{item['id']}", headers=student_b_headers).status_code == 404
 
 
-def test_reporting_another_wing_keeps_the_affected_location_and_another_hostel_needs_review(
+def test_paired_wing_auto_publishes_but_another_group_or_hostel_needs_review(
     client, world, student_headers, seeded_departments,
 ):
-    # Alice lives on A/1 (verified) but reports C/1: the location is C/1, not her residence.
-    response = submit(client, student_headers, seeded_departments["hostel"].id,
-                      "Wing C washroom leak", floor_id=world["floors"]["C1"].id)
+    hostel = seeded_departments["hostel"].id
+    # Alice lives on A/1. B/1 is the paired wing on the same floor: same group, auto-published.
+    paired = submit(client, student_headers, hostel, "Wing B corridor light", floor_id=world["floors"]["B1"].id)
+    assert paired.status_code == 201, paired.text
+    assert paired.json()["publication_status"] == "published"
+    # C/1 is the same hostel and floor level but another group: the location is kept, review needed.
+    response = submit(client, student_headers, hostel, "Wing C washroom leak", floor_id=world["floors"]["C1"].id)
     assert response.status_code == 201, response.text
     data = response.json()
     assert data["floor_id"] == world["floors"]["C1"].id
     assert data["location"] == {"hostel": "Main Hostel", "wing": "Wing C", "floor": "Floor 1"}
-    assert data["publication_status"] == "published"  # still her own hostel
-    other_hostel = submit(client, student_headers, seeded_departments["hostel"].id,
-                          "New Hostel lift stuck", floor_id=world["floors"]["N1"].id)
+    assert data["publication_status"] == "pending_review"
+    # Same wing, different floor (A/2) is a different group too.
+    other_floor = submit(client, student_headers, hostel, "Wing A floor 2 leak", floor_id=world["floors"]["A2"].id)
+    assert other_floor.json()["publication_status"] == "pending_review"
+    other_hostel = submit(client, student_headers, hostel, "New Hostel lift stuck", floor_id=world["floors"]["N1"].id)
     assert other_hostel.status_code == 201, other_hostel.text
     assert other_hostel.json()["location"] == {"hostel": "New Hostel", "wing": "Wing N", "floor": "Floor 1"}
     assert other_hostel.json()["publication_status"] == "pending_review"
 
 
-def test_floor_without_an_hmc_group_publishes_because_groups_no_longer_decide_visibility(
-    client, world, student_headers, student_b_headers, seeded_departments,
+def test_floor_without_an_hmc_group_fails_closed_for_every_student(
+    client, world, student_headers, student_b_headers, admin_headers, seeded_departments,
 ):
     response = submit(client, student_headers, seeded_departments["hostel"].id,
                       "Wing D floor 3 ventilation", floor_id=world["floors"]["D3"].id)
     assert response.status_code == 201, response.text
-    assert response.json()["publication_status"] == "published"
-    assert response.json()["feed_review_status"] == "auto_approved"
+    cid = response.json()["id"]
+    assert response.json()["publication_status"] == "pending_review"
+    approved = client.post(decision(cid), json={"decision": "approved"}, headers=admin_headers)
+    assert approved.status_code == 200, approved.text
+    # Even once approved, no student group covers D/3, so no student sees it.
     for headers in (student_headers, student_b_headers):
-        assert response.json()["id"] in feed_ids(client.get(HOSTEL_FEED, headers=headers))
+        assert cid not in feed_ids(client.get(HOSTEL_FEED, headers=headers))
+        assert client.get(f"/api/v1/feeds/items/{cid}", headers=headers).status_code == 404
+    assert cid in feed_ids(client.get(HOSTEL_FEED, headers=admin_headers))
 
 
 def test_legacy_text_location_remains_pending_mapping_and_is_never_guessed(
@@ -250,7 +265,7 @@ def test_inactive_floor_is_rejected_on_submission(client, db, world, student_hea
 
 # --- Hostel feed: students -----------------------------------------------------------
 
-def test_residents_share_their_hostel_feed_and_other_hostels_never_see_it(
+def test_residents_see_only_their_own_hmc_group_and_never_other_groups_or_hostels(
     client, world, student_headers, student_b_headers, nh_headers, seeded_departments,
 ):
     hostel = seeded_departments["hostel"].id
@@ -260,14 +275,15 @@ def test_residents_share_their_hostel_feed_and_other_hostels_never_see_it(
                       floor_id=world["floors"]["C1"].id).json()
     nh_item = submit(client, nh_headers, hostel, "Wing N geyser broken", floor_id=world["floors"]["N1"].id).json()
     assert alice_item["publication_status"] == bob_item["publication_status"] == nh_item["publication_status"] == "published"
-    main = {alice_item["id"], bob_item["id"]}
-    assert feed_ids(client.get(HOSTEL_FEED, headers=student_headers)) == main
-    assert feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers)) == main
+    assert feed_ids(client.get(HOSTEL_FEED, headers=student_headers)) == {alice_item["id"]}
+    assert feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers)) == {bob_item["id"]}
     assert feed_ids(client.get(HOSTEL_FEED, headers=nh_headers)) == {nh_item["id"]}
-    # Guessing another hostel's detail ID returns 404, in both directions.
+    # Guessing another group's detail ID returns 404, in every direction.
     assert client.get(f"/api/v1/feeds/items/{nh_item['id']}", headers=student_headers).status_code == 404
     assert client.get(f"/api/v1/feeds/items/{alice_item['id']}", headers=nh_headers).status_code == 404
-    assert client.get(f"/api/v1/feeds/items/{bob_item['id']}", headers=student_headers).status_code == 200
+    assert client.get(f"/api/v1/feeds/items/{bob_item['id']}", headers=student_headers).status_code == 404
+    assert client.get(f"/api/v1/feeds/items/{alice_item['id']}", headers=student_b_headers).status_code == 404
+    assert client.get(f"/api/v1/feeds/items/{alice_item['id']}", headers=student_headers).status_code == 200
 
 
 def test_hostel_feed_items_follow_the_contract_shape(client, world, student_headers, seeded_departments):
@@ -324,27 +340,33 @@ def test_changing_residence_immediately_revokes_feed_access(client, world, stude
     assert response.json()["detail"]["code"] == "residence_not_verified"
 
 
-def test_wing_and_floor_scopes_follow_the_verified_residence(
-    client, db, world, student_b_user, student_b_headers, seeded_departments, student_headers,
+def test_moving_residence_switches_the_group_and_removed_scope_parameter_changes_nothing(
+    client, db, world, student_b_user, student_b_headers, seeded_departments, student_headers, admin_headers,
 ):
     hostel = seeded_departments["hostel"].id
-    set_residence(db, student_b_user, world["floors"]["B2"], world["hostel_staff"])  # Bob moves to B/2
+    set_residence(db, student_b_user, world["floors"]["B2"], world["hostel_staff"])  # Bob moves to B/2 (group B-D/2)
     b2 = submit(client, student_b_headers, hostel, "Wing B floor 2 leak", floor_id=world["floors"]["B2"].id).json()
     b1 = submit(client, student_headers, hostel, "Wing B floor 1 leak", floor_id=world["floors"]["B1"].id).json()
     d2 = submit(client, student_headers, hostel, "Wing D floor 2 leak", floor_id=world["floors"]["D2"].id).json()
-    assert {b2["publication_status"], b1["publication_status"], d2["publication_status"]} == {"published"}
-    assert feed_ids(client.get(f"{HOSTEL_FEED}?scope=floor", headers=student_b_headers)) == {b2["id"]}
-    assert feed_ids(client.get(f"{HOSTEL_FEED}?scope=wing", headers=student_b_headers)) == {b1["id"], b2["id"]}
-    assert feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers)) == {b1["id"], b2["id"], d2["id"]}
-    # Alice (A/1) has nothing in her own wing or floor.
-    assert feed_ids(client.get(f"{HOSTEL_FEED}?scope=wing", headers=student_headers)) == set()
+    assert b2["publication_status"] == "published"   # Bob's own group
+    assert b1["publication_status"] == "published"   # Alice's own group (A-B/1)
+    assert d2["publication_status"] == "pending_review"  # Alice reporting group B-D/2
+    assert feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers)) == {b2["id"]}
+    client.post(decision(d2["id"]), json={"decision": "approved"}, headers=admin_headers)
+    expected = {b2["id"], d2["id"]}
+    assert feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers)) == expected
+    # The Sprint 4 ``scope`` parameter no longer exists and cannot narrow or widen the feed.
+    for scope in ("floor", "wing", "hostel"):
+        assert feed_ids(client.get(f"{HOSTEL_FEED}?scope={scope}", headers=student_b_headers)) == expected
+    assert feed_ids(client.get(HOSTEL_FEED, headers=student_headers)) == {b1["id"]}
 
 
 @pytest.mark.parametrize("corruption", ["three_floors", "mixed_floor_levels", "other_hostel_floor", "inactive_group"])
-def test_hmc_group_data_no_longer_affects_the_feed(client, db, world, student_headers, seeded_departments, corruption):
-    """Groups are kept in the database but are not read for visibility (S4-09)."""
+def test_invalid_or_inactive_hmc_group_fails_closed(client, db, world, student_headers, seeded_departments, corruption):
+    """A group that breaks the pairing rules grants nothing: no feed, no detail, no auto-publish."""
     item = submit(client, student_headers, seeded_departments["hostel"].id, "Wing A bulb fused",
                   floor_id=world["floors"]["A1"].id).json()
+    assert feed_ids(client.get(HOSTEL_FEED, headers=student_headers)) == {item["id"]}
     group = world["groups"]["AB1"]
     floors = world["floors"]
     if corruption == "three_floors":
@@ -359,7 +381,15 @@ def test_hmc_group_data_no_longer_affects_the_feed(client, db, world, student_he
     elif corruption == "inactive_group":
         group.is_active = False
     db.commit()
-    assert feed_ids(client.get(HOSTEL_FEED, headers=student_headers)) == {item["id"]}
+    feed = client.get(HOSTEL_FEED, headers=student_headers)
+    assert feed.status_code == 403 and feed.json()["detail"]["code"] == "hmc_group_unavailable"
+    assert client.get(f"/api/v1/feeds/items/{item['id']}", headers=student_headers).status_code == 404
+    assert client.get(f"{HOSTEL_FEED}/group", headers=student_headers).json() == {
+        "access": "group_unavailable", "group": None,
+    }
+    again = submit(client, student_headers, seeded_departments["hostel"].id, "Wing A second bulb",
+                   floor_id=floors["A1"].id).json()
+    assert again["publication_status"] == "pending_review"
 
 
 # --- Removed Sprint 3 routes ---------------------------------------------------------
@@ -383,7 +413,7 @@ def test_removed_hmc_group_and_audience_routes_return_404(
 
 # --- Moderation --------------------------------------------------------------------
 
-def test_report_about_another_hostel_requires_review_then_publishes_hostel_wide(
+def test_report_about_another_group_requires_review_then_reaches_only_the_affected_group(
     client, world, nh_resident, nh_headers, student_headers, student_b_headers, admin_headers, seeded_departments,
 ):
     response = submit(client, nh_headers, seeded_departments["it"].id, "Wing C electrical issue",
@@ -402,10 +432,11 @@ def test_report_about_another_hostel_requires_review_then_publishes_hostel_wide(
     approved = client.post(decision(complaint_id), json={"decision": "approved"}, headers=admin_headers)
     assert approved.status_code == 200, approved.text
     assert approved.json()["publication_status"] == "published"
-    # Visible to every Main Hostel resident, and not to the reporter's own (other) hostel.
+    # Visible to the affected group (C/1, Bob) only: not Alice's group, not the reporter's hostel.
     assert complaint_id in feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers))
-    assert complaint_id in feed_ids(client.get(HOSTEL_FEED, headers=student_headers))
+    assert complaint_id not in feed_ids(client.get(HOSTEL_FEED, headers=student_headers))
     assert complaint_id not in feed_ids(client.get(HOSTEL_FEED, headers=nh_headers))
+    assert client.get(f"/api/v1/feeds/items/{complaint_id}", headers=student_headers).status_code == 404
     detail = client.get(f"/api/v1/feeds/items/{complaint_id}", headers=student_b_headers)
     assert detail.status_code == 200
     assert not FORBIDDEN_FEED_KEYS & set(detail.json())
@@ -502,19 +533,23 @@ def test_complaints_on_a_deactivated_location_leave_every_feed(
     cid = submit(client, student_b_headers, seeded_departments["hostel"].id, "Wing C fan broken",
                  floor_id=world["floors"]["C1"].id).json()["id"]
     staff = headers_for(world["hostel_staff"])
-    for headers in (student_headers, staff, admin_headers):
+    for headers in (student_b_headers, staff, admin_headers):
         assert cid in feed_ids(client.get(HOSTEL_FEED, headers=headers))
     target = world["floors"]["C1"] if level == "floor" else world["wings"]["C"]
     target.is_active = False
     db.commit()
-    for headers in (student_headers, staff, admin_headers):
+    # Bob's own residence is on the deactivated location, so his hostel feed closes entirely.
+    assert client.get(HOSTEL_FEED, headers=student_b_headers).status_code == 403
+    for headers in (staff, admin_headers):
         assert cid not in feed_ids(client.get(HOSTEL_FEED, headers=headers))
+    for headers in (student_b_headers, student_headers, staff, admin_headers):
         assert client.get(f"/api/v1/feeds/items/{cid}", headers=headers).status_code == 404
+    # Bob still gets his own complaint as a candidate; nobody else does.
     assert cid not in duplicate_ids(client, student_headers, "Wing C fan broken",
                                     "A detailed report describing the observed campus issue.")
     target.is_active = True  # reactivation brings it back
     db.commit()
-    assert cid in feed_ids(client.get(HOSTEL_FEED, headers=student_headers))
+    assert cid in feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers))
 
 
 # --- Hostel feed: staff and admin -------------------------------------------------
@@ -537,8 +572,8 @@ def test_hostel_staff_and_admin_see_every_hostel_and_can_filter_by_hostel(
         assert feed_ids(client.get(f"{HOSTEL_FEED}?hostel_id={world['main'].id}", headers=headers)) == {main_item}
         missing = client.get(f"{HOSTEL_FEED}?hostel_id=999999", headers=headers)
         assert missing.status_code == 404 and missing.json()["detail"]["code"] == "hostel_not_found"
-        scoped = client.get(f"{HOSTEL_FEED}?scope=wing", headers=headers)
-        assert scoped.status_code == 403 and scoped.json()["detail"]["code"] == "scope_selection_forbidden"
+        # The removed ``scope`` parameter is ignored for moderators too.
+        assert feed_ids(client.get(f"{HOSTEL_FEED}?scope=wing", headers=headers)) == {main_item, new_item}
 
     world["new"].is_active = False
     db.commit()
@@ -566,7 +601,7 @@ def test_hostel_staff_lose_feed_access_if_the_hostel_department_is_inactive(clie
 
 # --- Cross-department hostel complaints ---------------------------------------------
 
-def test_hostel_specific_it_complaint_stays_hostel_restricted_but_keeps_its_it_workflow(
+def test_hostel_specific_it_complaint_stays_group_restricted_but_keeps_its_it_workflow(
     client, world, student_headers, student_b_headers, nh_headers, seeded_departments,
 ):
     it = seeded_departments["it"].id
@@ -574,14 +609,15 @@ def test_hostel_specific_it_complaint_stays_hostel_restricted_but_keeps_its_it_w
                      floor_id=world["floors"]["A1"].id).json()
     cid = created["id"]
     assert created["department_id"] == it
-    assert created["visibility_scope"] == "hmc_group_public"  # stored value kept; means hostel-scoped
+    assert created["visibility_scope"] == "hmc_group_public"  # hostel-located: HMC-scoped whatever the department
     assert created["publication_status"] == "published"
 
     assert cid not in feed_ids(client.get(dept_feed(it), headers=student_b_headers))
     assert cid in feed_ids(client.get(HOSTEL_FEED, headers=student_headers))
-    assert cid in feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers))  # same hostel
+    assert cid not in feed_ids(client.get(HOSTEL_FEED, headers=student_b_headers))  # same hostel, other group
     assert cid not in feed_ids(client.get(HOSTEL_FEED, headers=nh_headers))
     assert client.get(f"/api/v1/feeds/items/{cid}", headers=nh_headers).status_code == 404
+    assert client.get(f"/api/v1/feeds/items/{cid}", headers=student_b_headers).status_code == 404
 
     # IT staff still handle it through the normal department queue.
     it_headers = headers_for(world["it_staff"])
@@ -638,14 +674,14 @@ def test_duplicate_candidates_follow_publication_and_hostel_rules(
         "alice_own_private": submit(client, student_headers, it, title, is_public=False, description=DUP_TEXT),
         "bob_private": submit(client, student_b_headers, it, title, is_public=False, description=DUP_TEXT),
         "bob_department_public": submit(client, student_b_headers, it, title, description=DUP_TEXT),
-        "bob_own_hostel": submit(client, student_b_headers, hostel, title, description=DUP_TEXT, floor_id=floors["C1"].id),
-        "nh_pending_in_main": submit(client, nh_headers, hostel, title, description=DUP_TEXT, floor_id=floors["B1"].id),
-        "nh_rejected_in_main": submit(client, nh_headers, hostel, title, description=DUP_TEXT, floor_id=floors["A1"].id),
+        "bob_own_group": submit(client, student_b_headers, hostel, title, description=DUP_TEXT, floor_id=floors["C1"].id),
+        "nh_pending_in_ab1": submit(client, nh_headers, hostel, title, description=DUP_TEXT, floor_id=floors["B1"].id),
+        "nh_rejected_in_ab1": submit(client, nh_headers, hostel, title, description=DUP_TEXT, floor_id=floors["A1"].id),
         "nh_own_hostel": submit(client, nh_headers, hostel, title, description=DUP_TEXT, floor_id=floors["N1"].id),
         "bob_legacy_text": submit(client, student_b_headers, it, title, description=DUP_TEXT, hostel="Main Hostel"),
     }
     ids = {key: response.json()["id"] for key, response in ids.items()}
-    client.post(decision(ids["nh_rejected_in_main"]), headers=admin_headers,
+    client.post(decision(ids["nh_rejected_in_ab1"]), headers=admin_headers,
                 json={"decision": "rejected", "note": "Not substantiated."})
 
     from app.services.duplicate_service import visible_duplicate_candidates
@@ -653,20 +689,21 @@ def test_duplicate_candidates_follow_publication_and_hostel_rules(
     def visible(user):
         return {c.id for c in visible_duplicate_candidates(db, user)}
 
-    assert visible(student_user) == {ids["alice_own_private"], ids["bob_department_public"], ids["bob_own_hostel"]}
+    # Bob's C/1 report is in another HMC group, so Alice never gets it as a candidate.
+    assert visible(student_user) == {ids["alice_own_private"], ids["bob_department_public"]}
+    assert ids["bob_own_group"] in visible(student_b_user)
 
-    # Approving the pending Main Hostel report makes it a candidate for Main Hostel residents.
-    client.post(decision(ids["nh_pending_in_main"]), headers=admin_headers, json={"decision": "approved"})
+    # Approving the pending B/1 report makes it a candidate for Alice's group (A-B/1).
+    client.post(decision(ids["nh_pending_in_ab1"]), headers=admin_headers, json={"decision": "approved"})
     alice_visible = visible(student_user)
-    assert alice_visible == {
-        ids["alice_own_private"], ids["bob_department_public"], ids["bob_own_hostel"], ids["nh_pending_in_main"],
-    }
+    assert alice_visible == {ids["alice_own_private"], ids["bob_department_public"], ids["nh_pending_in_ab1"]}
+    assert ids["nh_pending_in_ab1"] not in visible(student_b_user)
     matches = client.post("/api/v1/complaints/duplicate-suggestions", headers=student_headers,
                           json={"title": title, "description": DUP_TEXT}).json()["matches"]
-    assert {m["id"] for m in matches} <= alice_visible and len(matches) == 3  # top 3 of the visible set
+    assert matches and {m["id"] for m in matches} <= alice_visible and len(matches) <= 3
     nh_visible = visible(nh_resident)
     assert ids["nh_own_hostel"] in nh_visible
-    assert not nh_visible & {ids["bob_own_hostel"], ids["alice_own_private"], ids["bob_private"]}
+    assert not nh_visible & {ids["bob_own_group"], ids["alice_own_private"], ids["bob_private"]}
     assert ids["nh_own_hostel"] not in visible(student_b_user)
     for match in matches:
         assert set(match) == {"id", "title", "department_id", "department_name", "status", "similarity_score"}

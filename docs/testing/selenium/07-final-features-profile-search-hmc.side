@@ -1,0 +1,564 @@
+{
+  "id": "e3e1efe1-ff44-5180-82b3-ff01574eebe9",
+  "version": "2.0",
+  "name": "CCMS S5-35: Role Sidebars, Profile Edit, Search, and HMC Feed",
+  "url": "http://127.0.0.1:5180",
+  "tests": [
+    {
+      "id": "7a7a3968-b341-571c-9823-45fc60802df8",
+      "name": "Update display name on Profile",
+      "commands": [
+        {
+          "id": "0c5a326f-9903-5164-a0db-7fa52bceb9d4",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "c699cc76-de7a-5d8f-a880-bb4817b1f0fb",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "bfe06ef1-f4a4-597a-8e1b-ef016f746786",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "e17eeb19-6493-5905-bcad-c961ea52697b",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "3b25d739-ff39-5169-83e6-f0c4abcebd97",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "c1b4011f-82ba-5587-848a-c1379e578e17",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "3f44ba45-cc1a-59fe-b291-204ebb3aa9a0",
+          "comment": "",
+          "command": "open",
+          "target": "/profile",
+          "targets": [
+            [
+              "/profile",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "63865415-fbb0-54bd-a8d8-319d27780b21",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Edit profile']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Edit profile']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "040d40ae-6172-5dfd-bcc4-465625629fe6",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[name='name']",
+          "targets": [
+            [
+              "css=input[name='name']",
+              "css"
+            ]
+          ],
+          "value": "E2E Student Updated"
+        },
+        {
+          "id": "63ff6dbc-83b5-5a73-af75-7aefd00af279",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Save changes']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Save changes']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "5aef5cd0-4a8b-5360-9440-bff0cc16340d",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Your name was updated.')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Your name was updated.')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    },
+    {
+      "id": "df10331e-aafa-5b75-ab49-cb7b1473338d",
+      "name": "Staff and Admin complaint search respects scope",
+      "commands": [
+        {
+          "id": "f425c5b4-1a15-5f01-86a7-386d14f49428",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "c9539926-b508-585c-bc9c-74398f690e1d",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "374029d5-a4a4-5442-801f-669bff7c4ef9",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "a1057ac1-ba11-563d-8517-14be9016ea62",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.it.staff@dau.ac.in"
+        },
+        {
+          "id": "6e3b2a57-acf3-55b1-8e30-7ed3690d9610",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "dca78114-4b78-5b85-a984-c3d713e06d69",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "79d5bea7-4d12-5186-a79a-9979032969db",
+          "comment": "",
+          "command": "open",
+          "target": "/staff",
+          "targets": [
+            [
+              "/staff",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "dbd57639-7836-552d-8666-f1d44fef7b1d",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='search']",
+          "targets": [
+            [
+              "css=input[type='search']",
+              "css"
+            ]
+          ],
+          "value": "projector"
+        },
+        {
+          "id": "e66058cc-cccf-59b7-8102-1651ebf8b512",
+          "comment": "",
+          "command": "sendKeys",
+          "target": "css=input[type='search']",
+          "targets": [
+            [
+              "css=input[type='search']",
+              "css"
+            ]
+          ],
+          "value": "${KEY_ENTER}"
+        },
+        {
+          "id": "0c0111e6-8a67-5ccb-b2bc-1f6e14a32832",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//button[contains(.,'Projector not working in lab 3')]",
+          "targets": [
+            [
+              "xpath=//button[contains(.,'Projector not working in lab 3')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "cbab09f6-b124-5050-a225-24c7ec175e10",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "004ad21f-b4c4-5f59-98ba-8e573d29030e",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "8a9a8e66-b1b0-53f1-a7cc-210cb85e494a",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "82e4a0f4-44b0-52a7-bcba-c92eea86b7f2",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.admin@dau.ac.in"
+        },
+        {
+          "id": "d9f38015-1e92-5080-8ee7-f11e94ed6e88",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "53a7ce2b-e4f0-5a74-8ce8-c4fe0dc80c93",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "767df161-2fd1-5c01-a56c-eeb2f5373fd7",
+          "comment": "",
+          "command": "open",
+          "target": "/admin/complaints",
+          "targets": [
+            [
+              "/admin/complaints",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "95d6b50a-a705-5495-aaaf-58d4023185f1",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='search']",
+          "targets": [
+            [
+              "css=input[type='search']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "512fe340-bb00-53c5-a998-2e6a640c3d0e",
+          "comment": "",
+          "command": "sendKeys",
+          "target": "css=input[type='search']",
+          "targets": [
+            [
+              "css=input[type='search']",
+              "css"
+            ]
+          ],
+          "value": "${KEY_ENTER}"
+        },
+        {
+          "id": "75599b84-1556-584b-9b0c-34c8e6c6b8db",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//button[contains(.,'Corridor light flickering on floor 1')]",
+          "targets": [
+            [
+              "xpath=//button[contains(.,'Corridor light flickering on floor 1')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    },
+    {
+      "id": "2436baf6-ea9c-5540-8de8-1a211c4eb9d8",
+      "name": "Student without verified residence sees fail-closed HMC feed",
+      "commands": [
+        {
+          "id": "bef73c62-8baa-5651-9564-056997d1864a",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "8c8723ac-9c12-5c82-87e1-58ac80b027cc",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "06458bb6-d6af-5933-b76f-63468253942f",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "bc2232d7-1224-5f34-a62d-141e2c2db738",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "fbe120cf-0c3d-586e-afd6-fb3c029da0db",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "ea5d2036-f316-5e3b-aabc-9fd9991c263f",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "e08ad379-9f5f-5c4b-996b-220708b39923",
+          "comment": "",
+          "command": "open",
+          "target": "/feed",
+          "targets": [
+            [
+              "/feed",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "3e59bae1-81c4-5cae-aec7-0a0f62982806",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//h1[contains(.,'Campus Public Feed')]",
+          "targets": [
+            [
+              "xpath=//h1[contains(.,'Campus Public Feed')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "c555e720-6d02-5da7-9c8f-a83cd2eee11b",
+          "comment": "",
+          "command": "assertElementNotPresent",
+          "target": "css=input[type='radio']",
+          "targets": [
+            [
+              "css=input[type='radio']",
+              "css"
+            ]
+          ],
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "e553f0a1-1445-5b1d-bd50-f2c16f50e1c9",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "7a7a3968-b341-571c-9823-45fc60802df8",
+        "df10331e-aafa-5b75-ab49-cb7b1473338d",
+        "2436baf6-ea9c-5540-8de8-1a211c4eb9d8"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5180/"
+  ],
+  "plugins": []
+}

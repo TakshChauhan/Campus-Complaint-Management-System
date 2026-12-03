@@ -1,0 +1,362 @@
+{
+  "id": "17953738-5bbd-5d1e-a444-7f2dec3a006e",
+  "version": "2.0",
+  "name": "CCMS S5-35: Student Tracking and Reopen",
+  "url": "http://127.0.0.1:5180",
+  "tests": [
+    {
+      "id": "f388568b-1389-5be2-b1fd-16e8f730349e",
+      "name": "Search narrows My Complaints list",
+      "commands": [
+        {
+          "id": "69647376-d91b-5f76-9308-e2542ef95650",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "64826701-599a-5bfa-8d19-b61f1138594b",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "d12bdc67-b57b-5a80-bd10-bc06dab06dcc",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "c7715927-8440-5d4c-9913-89fe03bbf99a",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "1551ef78-b7a0-57c1-bd48-af49bc678f91",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "f5534ef3-0c26-5e8d-93c0-c93a08859eb5",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "837a8083-d559-5cbe-a982-a311ab6d3a8b",
+          "comment": "",
+          "command": "open",
+          "target": "/complaints",
+          "targets": [
+            [
+              "/complaints",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "0bf8488d-3303-5cc3-ba2b-4a3e0fdb64bf",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Projector not working in lab 3')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Projector not working in lab 3')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "ed25a247-f717-542b-9531-e32256b5af21",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='search'],input[placeholder*='Search']",
+          "targets": [
+            [
+              "css=input[type='search'],input[placeholder*='Search']",
+              "css"
+            ]
+          ],
+          "value": "projector"
+        },
+        {
+          "id": "b88f8a00-6882-5eaa-8fa7-a09bc12ef501",
+          "comment": "",
+          "command": "assertElementPresent",
+          "target": "xpath=//*[contains(.,'Projector not working in lab 3')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Projector not working in lab 3')]",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "ed7b31ab-d741-549d-b626-edb5044d9357",
+          "comment": "",
+          "command": "assertElementNotPresent",
+          "target": "xpath=//*[contains(.,'Wi-Fi drops in library reading room')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Wi-Fi drops in library reading room')]",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "27b35dd0-b911-5aef-bcc5-1ce781d3f94e",
+      "name": "Reopen resolved complaint with reason",
+      "commands": [
+        {
+          "id": "e9c72e95-3345-55cb-a7df-ea67f8d155a5",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "2b881d00-87e8-5e5f-b1ac-8b005639410f",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "546aed20-c7af-5488-9fef-18b79a148da5",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "cbceed8a-0a7e-50bb-b819-64e22af6d2dd",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "1c24b6e4-e587-5403-b323-b6a770a4a72b",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "f519cfbb-a751-5ea9-885f-9132d23b66a7",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "d6a04421-1751-5989-ba02-8fddfd397385",
+          "comment": "",
+          "command": "open",
+          "target": "/complaints",
+          "targets": [
+            [
+              "/complaints",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "edc435a0-da10-5997-8a2e-a396d7aea636",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//*[contains(.,'Wi-Fi drops in library reading room')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Wi-Fi drops in library reading room')]",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "2f7bd289-3fdd-526f-9a92-aaff9954ae3e",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//button[normalize-space()='Reopen complaint']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Reopen complaint']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "c2e65ef8-f53b-5bfd-ba75-8755793153f4",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Reopen complaint']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Reopen complaint']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "cfa2becd-ebc6-5040-849a-0e0910636cc2",
+          "comment": "",
+          "command": "type",
+          "target": "css=textarea",
+          "targets": [
+            [
+              "css=textarea",
+              "css"
+            ]
+          ],
+          "value": "Still disconnecting after the fix."
+        },
+        {
+          "id": "3e31a531-6130-54c2-a472-d18d8de32b9a",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Confirm reopen']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Confirm reopen']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "608cf0bb-e041-573d-98b1-d3cd920f7191",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[normalize-space()='Reopened']",
+          "targets": [
+            [
+              "xpath=//*[normalize-space()='Reopened']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "00b41aeb-7676-54b8-a5aa-eedc39a76f85",
+          "comment": "",
+          "command": "assertElementNotPresent",
+          "target": "xpath=//button[normalize-space()='Reopen complaint']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Reopen complaint']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "675aa2fa-705c-5d8f-9536-4289714cb1d2",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "f388568b-1389-5be2-b1fd-16e8f730349e",
+        "27b35dd0-b911-5aef-bcc5-1ce781d3f94e"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5180/"
+  ],
+  "plugins": []
+}
