@@ -1202,9 +1202,95 @@ interface CommentOut {
 - 7.17 Complaint feedback (student API) — proposed separately in `patches/07-proposed-feedback-backend.diff`, for review by Yash and Rushil.
 - 7.18 Admin feedback summary — added by PR #116 when it is merged.
 
-### 7.19 Reserved — password recovery (PR #117, pending)
+### 7.19 Password reset and change password — Sprint 5 (S5-25) `[MAIN]`
 
-Section number reserved for the forgot/reset-password routes in PR #117. That PR is not part of this release candidate; its routes are documented in the PR itself until it is approved and merged.
+#### `POST /api/v1/auth/forgot-password` — `[MAIN]`
+
+Requests a single-use password reset link sent to the user's university email address. Always returns `202 Accepted` with a neutral response to prevent user account enumeration. Email delivery is executed asynchronously off the synchronous request path via a background worker queue with internal retries.
+
+**Access:** Public (`auth: false`).\
+**Rate limiting:**
+- **Per-email address limit:** Enforces at most 3 reset emails dispatched per address per hour (sliding window). Applies equally to registered and unregistered emails. Additional requests for that address are silently suppressed and continue to return the identical neutral `202 Accepted` response to prevent email enumeration via status or response timing.
+- **Per-IP endpoint limit:** The recovery endpoint is protected by a dedicated per-IP rate limiter (at most 30 recovery requests per 60 seconds per IP address, separate from normal login traffic). Exceeding this limit returns `429 Too Many Requests`.\
+**Request:**
+```json
+{
+  "email": "student@dau.ac.in"
+}
+```
+**Response: `202 Accepted`**
+```json
+{
+  "message": "If this email address is registered, password reset instructions have been sent."
+}
+```
+**Errors:**
+- `422 Unprocessable Entity`: Invalid email format.
+- `429 Too Many Requests`: Rate limit exceeded on recovery IP endpoint (`"Rate limit exceeded: 30 requests per 60s"`).
+
+---
+
+#### `POST /api/v1/auth/reset-password` — `[MAIN]`
+
+Resets the user's password using the single-use token received in the password reset email.
+
+**Access:** Public (`auth: false`).\
+**Token rules:**
+- Tokens are cryptographically secure, single-use, and valid for 30 minutes from generation.
+- The raw token is sent only in the email link; the database stores only the SHA-256 hash.
+- Upon successful password reset, the used token is marked `used_at = now()`, and all other outstanding (unused/unexpired) reset tokens for that user are expired (`expires_at = now()`).
+- All active login sessions (JWT bearer tokens) issued prior to the password reset or password change are immediately invalidated (`401 Unauthorized` on subsequent requests). Simply requesting additional password reset links does not invalidate existing login sessions.
+- Google-only accounts (users registered via Google OAuth who initially have no local password) can set a local password through this reset flow; their existing Google identity link (`UserExternalIdentity`) is preserved so both Google and password logins remain enabled.
+- New passwords must be at least 8 characters, at most 72 UTF-8 bytes, and cannot be purely whitespace.
+
+**Request:**
+```json
+{
+  "token": "raw-urlsafe-reset-token-here",
+  "password": "NewSecurePassword123"
+}
+```
+**Response: `200 OK`**
+```json
+{
+  "message": "Password has been successfully reset. You can now log in with your new password."
+}
+```
+**Errors:**
+- `400 Bad Request`: Invalid, expired, or previously used token (`"Invalid or expired password reset token."`).
+- `422 Unprocessable Entity`: Password validation error (less than 8 chars, exceeds 72 bytes, or all whitespace).
+- `429 Too Many Requests`: Rate limit exceeded.
+
+---
+
+#### `POST /api/v1/users/me/change-password` — `[MAIN]`
+
+Changes the password for the currently authenticated user.
+
+**Access:** Authenticated (`role: student | staff | admin | hmc`). Requires valid Bearer token (`401` if unauthenticated).\
+**Rules:**
+- Requires verifying the caller's `current_password`.
+- Rejects new password if it is identical to `current_password`.
+- Applies standard password constraints (min 8 chars, max 72 bytes, not all whitespace).
+- Inactivates all outstanding password reset tokens for the user and invalidates prior login sessions upon successful change.
+
+**Request:**
+```json
+{
+  "current_password": "OldPassword123",
+  "new_password": "NewSecurePassword123"
+}
+```
+**Response: `200 OK`**
+```json
+{
+  "message": "Password changed successfully."
+}
+```
+**Errors:**
+- `400 Bad Request`: Incorrect current password (`"Incorrect current password."`) or new password identical to current (`"New password cannot be the same as the current password."`).
+- `401 Unauthorized`: Missing, expired, or invalid session token.
+- `422 Unprocessable Entity`: New password validation error.
 
 ### 7.20 `GET /api/v1/admin/complaints` and `GET /api/v1/admin/complaints/{complaint_id}` — FINAL
 
