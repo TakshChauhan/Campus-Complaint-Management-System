@@ -1,15 +1,15 @@
 """Sprint 5 privacy and role regression matrix (S5-07).
 
-Coverage is explicitly split into three verifiable layers:
+Coverage is explicitly split into verifiable layers:
 1. Confirmed integrated behaviour on ``origin/main``:
    - Core 9-role authorization across student, history, staff, admin and profile endpoints.
+   - Reject transition (S5-03) authorization across all 9 roles.
    - Public feed and duplicate-suggestion non-leakage (even with seeded comments and feedback rows).
-   - Legacy hostel text fail-closed guarantees, active hostel scoping, and HMC publication access policy.
+   - Legacy hostel text fail-closed guarantees, canonical HMC group feed isolation, HMC role/escalation boundaries, and signup-code admin privacy.
 2. Feature-gated 9-role matrix tests for Sprint 5 endpoints currently pending merge on ``main``:
    - Comments GET/POST (PR #115, API contract 7.16)
-   - Reject status transition (PR #144, API contract 7.15)
-   - Feedback GET/POST (proposed Patch 07, API contract 7.17)
-   Each pending group runs automatically once the corresponding route/status exists on ``main``
+   - Feedback GET/POST (PR #163, API contract 7.17)
+   Each pending group runs automatically once the corresponding route exists on ``main``
    and skips with an explicit integration blocker reason otherwise.
 """
 
@@ -25,6 +25,8 @@ from app.main import app
 from app.models.complaint import Complaint
 from app.models.complaint_comment import ComplaintComment
 from app.models.complaint_feedback import ComplaintFeedback
+from app.models.hmc_group import HMCGroup, HMCGroupFloor
+from app.models.hmc_group_moderator import HMCGroupModerator
 from app.models.hostel import Hostel
 from app.models.hostel_floor import HostelFloor
 from app.models.hostel_wing import HostelWing
@@ -152,6 +154,8 @@ def _create_complaint(
     hostel: str | None = None,
     wing: str | None = None,
     floor: str | None = None,
+    handling_level: str = "staff",
+    hmc_group_id: int | None = None,
 ) -> Complaint:
     complaint = Complaint(
         title=title,
@@ -167,6 +171,8 @@ def _create_complaint(
         hostel=hostel,
         wing=wing,
         floor=floor,
+        handling_level=handling_level,
+        hmc_group_id=hmc_group_id,
         resolved_at=datetime.now(timezone.utc) if status == "resolved" else None,
     )
     db.add(complaint)
@@ -200,14 +206,45 @@ def privacy_world(db: Session, seeded_departments: dict) -> dict[str, Any]:
     db.flush()
 
     wing_alpha = HostelWing(hostel_id=hostel_alpha.id, code="ALPHA_W1", name="Wing A1", is_active=True)
+    wing_alpha_2 = HostelWing(hostel_id=hostel_alpha.id, code="ALPHA_W2", name="Wing A2", is_active=True)
     wing_beta = HostelWing(hostel_id=hostel_beta.id, code="BETA_W1", name="Wing B1", is_active=True)
-    db.add_all([wing_alpha, wing_beta])
+    db.add_all([wing_alpha, wing_alpha_2, wing_beta])
     db.flush()
 
     floor_alpha = HostelFloor(wing_id=wing_alpha.id, code="F1", name="Floor 1", is_active=True)
+    floor_alpha_2 = HostelFloor(wing_id=wing_alpha_2.id, code="F2", name="Floor 2", is_active=True)
     floor_beta = HostelFloor(wing_id=wing_beta.id, code="F1", name="Floor 1", is_active=True)
-    db.add_all([floor_alpha, floor_beta])
+    db.add_all([floor_alpha, floor_alpha_2, floor_beta])
     db.flush()
+
+    hmc_group_alpha = HMCGroup(
+        name="Hostel Alpha Floor 1 Wings A1",
+        hostel_id=hostel_alpha.id,
+        floor_code="F1",
+        is_active=True,
+    )
+    hmc_group_alpha_other = HMCGroup(
+        name="Hostel Alpha Floor 2 Wings A2",
+        hostel_id=hostel_alpha.id,
+        floor_code="F2",
+        is_active=True,
+    )
+    hmc_group_beta = HMCGroup(
+        name="Hostel Beta Floor 1 Wings B1",
+        hostel_id=hostel_beta.id,
+        floor_code="F1",
+        is_active=True,
+    )
+    db.add_all([hmc_group_alpha, hmc_group_alpha_other, hmc_group_beta])
+    db.flush()
+
+    db.add_all(
+        [
+            HMCGroupFloor(hmc_group_id=hmc_group_alpha.id, floor_id=floor_alpha.id),
+            HMCGroupFloor(hmc_group_id=hmc_group_alpha_other.id, floor_id=floor_alpha_2.id),
+            HMCGroupFloor(hmc_group_id=hmc_group_beta.id, floor_id=floor_beta.id),
+        ]
+    )
 
     admin = _create_user(db, name="Chief Admin", email="admin.privacy@campus.edu", role="admin")
     owner = _create_user(db, name="Owner Student PrivacyName", email="owner.privacy@student.campus.edu", role="student")
@@ -233,6 +270,9 @@ def privacy_world(db: Session, seeded_departments: dict) -> dict[str, Any]:
     hostel_staff_none = _create_user(
         db, name="Hostel Unassigned Staff", email="none.staff@campus.edu", role="staff", department_id=hostel_dept.id
     )
+    hmc_member = _create_user(
+        db, name="HMC Floor 2 Rep", email="hmc.alpha2@campus.edu", role="hmc"
+    )
 
     now = datetime.now(timezone.utc)
     db.add_all(
@@ -253,6 +293,7 @@ def privacy_world(db: Session, seeded_departments: dict) -> dict[str, Any]:
             ),
             StaffHostelAssignment(user_id=hostel_staff_in.id, hostel_id=hostel_alpha.id, assigned_by_id=admin.id),
             StaffHostelAssignment(user_id=hostel_staff_out.id, hostel_id=hostel_beta.id, assigned_by_id=admin.id),
+            HMCGroupModerator(hmc_group_id=hmc_group_alpha_other.id, user_id=hmc_member.id, assigned_by_user_id=admin.id),
         ]
     )
 
@@ -367,6 +408,25 @@ def privacy_world(db: Session, seeded_departments: dict) -> dict[str, Any]:
         floor="Floor 1",
     )
 
+    published_other_group_alpha = _create_complaint(
+        db,
+        owner=owner,
+        department_id=hostel_dept.id,
+        title="Hostel Alpha Floor 2 HMC Complaint",
+        description=f"Other wing/floor inside Hostel Alpha ({LEAK_MARKER})",
+        status="submitted",
+        is_public=True,
+        visibility_scope="hmc_group_public",
+        publication_status="published",
+        feed_review_status="auto_approved",
+        floor_id=floor_alpha_2.id,
+        hostel="Hostel Alpha",
+        wing="Wing A2",
+        floor="Floor 2",
+        handling_level="hmc",
+        hmc_group_id=hmc_group_alpha_other.id,
+    )
+
     # Seed ORM comment and feedback rows directly to verify feeds/details never leak them.
     db.add_all(
         [
@@ -413,8 +473,15 @@ def privacy_world(db: Session, seeded_departments: dict) -> dict[str, Any]:
     return {
         "departments": seeded_departments,
         "hostels": {"alpha": hostel_alpha, "beta": hostel_beta},
-        "floors": {"alpha": floor_alpha, "beta": floor_beta},
+        "floors": {"alpha": floor_alpha, "alpha_2": floor_alpha_2, "beta": floor_beta},
+        "hmc_groups": {
+            "alpha": hmc_group_alpha,
+            "alpha_other": hmc_group_alpha_other,
+            "beta": hmc_group_beta,
+        },
         "users": users,
+        "hmc_member": hmc_member,
+        "hmc_headers": _auth_headers(hmc_member),
         "unverified_student": unverified_student,
         "unverified_headers": _auth_headers(unverified_student),
         "headers": headers,
@@ -426,6 +493,7 @@ def privacy_world(db: Session, seeded_departments: dict) -> dict[str, Any]:
             "pending_hmc": pending_hmc_complaint,
             "legacy_only": legacy_only_hostel_complaint,
             "conflicting_legacy": conflicting_legacy_complaint,
+            "hmc_other_group_alpha": published_other_group_alpha,
         },
     }
 
@@ -822,7 +890,8 @@ def test_student_cross_hostel_feed_and_unverified_residence_blocked(client, priv
     )
     # Unverified student is denied hostel feed access cleanly with 403.
     assert client.get("/api/v1/feeds/hostel", headers=privacy_world["unverified_headers"]).status_code == 403
-    # Sanity check positive control: Alpha student can fetch Alpha item, not Beta feed query.
+    # Sanity check positive control: Alpha Group 1 student can fetch Alpha Group 1 item,
+    # cannot fetch Alpha Group 2 (intra-hostel HMC group isolation), and cannot query Beta.
     assert (
         client.get(
             f"/api/v1/feeds/items/{privacy_world['complaints']['hostel'].id}",
@@ -832,11 +901,103 @@ def test_student_cross_hostel_feed_and_unverified_residence_blocked(client, priv
     )
     assert (
         client.get(
+            f"/api/v1/feeds/items/{privacy_world['complaints']['hmc_other_group_alpha'].id}",
+            headers=privacy_world["headers"]["owner"],
+        ).status_code
+        == 404
+    )
+    alpha_feed = client.get("/api/v1/feeds/hostel", headers=privacy_world["headers"]["owner"])
+    assert alpha_feed.status_code == 200
+    alpha_ids = {item["id"] for item in alpha_feed.json()}
+    assert privacy_world["complaints"]["hostel"].id in alpha_ids
+    assert privacy_world["complaints"]["hmc_other_group_alpha"].id not in alpha_ids
+    assert (
+        client.get(
             f"/api/v1/feeds/hostel?hostel_id={hostel_alpha.id}",
             headers=privacy_world["headers"]["admin"],
         ).status_code
         == 200
     )
+
+
+def test_hmc_role_escalation_and_signup_codes_privacy(client, privacy_world) -> None:
+    hmc_headers = privacy_world["hmc_headers"]
+    hmc_complaint = privacy_world["complaints"]["hmc_other_group_alpha"]
+    hostel_complaint = privacy_world["complaints"]["hostel"]
+
+    # HMC member cannot access student, staff, admin, HMC group management, or signup-code endpoints.
+    for path in (
+        "/api/v1/complaints/mine",
+        "/api/v1/staff/complaints",
+        "/api/v1/admin/metrics/resolution",
+        "/api/v1/hmc-groups",
+        "/api/v1/admin/signup-codes",
+    ):
+        assert client.get(path, headers=hmc_headers).status_code == 403
+
+    # HMC member only sees complaints assigned to their own HMC group.
+    hmc_list = client.get("/api/v1/hmc-member/complaints", headers=hmc_headers)
+    assert hmc_list.status_code == 200
+    assert {item["id"] for item in hmc_list.json()} == {hmc_complaint.id}
+    assert client.get(f"/api/v1/hmc-member/complaints/{hmc_complaint.id}", headers=hmc_headers).status_code == 200
+    assert client.get(f"/api/v1/hmc-member/complaints/{hostel_complaint.id}", headers=hmc_headers).status_code == 404
+
+    # While handling_level == "hmc", hostel staff cannot view or update the complaint.
+    assert (
+        client.get(
+            f"/api/v1/staff/complaints/{hmc_complaint.id}",
+            headers=privacy_world["headers"]["hostel_staff_in"],
+        ).status_code
+        == 404
+    )
+
+    # Escalating transfers handling_level to "staff"; HMC member retains read-only GET (PATCH returns 409).
+    escalate_resp = client.post(
+        f"/api/v1/hmc-member/complaints/{hmc_complaint.id}/escalate",
+        json={"reason": "Requires hostel maintenance team"},
+        headers=hmc_headers,
+    )
+    assert escalate_resp.status_code == 200
+    assert escalate_resp.json()["handling_level"] == "staff"
+    assert escalate_resp.json()["can_act"] is False
+    assert client.get(f"/api/v1/hmc-member/complaints/{hmc_complaint.id}", headers=hmc_headers).status_code == 200
+    assert (
+        client.patch(
+            f"/api/v1/hmc-member/complaints/{hmc_complaint.id}/status",
+            json={"status": "in_progress", "remark": "Attempt after escalation"},
+            headers=hmc_headers,
+        ).status_code
+        == 409
+    )
+    assert (
+        client.get(
+            f"/api/v1/staff/complaints/{hmc_complaint.id}",
+            headers=privacy_world["headers"]["hostel_staff_in"],
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(
+            f"/api/v1/staff/complaints/{hmc_complaint.id}",
+            headers=privacy_world["headers"]["hostel_staff_out"],
+        ).status_code
+        == 404
+    )
+
+    # Staff/HMC signup code management is admin-only.
+    for role in ("anonymous", "owner", "hostel_staff_in"):
+        expected = 401 if role == "anonymous" else 403
+        assert (
+            client.get("/api/v1/admin/signup-codes", headers=privacy_world["headers"][role]).status_code == expected
+        )
+        assert (
+            client.post(
+                "/api/v1/admin/signup-codes/staff/generate",
+                headers=privacy_world["headers"][role],
+            ).status_code
+            == expected
+        )
+    assert client.get("/api/v1/admin/signup-codes", headers=privacy_world["headers"]["admin"]).status_code == 200
 
 
 def test_hmc_publication_access_follows_actual_moderation_policy(client, privacy_world) -> None:
@@ -977,7 +1138,7 @@ def test_reject_action_hostel_9_role_matrix(client, privacy_world) -> None:
 
 @pytest.mark.skipif(
     not FEEDBACK_IMPLEMENTED,
-    reason="S5-08 Feedback endpoints (Patch 07) not yet implemented/merged",
+    reason="S5-08 Feedback endpoints (PR #163) not yet merged into main",
 )
 def test_feedback_get_and_post_9_role_matrix(client, privacy_world, db: Session) -> None:
     # Seed a clean resolved complaint without pre-existing feedback for POST authorization testing.
