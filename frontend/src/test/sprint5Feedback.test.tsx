@@ -344,6 +344,9 @@ describe('S5-09: ComplaintDetailPage feedback integration tests', () => {
       'GET /api/v1/departments': () => ({ body: DEPARTMENTS }),
       'GET /api/v1/complaints/42': () => ({ body: resolvedComplaint }),
       'GET /api/v1/complaints/42/history': () => ({ body: [] }),
+      // S5-06: the page now also mounts the comments thread. Answer it with an
+      // empty thread so its own "Retry" button does not clash with the feedback Retry.
+      'GET /api/v1/complaints/42/comments': () => ({ body: [] }),
       'GET /api/v1/complaints/42/feedback': () => {
         feedbackAttempt += 1;
         if (feedbackAttempt === 1) {
