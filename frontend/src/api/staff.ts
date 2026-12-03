@@ -24,6 +24,8 @@ export interface StaffComplaintQueueItem {
   hostel: string | null;
   wing: string | null;
   floor: string | null;
+  /** Set when an HMC member escalated it to Hostel staff. */
+  escalated_at?: string | null;
 }
 
 export interface StaffComplaintDetail {
@@ -41,6 +43,10 @@ export interface StaffComplaintDetail {
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+  handling_level?: 'hmc' | 'staff';
+  hmc_group_label?: string | null;
+  escalated_at?: string | null;
+  escalation_reason?: string | null;
 }
 
 export interface ComplaintStatusHistoryItem {

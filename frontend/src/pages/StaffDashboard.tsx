@@ -609,16 +609,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     </div>
   );
 
-  const tabs = isHostelStaff ? (
-    <nav className="ws-tabs" aria-label="Staff sections">
-      <Link to="/staff" className="ws-tab" aria-current={view === 'complaints' ? 'page' : undefined}>
-        Complaints
-      </Link>
-      <Link to="/staff/residences" className="ws-tab" aria-current={view === 'residences' ? 'page' : undefined}>
-        Residence requests
-      </Link>
-    </nav>
-  ) : null;
 
   const scopeAlert =
     scopeState.status === 'error' ? (
@@ -646,7 +636,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     return (
       <div className="ws-page">
         {header}
-        {tabs}
         {scopeAlert}
         {!isHostelStaff && scopeReady ? (
           <EmptyState icon="shield" title="Residence verification is for Hostel staff">
@@ -870,6 +859,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
                 </td>
                 <td data-label="Status">
                   <StatusBadge status={complaint.status} />
+                  {complaint.escalated_at && <span className="hmc-tag hmc-tag--escalated">Escalated by HMC</span>}
                 </td>
                 <td data-label="Submitted" className="ws-nowrap ws-muted">
                   {formatDate(complaint.created_at)}
@@ -918,6 +908,11 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
         <div className="ws-detail__badges">
           <StatusBadge status={complaintDetail.status} />
         </div>
+        {complaintDetail.escalated_at && (
+          <Alert tone="info" title={`Escalated by HMC${complaintDetail.hmc_group_label ? ` (${complaintDetail.hmc_group_label})` : ''}`}>
+            {complaintDetail.escalation_reason ?? 'The HMC member could not resolve this complaint.'}
+          </Alert>
+        )}
         {complaintDetail.status === 'reopened' && (
           <Alert tone="info" title="Reopened complaint">
             The student reopened this complaint. Review it before taking action.
@@ -1039,7 +1034,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
   return (
     <div className="ws-page">
       {header}
-      {tabs}
       {scopeAlert}
       {hasNoHostels ? (
         noHostels

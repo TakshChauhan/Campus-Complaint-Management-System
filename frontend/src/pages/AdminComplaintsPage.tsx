@@ -249,6 +249,18 @@ export default function AdminComplaintsPage() {
               <dd>{detail.reopen_count} time(s)</dd>
             </>
           ) : null}
+          {detail.hmc_group_label ? (
+            <>
+              <dt>Handled by</dt>
+              <dd>
+                {detail.handling_level === 'hmc'
+                  ? `HMC — ${detail.hmc_group_label}`
+                  : detail.escalated_at
+                  ? `Hostel staff (escalated by HMC${detail.escalation_reason ? `: ${detail.escalation_reason}` : ''})`
+                  : 'Hostel staff'}
+              </dd>
+            </>
+          ) : null}
         </dl>
         <section className="ws-detail__section">
           <h3>Status history</h3>

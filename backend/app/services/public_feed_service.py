@@ -9,15 +9,22 @@ Rules (API contract sections 7 and 8):
   department is hostel-scoped, whichever department it is assigned to. The
   stored ``visibility_scope`` value stays ``hmc_group_public`` (migration 0011
   CHECK constraint).
-- A verified resident sees published hostel-scoped complaints located in their
-  own hostel, narrowed by ``scope`` to the whole hostel, their wing or their
-  own floor. Residence counts only while verified by an active staff/admin and
-  while its floor, wing and hostel are active.
-- A verified resident's public complaint about their own hostel publishes
-  immediately; every other located public complaint waits for review.
+- FINAL (Nov 2026) - HMC groups replace the Sprint 4 hostel-wide student feed.
+  A verified resident sees published hostel-scoped complaints only on the
+  floors of their own HMC group: the pair of wings on their floor level
+  (e.g. OHM Wings A-B, Floor 2). The group is always derived on the server from
+  the verified residence ``floor_id`` through ``hmc_group_floors``; a client can
+  never choose it. Residence counts only while verified by an active
+  staff/admin and while its floor, wing and hostel are active.
+- Fail closed: no valid group for the residence floor (missing, inactive,
+  invalid or otherwise unusable mapping) means no hostel items at all, and a
+  complaint whose floor has no valid group is visible to no student.
+- A verified resident's public complaint about a floor of their own group
+  publishes immediately; every other located public complaint (another group,
+  another floor, no group) waits for Hostel-staff/admin review and, once
+  approved, is visible to the group of the complaint's floor.
 - Review and unpublish belong to active admins and active Hostel-department
-  staff. HMC groups and audience rows are no longer read for visibility; the
-  group helpers below remain only for the demo seed and the HMC import script.
+  staff, who see every hostel (unchanged).
 """
 from __future__ import annotations
 
@@ -38,8 +45,10 @@ from app.models.hostel_wing import HostelWing
 from app.models.student_residence import StudentResidence
 from app.models.user import User
 from app.schemas.public_feed import (
-    FeedItem, FeedReviewQueueItem, FeedReviewRequest, FeedReviewResult, HostelFeedItem,
+    FeedItem, FeedReviewQueueItem, FeedReviewRequest, FeedReviewResult, HmcGroupInfo, HostelFeedItem,
+    MyHmcGroupResponse,
 )
+from app.services.hmc_pairs import is_canonical_pair, wing_letter
 from app.services.location_service import (
     get_active_floor, get_active_hostel, get_active_hostel_department,
     hostel_department_name_matches, is_hostel_department, is_hostel_staff,
@@ -61,9 +70,6 @@ PUBLICATION_PENDING_MAPPING = "pending_mapping"
 PUBLICATION_PUBLISHED = "published"
 PUBLICATION_REJECTED = "rejected"
 PENDING_PUBLICATION = (PUBLICATION_PENDING_REVIEW, PUBLICATION_PENDING_MAPPING)
-FEED_SCOPE_HOSTEL = "hostel"
-FEED_SCOPE_WING = "wing"
-FEED_SCOPE_FLOOR = "floor"
 
 
 def coded_error(status_code: int, code: str, message: str) -> HTTPException:
@@ -71,7 +77,7 @@ def coded_error(status_code: int, code: str, message: str) -> HTTPException:
     return HTTPException(status_code=status_code, detail={"code": code, "message": message})
 
 
-# --- HMC group data (not used for visibility since S4-09) --------------------
+# --- HMC groups (student feed visibility, FINAL Nov 2026) -------------------
 
 def valid_hmc_group(db: Session, group: HMCGroup | None) -> bool:
     """One or two active floors, in distinct wings of the group's active hostel, at one floor level."""
@@ -84,7 +90,7 @@ def valid_hmc_group(db: Session, group: HMCGroup | None) -> bool:
         .filter(HMCGroupFloor.hmc_group_id == group.id)
         .all()
     )
-    return (
+    if not (
         1 <= len(rows) <= 2
         and len({wing.id for _, wing in rows}) == len(rows)
         and all(
@@ -93,7 +99,13 @@ def valid_hmc_group(db: Session, group: HMCGroup | None) -> bool:
             and floor.code == group.floor_code
             for floor, wing in rows
         )
-    )
+    ):
+        return False
+    # The DAU hostels have fixed wing pairs: a group there must be exactly one
+    # canonical pair (e.g. NHM L-R, never L-M). Other hostels keep the 1-2 wing rule.
+    hostel = db.get(Hostel, group.hostel_id)
+    canonical = is_canonical_pair(hostel.code if hostel else "", {wing.code for _, wing in rows})
+    return canonical is not False
 
 
 def hmc_group_for_floor(db: Session, floor_id: int | None) -> HMCGroup | None:
@@ -126,7 +138,7 @@ def verified_residence_floor(db: Session, student: User) -> HostelFloor | None:
 
 
 def student_hmc_group(db: Session, student: User) -> HMCGroup | None:
-    """Data helper for the HMC import script; grants no visibility."""
+    """The valid HMC group of a student's verified residence floor, else None (fail closed)."""
     if student.role != "student":
         return None
     floor = verified_residence_floor(db, student)
@@ -150,6 +162,23 @@ def require_student_residence_floor(db: Session, student: User) -> HostelFloor:
             "Your hostel residence is not verified, or its floor, wing or hostel is inactive.",
         )
     return floor
+
+
+def require_student_hmc_group(db: Session, student: User) -> HMCGroup:
+    """403 unless the student has a verified residence whose floor maps to exactly one valid group."""
+    floor = require_student_residence_floor(db, student)
+    group = hmc_group_for_floor(db, floor.id)
+    if group is None:
+        raise coded_error(
+            status.HTTP_403_FORBIDDEN, "hmc_group_unavailable",
+            "Your verified residence floor has no active HMC group yet, so the hostel feed is unavailable.",
+        )
+    return group
+
+
+def group_floor_ids(group: HMCGroup):
+    """Canonical floors of one group (``hmc_group_floors.floor_id`` is unique per floor)."""
+    return select(HMCGroupFloor.floor_id).where(HMCGroupFloor.hmc_group_id == group.id)
 
 
 def can_moderate_hostel(db: Session, user: User) -> bool:
@@ -180,10 +209,12 @@ def classify_complaint_visibility(
     # Unlocated Hostel complaints and text-only locations are never guessed.
     if floor is None:
         return ComplaintVisibility(SCOPE_HOSTEL_PUBLIC, REVIEW_PENDING, PUBLICATION_PENDING_MAPPING)
-    residence_floor = student_residence_floor(db, student)
-    if residence_floor is not None and residence_floor.wing.hostel_id == floor.wing.hostel_id:
-        # Model 2: a verified resident's report about their own hostel publishes immediately.
+    own_group = student_hmc_group(db, student)
+    target_group = hmc_group_for_floor(db, floor.id)
+    if own_group is not None and target_group is not None and own_group.id == target_group.id:
+        # A verified resident's report about their own HMC group publishes immediately.
         return ComplaintVisibility(SCOPE_HOSTEL_PUBLIC, REVIEW_AUTO_APPROVED, PUBLICATION_PUBLISHED)
+    # Another group, another floor or an unmapped floor: Hostel staff/admin review first.
     return ComplaintVisibility(SCOPE_HOSTEL_PUBLIC, REVIEW_PENDING, PUBLICATION_PENDING_REVIEW)
 
 
@@ -243,17 +274,9 @@ def _floor_ids_in_hostel(hostel_id: int):
     )
 
 
-def resident_visible_conditions(residence_floor: HostelFloor, scope: str = FEED_SCOPE_HOSTEL) -> list:
-    """What a verified resident may see: published complaints in their hostel, narrowed by scope."""
-    if scope == FEED_SCOPE_FLOOR:
-        location = Complaint.floor_id == residence_floor.id
-    elif scope == FEED_SCOPE_WING:
-        location = Complaint.floor_id.in_(select(HostelFloor.id).where(HostelFloor.wing_id == residence_floor.wing_id))
-    elif scope == FEED_SCOPE_HOSTEL:
-        location = Complaint.floor_id.in_(_floor_ids_in_hostel(residence_floor.wing.hostel_id))
-    else:  # Defensive: the route validates scope; never widen on an unknown value.
-        raise ValueError(f"Unknown feed scope: {scope!r}")
-    return [*hostel_published_conditions(), location]
+def resident_visible_conditions(group: HMCGroup) -> list:
+    """What a verified resident may see: published complaints on the floors of their own valid HMC group."""
+    return [*hostel_published_conditions(), Complaint.floor_id.in_(group_floor_ids(group))]
 
 
 # --- Feeds -----------------------------------------------------------------
@@ -305,20 +328,17 @@ def list_department_feed(db: Session, *, department_id: int, status_filter: str 
     return _limited(query, _feed_item, limit, offset)
 
 
-def list_hostel_feed(db: Session, user: User, *, hostel_id: int | None = None, scope: str | None = None,
+def list_hostel_feed(db: Session, user: User, *, hostel_id: int | None = None,
                      status_filter: str | None = None, limit: int = 20, offset: int = 0):
-    """Model 2: residents see their own hostel (narrowed by scope); Hostel staff/admins see every hostel."""
+    """Residents see their own HMC group only; Hostel staff/admins see every hostel."""
     if get_active_hostel_department(db) is None:
         raise HTTPException(status_code=404, detail="Hostel department not found.")
     if user.role == "student":
         if hostel_id is not None:
             raise coded_error(403, "hostel_selection_forbidden", "Students cannot select a hostel.")
-        residence_floor = require_student_residence_floor(db, user)
-        query = _feed_query(db).filter(*resident_visible_conditions(residence_floor, scope or FEED_SCOPE_HOSTEL))
+        group = require_student_hmc_group(db, user)
+        query = _feed_query(db).filter(*resident_visible_conditions(group))
     elif user.role == "admin" or is_hostel_staff(db, user):
-        if scope is not None:
-            raise coded_error(403, "scope_selection_forbidden",
-                              "The wing and floor scopes apply to students; use hostel_id instead.")
         query = _feed_query(db).filter(*hostel_published_conditions())
         if hostel_id is not None:
             if get_active_hostel(db, hostel_id) is None:
@@ -337,14 +357,47 @@ def get_feed_item(db: Session, user: User, complaint_id: int) -> HostelFeedItem:
     complaint = base.filter(*department_feed_conditions()).first()
     if complaint is None:
         if user.role == "student":
-            residence_floor = student_residence_floor(db, user)
-            if residence_floor is not None:
-                complaint = base.filter(*resident_visible_conditions(residence_floor)).first()
+            group = student_hmc_group(db, user)
+            if group is not None:
+                complaint = base.filter(*resident_visible_conditions(group)).first()
         elif user.role == "admin" or is_hostel_staff(db, user):
             complaint = base.filter(*hostel_published_conditions()).first()
     if complaint is None:
         raise HTTPException(status_code=404, detail="Feed complaint not found.")
     return _hostel_feed_item(complaint)
+
+
+def describe_student_group(db: Session, user: User) -> MyHmcGroupResponse:
+    """The caller's own group and why hostel access is or is not available. Never lists other groups."""
+    if user.role != "student":
+        return MyHmcGroupResponse(access="not_applicable")
+    residence = db.query(StudentResidence).filter(StudentResidence.student_id == user.id).first()
+    if residence is None:
+        return MyHmcGroupResponse(access="residence_missing")
+    if residence.status == "pending":
+        return MyHmcGroupResponse(access="residence_pending")
+    if residence.status == "rejected":
+        return MyHmcGroupResponse(access="residence_rejected")
+    floor = student_residence_floor(db, user)
+    if floor is None:
+        return MyHmcGroupResponse(access="residence_unverified")
+    group = hmc_group_for_floor(db, floor.id)
+    if group is None:
+        return MyHmcGroupResponse(access="group_unavailable")
+    rows = (
+        db.query(HostelFloor, HostelWing)
+        .join(HMCGroupFloor, HMCGroupFloor.floor_id == HostelFloor.id)
+        .join(HostelWing, HostelWing.id == HostelFloor.wing_id)
+        .filter(HMCGroupFloor.hmc_group_id == group.id)
+        .all()
+    )
+    wings = sorted(wing_letter(w.name, w.code) for _, w in rows)
+    hostel = db.get(Hostel, group.hostel_id)
+    return MyHmcGroupResponse(
+        access="available",
+        group=HmcGroupInfo(id=group.id, name=group.name, hostel_name=hostel.name if hostel else "",
+                           wings=wings, floor_name=floor.name),
+    )
 
 
 # --- Moderation --------------------------------------------------------------
