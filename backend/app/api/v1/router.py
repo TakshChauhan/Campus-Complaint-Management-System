@@ -16,6 +16,8 @@ from app.api.v1.endpoints.admin_staff import router as admin_staff_router
 from app.api.v1.endpoints.admin_complaints import router as admin_complaints_router
 from app.api.v1.endpoints.comments import owner_router as comments_owner_router
 from app.api.v1.endpoints.comments import staff_router as comments_staff_router
+from app.api.v1.endpoints.hmc_member import groups_router as hmc_groups_router, member_router as hmc_member_router
+from app.api.v1.endpoints.admin_signup_codes import router as admin_signup_codes_router
 
 api_v1_router = APIRouter()
 
@@ -35,3 +37,6 @@ api_v1_router.include_router(admin_staff_router)
 api_v1_router.include_router(admin_complaints_router)
 api_v1_router.include_router(comments_owner_router)
 api_v1_router.include_router(comments_staff_router)
+api_v1_router.include_router(hmc_member_router)
+api_v1_router.include_router(hmc_groups_router)
+api_v1_router.include_router(admin_signup_codes_router)

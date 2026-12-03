@@ -103,3 +103,35 @@ export function resendVerificationApi(email: string): Promise<ResendVerification
     method: 'POST', body: { email }, auth: false,
   });
 }
+
+// --- Staff / HMC member sign-up with the admin's code (login is unchanged) ---
+
+export type StaffSignupAccountType = 'staff' | 'hmc';
+
+export interface StaffSignupOptions {
+  staff_signup_open: boolean;
+  hmc_signup_open: boolean;
+  departments: { id: number; name: string }[];
+  hostels: {
+    hostel_id: number;
+    hostel_name: string;
+    wing_pairs: { label: string; floors: { hmc_group_id: number; floor_name: string }[] }[];
+  }[];
+}
+
+export interface StaffRegisterPayload extends RegisterPayload {
+  account_type: StaffSignupAccountType;
+  signup_code: string;
+  department_id?: number;
+  hmc_group_id?: number;
+}
+
+/** GET /auth/staff-signup/options — public; lists only what the admin has opened. */
+export function getStaffSignupOptionsApi(): Promise<StaffSignupOptions> {
+  return apiFetch<StaffSignupOptions>('/auth/staff-signup/options', { auth: false });
+}
+
+/** POST /auth/register/staff — no session is created; the person signs in afterwards. */
+export function registerStaffApi(payload: StaffRegisterPayload): Promise<UserSafeResponse> {
+  return apiFetch<UserSafeResponse>('/auth/register/staff', { method: 'POST', body: payload, auth: false });
+}

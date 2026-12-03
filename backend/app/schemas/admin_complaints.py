@@ -30,9 +30,13 @@ class AdminComplaintListItem(BaseModel):
     created_at: datetime
     updated_at: datetime
     resolved_at: datetime | None
+    handling_level: str = "staff"
+    escalated_at: datetime | None = None
 
 
 class AdminComplaintDetail(AdminComplaintListItem):
     description: str
     visibility_scope: str
     publication_status: str
+    hmc_group_label: str | None = None
+    escalation_reason: str | None = None
