@@ -8,11 +8,21 @@ We built CCMS to bring this process into one platform where students can raise a
 
 ## Current progress
 
+<<<<<<< HEAD
 **Sprint 5 is in progress (2 December 2026).** The features below reflect the integrated source code on `main` as of commit `d7e3f47`. Work that is still open in pull requests or proposed patches is listed separately below and is not claimed as shipped on `main`.
 
 - **Student:** Register using an allowed university email (`dau.ac.in` / `daiict.ac.in`), verify the account, log in with per-tab session isolation, edit profile display name (`PATCH /api/v1/users/me`), raise complaints, get department and duplicate suggestions, track status history, reopen resolved complaints when eligible, declare hostel residence and browse permitted public feeds.
 - **Staff:** View and search complaints in the assigned department (`GET /api/v1/staff/complaints`), update complaint status with remarks, view complaint details and edit own profile name. Hostel staff can handle complaints and verify residence declarations within their assigned hostels.
 - **Admin:** View complaint counts and resolution metrics, search complaints across departments (`GET /api/v1/admin/complaints`), manage staff–hostel assignments and identify hostels that have open complaints but no assigned staff.
+=======
+**Sprint 5 (30 November 2026).** This tree is `main` (`6433c80`) plus our own final changes: the CCMS-01/02 session-isolation fix, the staff/admin redesign, profile editing, complaint search, and HMC group visibility for the hostel feed. Team members' open Sprint 5 PRs are **not** included; they are listed under "Sprint 5 work under review" and will be merged separately. How the changes are split into PRs is in [`patches/README.md`](patches/README.md).
+
+- **Student:** Register using a university email, verify the account, log in, raise complaints, get department and duplicate suggestions, track status history, reopen resolved complaints when eligible, declare hostel residence and browse permitted public feeds.
+- **HMC member (committee account):** Sees Hostel complaints of its own wing pair and floor (including private ones), updates their status, and escalates them with a reason to Hostel staff when it cannot resolve them. There is no automatic escalation.
+- **Staff:** Search and filter complaints in the assigned department (reference, text, location, status, hostel, date range, sort) and update status with remarks. Hostel staff work only within their assigned hostels and verify residence declarations.
+- **Admin:** Overview metrics, search every complaint (including by student), manage staff–hostel assignments and see hostels with open complaints but no assigned staff.
+- **Everyone:** Edit their own name on the Profile page; email, role and department stay read-only.
+>>>>>>> origin/main
 
 ### Features we have implemented
 
@@ -27,6 +37,12 @@ We built CCMS to bring this process into one platform where students can raise a
 | Campus feed | Browse published complaints with department, status and location-related filters as permitted |
 | Profile & search | Authenticated self-only name editing (`PATCH /api/v1/users/me`) and staff/admin complaint search (`#139`) |
 | Admin dashboard | Complaint statistics, resolution metrics, staff–hostel assignments and coverage gaps |
+| Complaint search | Server-side search and filters for staff (scoped to department and hostels) and admins (all complaints) |
+| HMC group feed | A verified resident sees hostel complaints only from their own HMC group (wing pair on their floor) |
+| HMC complaint handling | Hostel complaints go first to the HMC member of their wing pair (committee account); HMC resolves or escalates to Hostel staff |
+| Staff sign-up | Staff and HMC members create their own account on the Staff tab of the sign-up page with a code from the admin; HMC members pick hostel, wing pair and floor |
+| Profile editing | `PATCH /api/v1/users/me` changes only the user's own name |
+| Session isolation | Each browser tab keeps its own account; cross-tab sign-in, sign-out and expiry are handled safely (CCMS-01/02) |
 
 A student can still submit a complaint even if a duplicate suggestion is shown. The system does not automatically merge complaints or treat a similarity score as proof that two issues are the same.
 
@@ -44,19 +60,34 @@ Some planned tasks were completed in later sprints. See the [sprint planning doc
 
 ### Sprint 5 work under review
 
+<<<<<<< HEAD
 The following features and deliverables are currently in open pull requests or proposed patches and are **not yet merged into `main`**:
 
 - Complaint comments: backend [#115](../../pull/115) and frontend [#123](../../pull/123).
 - Resolution feedback: student UI [#119](../../pull/119) and admin rating summary [#116](../../pull/116); the student feedback API (proposed Patch 07) still needs to be integrated.
+=======
+The following team PRs are open and are **not** part of this tree. Each will be reviewed and merged on its own; [`docs/integration/PENDING_TEAM_PRS.md`](docs/integration/PENDING_TEAM_PRS.md) explains how each one fits with the changes here.
+
+- Complaint comments: backend [#115](../../pull/115) and frontend [#123](../../pull/123).
+- Resolution feedback: student UI [#119](../../pull/119) and admin rating summary [#116](../../pull/116). The student feedback API they need is proposed separately as `patches/07-proposed-feedback-backend.diff` for review.
+>>>>>>> origin/main
 - Forgot, reset and change password: [#117](../../pull/117).
 - Complaint rejection backend (`S5-03` handover): [#144](../../pull/144) (frontend UI tracked separately).
 - Frontend workspace layout, profile editing and search integration (`Patch 03`): [#140](../../pull/140).
 - Privacy & 9-role regression tests (`S5-07`): [#146](../../pull/146).
 - System and object design diagrams: [#109](../../pull/109).
 - User manual updates: [#118](../../pull/118) and [#125](../../pull/125).
+<<<<<<< HEAD
 - Playwright GUI tests, final coverage/mutation/UAT reports and demo script: [#121](../../pull/121), [#124](../../pull/124), [#122](../../pull/122), [#141](../../pull/141), [#142](../../pull/142), [#143](../../pull/143) and [#145](../../pull/145).
+=======
+- Playwright GUI tests: [#121](../../pull/121) and [#124](../../pull/124).
+- Locust performance tests and reliability report: [#122](../../pull/122).
+- Staff **Reject** action (S5-03/S5-04): not started in any PR yet.
+>>>>>>> origin/main
 
 The database schema for comments, feedback and password reset tokens was added in [#110](../../pull/110). Having these tables does not mean the complete user-facing features are available yet.
+
+Final release change: the student hostel feed now shows only the student's own **HMC group** (wing pair on their floor) instead of the whole hostel. See [`docs/HMC_GROUP_POLICY.md`](docs/HMC_GROUP_POLICY.md).
 
 ## Technology stack
 
@@ -155,6 +186,15 @@ To provision staff, administrator, or verified student accounts without manual D
 python -m app.scripts.create_staff_user --help
 ```
 
+Hostel structure and HMC groups (needed for residences and the hostel feed). Both commands are dry runs unless you add `--apply`:
+
+```bash
+python scripts/import_hostel_structure.py app/scripts/data/dau_hostels.csv --apply   # type APPLY when asked
+python scripts/init_hmc_groups.py --apply                                            # 23 groups, 46 wing-floor mappings
+```
+
+`init_hmc_groups.py` never overwrites an existing mapping and never verifies residences. Staff and HMC members can sign up themselves: the admin generates a code on **Staff & Hostel Management → Staff sign-up codes** and shares it; people choose the **Staff** tab on the sign-up page. HMC members pick hostel, wing pair and floor and are linked to that wing pair at once; Hostel staff get their hostels from the admin. Accounts can still be created with `python -m app.scripts.create_staff_user` (see `docs/HMC_GROUP_POLICY.md` §7 and `docs/API_CONTRACT.md` §7.24). See [`docs/HMC_GROUP_POLICY.md`](docs/HMC_GROUP_POLICY.md) for the visibility rule and the deployment steps.
+
 ### 2. Frontend
 
 Open another terminal from the repository root:
@@ -210,11 +250,22 @@ Verified CI results on `main` (`d7e3f47` / `70da29b`):
 - **Backend PostgreSQL (`python scripts/test_migration_flow.py` + `pytest -k postgresql`):** 20 passed, including all 5 S4-08 concurrency tests (0 skipped).
 - **Frontend (`npm test -- --run` & `npm run build`):** 19 test files / 211 tests passed, with TypeScript check (`tsc`) and Vite production build succeeding.
 
+<<<<<<< HEAD
 Our integrated tests cover authentication, complaint lifecycle, access control, public feed privacy, hostel assignments, profile name updates and complaint search. Sprint 5 privacy, GUI, coverage, mutation, load and feature PR suites are tracked under review in their respective pull requests.
 
 ## Screenshots
 
 Reference UI screenshots for the integrated Sprint 4 baseline are documented in the [user manual](docs/user-manual.md) (`docs/user-manual/images/`), including [sign-in](docs/user-manual/images/01-sign-in.jpg), [student dashboard](docs/user-manual/images/02-student-dashboard.jpg), [staff dashboard](docs/user-manual/images/09-staff-dashboard.jpg) and [admin dashboard](docs/user-manual/images/14-admin-dashboard.jpg). Updated Sprint 5 screenshots are tracked alongside the manual updates in [#118](../../pull/118) and [#125](../../pull/125).
+=======
+Browser tests (Playwright, on a disposable local SQLite stack that never touches Render or Supabase):
+
+```bash
+cd e2e/session && npm ci && npx playwright test                                         # session isolation, search, profile, sidebar, HMC feed, responsive
+E2E_TOKEN_MINUTES=1 npx playwright test tests/expiry.spec.ts                             # token expiry (about 1.5 min)
+```
+
+The GUI suite from #121 and the load tests from #122 arrive with those PRs. The results of our run on this tree are in [`verification/`](verification/).
+>>>>>>> origin/main
 
 ## Deployment
 
@@ -238,6 +289,7 @@ These are staging deployment links; the live instance may lag behind open Sprint
 - [UML diagrams](docs/architecture/uml/)
 - [Sprint 2](docs/sprint-planning/sprint2.md), [Sprint 3](docs/sprint-planning/sprint3.md) and [Sprint 4](docs/sprint-planning/sprint4.md)
 - [API contract](docs/API_CONTRACT.md)
+- [HMC group visibility policy](docs/HMC_GROUP_POLICY.md)
 - [User manual](docs/user-manual.md)
 - [ML evaluation](ml/README.md)
 - [Contribution and Git workflow](CONTRIBUTING.md)

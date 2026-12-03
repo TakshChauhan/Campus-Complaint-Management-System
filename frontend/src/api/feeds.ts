@@ -9,8 +9,32 @@ export interface FeedQueryOptions {
 }
 
 export interface HostelFeedQueryOptions extends FeedQueryOptions {
+  /** Staff/admin only; students get 403 hostel_selection_forbidden. */
   hostelId?: number;
-  scope?: 'hostel' | 'wing' | 'floor';
+}
+
+/** Why a student does or does not have hostel feed access (GET /feeds/hostel/group). */
+export type HmcGroupAccess =
+  | 'available'
+  | 'not_applicable'
+  | 'residence_missing'
+  | 'residence_pending'
+  | 'residence_rejected'
+  | 'residence_unverified'
+  | 'group_unavailable';
+
+export interface HmcGroupInfo {
+  id: number;
+  name: string;
+  hostel_name: string;
+  /** Wing letters of the canonical pair, e.g. ["A", "B"]. */
+  wings: string[];
+  floor_name: string;
+}
+
+export interface MyHmcGroupResponse {
+  access: HmcGroupAccess;
+  group: HmcGroupInfo | null;
 }
 
 /**
@@ -45,9 +69,6 @@ export async function getHostelFeedApi(
   if (options.hostelId !== undefined && options.hostelId > 0) {
     params.set('hostel_id', String(options.hostelId));
   }
-  if (options.scope) {
-    params.set('scope', options.scope);
-  }
   if (options.status) params.set('status', options.status);
   if (options.limit !== undefined) params.set('limit', String(options.limit));
   if (options.offset !== undefined) params.set('offset', String(options.offset));
@@ -58,6 +79,20 @@ export async function getHostelFeedApi(
   const rawTotal = headers.get('X-Total-Count');
   const total = rawTotal !== null && /^\d+$/.test(rawTotal) ? Number(rawTotal) : data.length;
   return { items: data, total };
+}
+
+/**
+ * The caller's own HMC group, derived by the backend from their verified residence.
+ * GET /api/v1/feeds/hostel/group
+ */
+export async function getMyHmcGroupApi(signal?: AbortSignal): Promise<MyHmcGroupResponse> {
+  return apiFetch<MyHmcGroupResponse>('/feeds/hostel/group', { signal });
+}
+
+/** "Wings A–B · Floor 2" (en dash between the paired wings). */
+export function hmcGroupLabel(group: HmcGroupInfo): string {
+  const wings = group.wings.length > 1 ? `Wings ${group.wings.join('–')}` : `Wing ${group.wings[0] ?? ''}`;
+  return `${wings} · ${group.floor_name}`;
 }
 
 /**
