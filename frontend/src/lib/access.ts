@@ -7,7 +7,8 @@ export function rolesForPath(pathname: string): UserRole[] | 'any' | null {
   if (pathname === '/dashboard' || pathname === '/complaints' || pathname === '/complaints/new' || /^\/complaints\/\d+$/.test(pathname)) {
     return ['student'];
   }
-  if (pathname === '/staff') return ['staff'];
+  if (pathname === '/staff' || pathname === '/staff/residences' || pathname === '/staff/hmc-members') return ['staff'];
+  if (pathname === '/hmc') return ['hmc'];
   if (pathname === '/admin') return ['admin'];
   return null;
 }

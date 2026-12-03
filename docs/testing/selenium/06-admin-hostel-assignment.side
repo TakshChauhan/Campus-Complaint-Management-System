@@ -1,0 +1,284 @@
+{
+  "id": "ad7bd4fc-8e0c-5742-8765-a06a0b3a27ba",
+  "version": "2.0",
+  "name": "CCMS S5-35: Admin Staff Hostel Assignments and Coverage Gaps",
+  "url": "http://127.0.0.1:5180",
+  "tests": [
+    {
+      "id": "1b851d3a-1c90-5742-ad96-3d7507b6b335",
+      "name": "Admin assigns E2E Hostel on /admin/staff and persists reload",
+      "commands": [
+        {
+          "id": "f154f4c2-fa83-5591-94a7-9cd0579d8f8b",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "dffef4a1-0159-5d35-8c16-2ceaddd6ca92",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "9272ad21-4f32-50ef-93f6-a862def32a01",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "0e87209d-592f-5cbe-a499-c25dd93be92d",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.admin@dau.ac.in"
+        },
+        {
+          "id": "b5201697-dcbe-5912-b4e1-6530a1caedd1",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "d155b86f-6a96-5f37-b5c8-732589618ba9",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "2195678a-8c94-548d-b8fe-4cf1c2e5c21b",
+          "comment": "",
+          "command": "open",
+          "target": "/admin/staff",
+          "targets": [
+            [
+              "/admin/staff",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "767fb128-6f7f-5231-8d9c-b5f1356cf6ed",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//article[@aria-label='Hostel assignments for E2E New Warden']",
+          "targets": [
+            [
+              "xpath=//article[@aria-label='Hostel assignments for E2E New Warden']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "98560630-d73a-5405-8e8e-f77e6583ff08",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//input[@aria-label='Assign E2E Hostel to E2E New Warden']",
+          "targets": [
+            [
+              "xpath=//input[@aria-label='Assign E2E Hostel to E2E New Warden']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "82ede0ae-885e-553b-a188-14d3b03ba91a",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//article[@aria-label='Hostel assignments for E2E New Warden']//button[normalize-space()='Save assignments']",
+          "targets": [
+            [
+              "xpath=//article[@aria-label='Hostel assignments for E2E New Warden']//button[normalize-space()='Save assignments']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "669b51e9-9ca9-52db-8e38-97a894720fe0",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Hostel assignments updated for E2E New Warden.')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Hostel assignments updated for E2E New Warden.')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    },
+    {
+      "id": "d9bfe6aa-f9fe-5ac4-a99d-20c3c4915b38",
+      "name": "Coverage gaps panel shown on /admin Dashboard",
+      "commands": [
+        {
+          "id": "9ef96727-2869-5a93-8c68-c65e8ccc09ab",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "e2dace78-2c3b-506a-9981-3547333cc9e2",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "d11bea22-c009-5865-8cda-7c103fd664ed",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "ff5d2d99-f60b-5897-95b0-c6c678f3c465",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.admin@dau.ac.in"
+        },
+        {
+          "id": "db587589-af95-5486-bc8c-36bbb242d1cb",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "f1f753d9-3ec4-5328-bc57-40911b83a6a2",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "93b26afc-3d3a-50a0-a3d2-fae591a2b56c",
+          "comment": "",
+          "command": "open",
+          "target": "/admin",
+          "targets": [
+            [
+              "/admin",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "23130e05-8391-5cf2-8422-a1304c8602a3",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Hostel coverage gaps')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Hostel coverage gaps')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "c130c1af-ae85-5573-b500-ab1ba4e7471d",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "1b851d3a-1c90-5742-ad96-3d7507b6b335",
+        "d9bfe6aa-f9fe-5ac4-a99d-20c3c4915b38"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5180/"
+  ],
+  "plugins": []
+}

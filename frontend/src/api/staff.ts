@@ -5,7 +5,8 @@ export type StaffComplaintStatus =
   | 'submitted'
   | 'in_progress'
   | 'resolved'
-  | 'reopened';
+  | 'reopened'
+  | 'rejected';
 
 export interface StaffComplaintQueueItem {
   id: number;
@@ -23,6 +24,8 @@ export interface StaffComplaintQueueItem {
   hostel: string | null;
   wing: string | null;
   floor: string | null;
+  /** Set when an HMC member escalated it to Hostel staff. */
+  escalated_at?: string | null;
 }
 
 export interface StaffComplaintDetail {
@@ -40,6 +43,10 @@ export interface StaffComplaintDetail {
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+  handling_level?: 'hmc' | 'staff';
+  hmc_group_label?: string | null;
+  escalated_at?: string | null;
+  escalation_reason?: string | null;
 }
 
 export interface ComplaintStatusHistoryItem {
@@ -56,6 +63,11 @@ export interface StaffComplaintQuery {
   hostel_id?: number;
   limit?: number;
   offset?: number;
+  /** Reference (42, #42, CCMS-42), title, description, department or location text. */
+  q?: string;
+  date_from?: string;
+  date_to?: string;
+  sort?: 'newest' | 'oldest' | 'updated';
 }
 
 export interface StaffComplaintPage {
@@ -73,6 +85,10 @@ export async function getStaffComplaintsApi(
   if (query.hostel_id !== undefined) {
     params.set('hostel_id', String(query.hostel_id));
   }
+  if (query.q) params.set('q', query.q);
+  if (query.date_from) params.set('date_from', query.date_from);
+  if (query.date_to) params.set('date_to', query.date_to);
+  if (query.sort && query.sort !== 'newest') params.set('sort', query.sort);
   params.set('limit', String(query.limit ?? 50));
   params.set('offset', String(query.offset ?? 0));
 
@@ -113,7 +129,7 @@ export function getComplaintHistoryApi(
 
 export function updateStaffComplaintStatusApi(
   id: number,
-  status: 'in_progress' | 'resolved',
+  status: 'in_progress' | 'resolved' | 'rejected',
   remark: string,
 ): Promise<StaffComplaintDetail> {
   return apiFetch<StaffComplaintDetail>(
