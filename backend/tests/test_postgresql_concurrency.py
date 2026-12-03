@@ -37,6 +37,7 @@ from app.db.session import get_db
 from app.main import app
 from app.models.complaint import Complaint
 from app.models.complaint_status_history import ComplaintStatusHistory
+from app.models.complaint_feedback import ComplaintFeedback
 from app.models.department import Department
 from app.models.user import User
 
@@ -126,7 +127,7 @@ def world(pg_session_factory):
         ]
         session.add_all(staff)
         session.commit()
-        ids = {"department": department.id, "student": student.id, "staff": [s.id for s in staff]}
+        ids = {"department": department.id, "student": student.id, "student_email": student.email, "staff": [s.id for s in staff]}
         staff_headers = [
             {"Authorization": "Bearer " + create_access_token(
                 subject=str(s.id), claims={"role": "staff", "email": s.email})}
@@ -143,6 +144,9 @@ def world(pg_session_factory):
             select(Complaint.id).where(Complaint.department_id == ids["department"])
         ).all()
         if complaint_ids:
+            cleanup.query(ComplaintFeedback).filter(
+                ComplaintFeedback.complaint_id.in_(complaint_ids)
+            ).delete(synchronize_session=False)
             cleanup.query(ComplaintStatusHistory).filter(
                 ComplaintStatusHistory.complaint_id.in_(complaint_ids)
             ).delete(synchronize_session=False)
@@ -305,3 +309,48 @@ def test_postgresql_racing_updates_on_different_complaints_both_succeed(api, wor
         (final_status, _), history = _complaint_state(world, complaint_id)
         assert final_status == "in_progress"
         assert history == [("submitted", "in_progress", world["staff"][position], f"staff {position}")]
+
+
+def _post_feedback(complaint_id: int, headers: dict):
+    """Use a separate client/session per worker thread."""
+    with TestClient(app) as client:
+        return client.post(
+            f"/api/v1/complaints/{complaint_id}/feedback",
+            headers=headers,
+            json={"rating": 4, "comment": "Concurrent submission"},
+        )
+
+
+def test_postgresql_two_feedback_submissions_give_one_201_and_one_409(
+    api, pg_engine, world,
+):
+    """Force both requests past the pre-check and race the unique complaint_id insert."""
+    complaint_id = _make_complaint(world, "resolved")
+    student_headers = {
+        "Authorization": "Bearer " + create_access_token(
+            subject=str(world["student"]),
+            claims={"role": "student", "email": world["student_email"]},
+        )
+    }
+    both_inserting = threading.Barrier(2, timeout=BARRIER_TIMEOUT_SECONDS)
+
+    def hold_before_feedback_insert(conn, cursor, statement, parameters, context, executemany):
+        if "INSERT INTO COMPLAINT_FEEDBACK" in statement.upper():
+            # Both requests have read the complaint and observed no existing feedback.
+            both_inserting.wait()
+
+    event.listen(pg_engine, "before_cursor_execute", hold_before_feedback_insert)
+    try:
+        responses = _run_concurrently([
+            lambda: _post_feedback(complaint_id, student_headers),
+            lambda: _post_feedback(complaint_id, student_headers),
+        ])
+    finally:
+        event.remove(pg_engine, "before_cursor_execute", hold_before_feedback_insert)
+
+    assert sorted(response.status_code for response in responses) == [201, 409]
+    check = world["factory"]()
+    try:
+        assert check.query(ComplaintFeedback).filter_by(complaint_id=complaint_id).count() == 1
+    finally:
+        check.close()
