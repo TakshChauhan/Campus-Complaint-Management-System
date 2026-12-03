@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getDepartmentsApi } from '../api/departments';
 import { getMyResidenceApi, updateMyResidenceApi } from '../api/residence';
 import { changePasswordApi } from '../api/auth';
 import { LocationPicker } from '../components/LocationPicker';
-import { Alert, Button, DetailList, EmptyState, PageHeader, Panel, PasswordField, Skeleton, StatusBadge } from '../components/ui';
+import { Alert, Button, DetailList, EmptyState, PageHeader, Panel, PasswordField, Skeleton, StatusBadge, TextField } from '../components/ui';
+import { getMyHostelScopeApi } from '../api/staff';
 import { formatDate, ROLE_LABELS } from '../lib/format';
 import { useDocumentTitle } from '../hooks/useMediaState';
 import { GOOGLE_AUTH_ENABLED, LIMITS } from '../lib/config';
@@ -13,8 +14,14 @@ import { MyResidence } from '../types';
 
 export default function ProfilePage() {
   useDocumentTitle('Profile');
-  const { user, linkGoogleAccount } = useAuth();
+  const { user, linkGoogleAccount, updateProfile } = useAuth();
   const [departmentName, setDepartmentName] = useState<string | null>(null);
+  const [staffHostels, setStaffHostels] = useState<string[] | null>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [nameSaving, setNameSaving] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
   const [linkingBusy, setLinkingBusy] = useState(false);
   const [linkingSuccess, setLinkingSuccess] = useState<string | null>(null);
   const [linkingError, setLinkingError] = useState<string | null>(null);
@@ -51,6 +58,16 @@ export default function ProfilePage() {
     return () => controller.abort();
   }, [user?.department_id]);
 
+  // Staff: the hostels they cover (only Hostel-department staff have any).
+  useEffect(() => {
+    if (user?.role !== 'staff') return;
+    const controller = new AbortController();
+    getMyHostelScopeApi(controller.signal)
+      .then((scope) => setStaffHostels(scope.hostel_scoped ? scope.hostels.map((h) => h.name) : null))
+      .catch(() => setStaffHostels(null));
+    return () => controller.abort();
+  }, [user?.role]);
+
   const loadResidence = useCallback((signal?: AbortSignal) => {
     if (user?.role !== 'student') return;
     setResidenceLoading(true);
@@ -78,6 +95,42 @@ export default function ProfilePage() {
   const verification = user.email_verified
     ? `Verified${user.email_verified_at ? ` on ${formatDate(user.email_verified_at)}` : ''}`
     : 'Not verified. Please verify your email via the link sent to your inbox.';
+
+  const startEditName = () => {
+    setNameDraft(user.name);
+    setNameError(null);
+    setNameSaved(false);
+    setEditingName(true);
+  };
+
+  const handleSaveName = async (event: FormEvent) => {
+    event.preventDefault();
+    if (nameSaving) return;
+    const cleaned = nameDraft.split(/\s+/).filter(Boolean).join(' ');
+    if (cleaned.length < 2) {
+      setNameError('Enter at least 2 characters.');
+      return;
+    }
+    if (cleaned.length > 100) {
+      setNameError('Use 100 characters or fewer.');
+      return;
+    }
+    if (cleaned === user.name) {
+      setEditingName(false);
+      return;
+    }
+    setNameSaving(true);
+    setNameError(null);
+    try {
+      await updateProfile({ name: cleaned });
+      setEditingName(false);
+      setNameSaved(true);
+    } catch (err) {
+      setNameError(errorMessage(err, "Couldn't save your name. Try again."));
+    } finally {
+      setNameSaving(false);
+    }
+  };
 
   const handleConnectGoogle = async () => {
     if (linkingBusy) return;
@@ -163,7 +216,7 @@ export default function ProfilePage() {
 
   return (
     <div>
-      <PageHeader title="Profile" description="Your CCMS account details and authentication settings." />
+      <PageHeader title="Profile" />
 
       {linkingSuccess ? (
         <div style={{ marginBottom: 'var(--space-4)' }}>
@@ -177,15 +230,58 @@ export default function ProfilePage() {
         </div>
       ) : null}
 
-      <Panel title="Profile Details">
+      <Panel
+        title="Personal information"
+        action={
+          editingName ? null : (
+            <Button variant="secondary" size="sm" icon="user" onClick={startEditName}>
+              Edit profile
+            </Button>
+          )
+        }
+      >
+        {nameSaved ? (
+          <div style={{ marginBottom: 'var(--space-4)' }}>
+            <Alert tone="success">Your name was updated.</Alert>
+          </div>
+        ) : null}
+        {editingName ? (
+          <form className="profile-edit" onSubmit={handleSaveName} noValidate>
+            <TextField
+              label="Full name"
+              name="name"
+              value={nameDraft}
+              onChange={(e) => {
+                setNameDraft(e.target.value);
+                setNameError(null);
+              }}
+              error={nameError ?? undefined}
+              maxLength={100}
+              autoComplete="name"
+              required
+              disabled={nameSaving}
+              autoFocus
+            />
+            <div className="profile-edit__actions">
+              <Button type="submit" size="sm" loading={nameSaving} disabled={nameSaving}>
+                Save changes
+              </Button>
+              <Button type="button" variant="ghost" size="sm" disabled={nameSaving} onClick={() => setEditingName(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        ) : null}
         <DetailList
           items={[
-            { label: 'Name', value: user.name },
+            ...(editingName ? [] : [{ label: 'Full name', value: user.name }]),
             { label: 'University email', value: user.email },
-            { label: 'Email verification', value: verification },
             { label: 'Role', value: ROLE_LABELS[user.role] },
             ...(user.department_id
               ? [{ label: 'Department', value: departmentName ?? `Department #${user.department_id}` }]
+              : []),
+            ...(user.role === 'staff' && staffHostels !== null
+              ? [{ label: 'Assigned hostels', value: staffHostels.length > 0 ? staffHostels.join(', ') : 'None assigned' }]
               : []),
             { label: 'Account created', value: formatDate(user.created_at) },
           ]}
@@ -195,7 +291,7 @@ export default function ProfilePage() {
       {/* Student Hostel Residence Section */}
       {user.role === 'student' ? (
         <Panel
-          title="Hostel Residence"
+          title="Hostel residence"
           action={
             !isEditingResidence && residence && !residenceLoading ? (
               <Button
@@ -330,18 +426,15 @@ export default function ProfilePage() {
                 </Button>
               }
             >
-              You haven't declared your hostel residence yet. Declaring your hostel room allows hostel-specific
-              service routing and access to verified resident feeds.
+              Declare your hostel room so hostel complaints reach the right staff.
             </EmptyState>
           )}
         </Panel>
       ) : null}
 
-      {GOOGLE_AUTH_ENABLED ? (
-        <Panel
-          title="Connected Accounts"
-          className="account-linking-card"
-        >
+      <Panel title="Sign-in & connected accounts" className="account-linking-card">
+        <DetailList items={[{ label: 'Email verification', value: verification }]} />
+        {GOOGLE_AUTH_ENABLED ? (
           <div className="account-linking-row">
             <div className="account-linking-info">
               <div className="account-linking-icon" aria-hidden="true">
@@ -381,8 +474,8 @@ export default function ProfilePage() {
               )}
             </div>
           </div>
-        </Panel>
-      ) : null}
+        ) : null}
+      </Panel>
 
       <Panel title="Change Password">
         <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-4)' }}>

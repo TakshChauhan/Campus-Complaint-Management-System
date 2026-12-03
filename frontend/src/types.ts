@@ -1,6 +1,10 @@
 // TypeScript interfaces matching the CCMS FastAPI backend schema contracts (docs/API_CONTRACT.md)
 
-export type UserRole = 'student' | 'staff' | 'admin';
+/** 'hmc' = Hostel Management Committee account (committee email), see docs/HMC_GROUP_POLICY.md §7. */
+export type UserRole = 'student' | 'staff' | 'admin' | 'hmc';
+
+/** Who handles a complaint: the HMC member of its wing pair, or staff. */
+export type HandlingLevel = 'hmc' | 'staff';
 
 export interface UserSafeResponse {
   id: number;
@@ -146,6 +150,10 @@ export interface ComplaintResponse {
   created_at: string;
   updated_at?: string;
   resolved_at?: string | null;
+  handling_level?: HandlingLevel;
+  /** e.g. "Wings A–B · Floor 2" for a Hostel complaint. */
+  hmc_group_label?: string | null;
+  escalated_at?: string | null;
 }
 
 export interface DuplicateComplaintItem {
@@ -288,4 +296,18 @@ export interface CoverageGapItem {
 export interface FeedListResponse<T = FeedItem> {
   items: T[];
   total: number;
+}
+
+export interface ComplaintFeedback {
+  id: number;
+  complaint_id: number;
+  student_id?: number;
+  rating: number;
+  comment?: string | null;
+  created_at: string;
+}
+
+export interface SubmitFeedbackPayload {
+  rating: number;
+  comment?: string | null;
 }

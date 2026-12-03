@@ -45,6 +45,9 @@ from app.services.google_auth_service import (
     start_google_link,
 )
 
+from app.schemas.staff_signup import StaffRegisterRequest, StaffSignupOptions
+from app.services.staff_signup_service import register_staff_account, signup_options
+
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
@@ -71,6 +74,42 @@ def register(
     user = register_student(db=db, reg_in=payload)
     resp = UserSafeResponse.model_validate(user)
     resp.message = "Your account has been created. Please verify your email before signing in."
+    return resp
+
+
+@router.get(
+    "/staff-signup/options",
+    response_model=StaffSignupOptions,
+    summary="Choices for the staff / HMC sign-up form",
+    description="Public. Active departments (only while staff sign-up is on) and hostel → wing pair → floor choices with their HMC group (only while HMC sign-up is on).",
+)
+def staff_signup_options(request: Request, db: Session = Depends(get_db)) -> StaffSignupOptions:
+    auth_rate_limiter.check(request)
+    return signup_options(db)
+
+
+@router.post(
+    "/register/staff",
+    response_model=UserSafeResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a department staff or HMC member account with the admin's sign-up code",
+    responses={
+        201: {"description": "Account created; it can sign in at once"},
+        403: {"description": "Wrong sign-up code, or this kind of sign-up is turned off"},
+        409: {"description": "An account with this email address already exists"},
+        422: {"description": "Validation error, inactive department or invalid HMC group"},
+        429: {"description": "Too many requests. Rate limit exceeded"},
+    },
+)
+def register_staff(
+    payload: StaffRegisterRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> UserSafeResponse:
+    auth_rate_limiter.check(request)
+    user = register_staff_account(db, payload)
+    resp = UserSafeResponse.model_validate(user)
+    resp.message = "Your account has been created. You can sign in now."
     return resp
 
 

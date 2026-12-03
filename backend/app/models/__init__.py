@@ -16,6 +16,7 @@ from app.models.staff_hostel_assignment import StaffHostelAssignment
 from app.models.complaint_comment import ComplaintComment
 from app.models.complaint_feedback import ComplaintFeedback
 from app.models.password_reset_token import PasswordResetToken
+from app.models.staff_signup_code import StaffSignupCode
 
 __all__ = [
     "Department",
@@ -39,4 +40,5 @@ __all__ = [
     "ComplaintComment",
     "ComplaintFeedback",
     "PasswordResetToken",
+    "StaffSignupCode",
 ]
