@@ -1,0 +1,51 @@
+⠋ Generating mutantsTraceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\multiprocessing\spawn.py", line 122, in spawn_main
+    exitcode = _main(fd, parent_sentinel)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\multiprocessing\spawn.py", line 132, in _main
+    self = reduction.pickle.load(from_parent)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: Can't get attribute '_init_mutant_generation_worker' on <module '__main__' (<class '_frozen_importlib.BuiltinImporter'>)>
+Traceback (most recent call last):
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\mutmut\__main__.py", line 153, in create_mutants
+    result = future.result()
+             ^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\concurrent\futures\_base.py", line 401, in __get_result
+    raise self._exception
+concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\mutmut\__main__.py", line 1389, in <module>
+    cli()
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\click\core.py", line 1631, in __call__
+    return self.main(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\click\core.py", line 1552, in main
+    rv = self.invoke(ctx)
+         ^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\click\core.py", line 2032, in invoke
+    return _process_result(sub_ctx.command.invoke(sub_ctx))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\click\core.py", line 1415, in invoke
+    return ctx.invoke(self.callback, **ctx.params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\click\core.py", line 910, in invoke
+    return callback(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\mutmut\__main__.py", line 1164, in run
+    _run(mutant_names, max_children)
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\mutmut\__main__.py", line 1210, in _run
+    stats = create_mutants(max_children)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sutar\AppData\Local\Programs\Python\Python312\Lib\site-packages\mutmut\__main__.py", line 156, in create_mutants
+    raise MutantGenerationWorkerDiedException(in_progress) from e
+MutantGenerationWorkerDiedException: A worker process died unexpectedly. This usually means it was killed by the operating system for using too much memory. Try running with fewer worker processes, e.g. `mutmut run --max-children 1` (the default is the number of CPUs), or give mutmut more memory.
+
