@@ -1,39 +1,50 @@
-﻿# CCMS — Proposed Future Work
+# CCMS — Proposed Future Work
 
 **Prepared by:** Krish and Yash
-**Date:** 2 December 2026  
-**Purpose:** Record requirements and improvements that were identified during planning but are not confirmed as part of the delivered Release 1.0 scope.
-
-> This is a candidate backlog, not a claim that every item below has been rechecked against the final code. Confirm implementation and acceptance evidence before treating an item as pending.
+**Date:** 3 December 2026
+**Purpose:** Record enhancements and Sprint 5 work that are not included in the current main-branch release scope.
 
 ## 1. Complaint attachments
-Allow students to upload photos or documents with complaints. Requires file type and size validation, secure storage and safe file serving.
+Allow students to upload photos or documents with complaints. Requires file type and size validation, secure storage, and safe file serving.
 
 ## 2. Complaint reassignment
 Allow authorised staff or administrators to reassign a complaint to another department, with a reason and an audit trail.
 
-## 3. Complaint escalation
-Escalate complaints that remain unresolved beyond defined time limits. Requires configurable thresholds and a scheduled process.
-
-## 4. Status notifications
+## 3. Status notifications
 Provide email or in-app notifications when complaint status changes. Include message templates and appropriate user preferences.
 
-## 5. Confidential complaint categories
+## 4. Confidential complaint categories
 Support complaint categories with restricted visibility, subject to institute policy and clearly defined access permissions.
 
-## 6. Admin configuration
-Allow authorised administrators to manage departments, complaint categories and routing rules without relying on code or seed scripts.
+## 5. Admin configuration
+Allow authorised administrators to manage departments, complaint categories, and routing rules without relying on code or seed scripts.
 
-## 7. Priority-based complaint handling
-Add complaint priority and support staff filtering/search by priority and date range.
+## 6. Priority-based complaint handling
+Add complaint priority and support staff filtering and search by priority. Date-range filtering is excluded because it has already been implemented.
 
-## 8. ML category classification
-Explore a department/category classifier as a separate future ML feature. The current ML component is TF-IDF and cosine-similarity duplicate detection; it should not be described as an implemented category classifier.
+## 7. ML category classification
+Explore a department/category classifier as a separate future ML feature. The current ML component provides TF-IDF and cosine-similarity duplicate detection; it is not an implemented category classifier.
 
-## 9. Verification before release submission
-For every candidate above:
-- Check the latest main branch and merged PRs.
-- Check the relevant requirement and acceptance criteria.
-- Mark it as implemented, partially implemented, deferred or out of scope.
-- Attach PR, test or stakeholder evidence where available.
+## 8. Sprint 5 deferred and release-excluded work
 
+### 8.1 HMC comments
+Extend the complaint comments feature to support HMC accounts with clearly defined permissions and access restrictions. The currently inspected comments implementation supports complaint owners and handling-department staff, but not HMC accounts.
+
+### 8.2 More granular staff and HMC sign-up controls
+Support separate sign-up codes for individual departments or HMC groups, or introduce an administrator approval workflow. The current implementation uses one shared code for staff accounts and one shared code for HMC accounts.
+
+### 8.3 Password management
+The password reset, forgot-password, and change-password implementation associated with PR #117 is not present in the inspected main-branch release.
+
+### 8.4 Complaint comments
+The owner and staff complaint-comments implementation associated with PR #115 is not present in the inspected main-branch release.
+
+### 8.5 Dedicated complaint feedback API
+The dedicated owner-only feedback GET/POST endpoints, service layer, schemas, and tests associated with PR #163 are not present in the inspected main-branch release. The complaint feedback data model is already present. The feedback UI delivered by PR #119 is already merged; this item refers only to the dedicated backend API.
+
+## 9. Implemented items excluded from this backlog
+
+- **Automatic complaint escalation:** Time-based HMC escalation has been implemented; it is not pending manual escalation work.
+- **Date-range filtering:** Already implemented; it is not a pending priority-handling requirement.
+- **Feedback after reopening:** Existing feedback persists across complaint reopening and re-resolution. A second rating is not allowed, so re-rating is not listed as deferred work.
+- **Complaint rejection backend:** PR #144 has been merged and is not listed as pending work.

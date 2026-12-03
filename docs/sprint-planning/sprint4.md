@@ -1,9 +1,9 @@
 # Sprint 4: Hostel access, staff assignment and ML evaluation
 
-**Period:** November 2026  
-**Scrum lead:** Taksh Chauhan  
-**Original draft:** Krish, 9 Nov 2026 (commit \`10c5658\`)  
-**Restoration and status reconciliation:** 17 Nov 2026  
+**Period:** November 2026
+**Scrum lead:** Taksh Chauhan
+**Original draft:** Krish, 9 Nov 2026 (commit `10c5658`)
+**Restoration and status reconciliation:** 17 Nov 2026
 **Status source:** GitHub pull-request merge states and branches checked on 17 Nov 2026. Open work is not counted as delivered.
 
 ## 1. Sprint goal
@@ -28,7 +28,7 @@ Complete hostel-aware access and staff-assignment workflows; improve complaint-f
 | S4-16 / S4-17 | Krish | Duplicate-threshold correction and evaluation close-out | Merged in #61 |
 | S4-18 | Krish | Independent hold-out evaluation and final ML section | PR #90 open; results require reproduction before merger |
 | S4-21 | Krish | Admin staff–hostel assignment management screen | Merged in #84 |
-| S4-22 / S4-23 | Dev (reassigned from Utkarsh) | Admin coverage-gaps screen and tests | Not merged; work on branch \`sprint-4/dev-s4-23-coverage-tests\` and needs integration PR |
+| S4-22 / S4-23 | Dev (reassigned from Utkarsh) | Admin coverage-gaps screen and tests | Not merged; work on branch `sprint-4/dev-s4-23-coverage-tests` and needs integration PR |
 | S4-24 | Krish + Yash | Sprint 4 planning/review | Original draft restored in this PR; review and merge pending |
 | S4-25 | Dev | Staging QA | Not completed; staging was not deployed as of 17 Nov. Replaced by the actual UAT on deployed staging in Sprint 5 |
 | S4-26 | Dev | Demo script | PR #89 open; retain useful script material but correct any unverified QA claims |
@@ -105,8 +105,8 @@ GitHub merge state checked on 17 Nov 2026; dates below are calendar dates in UTC
 | #85 | Close if confirmed superseded by #92 |
 | #86 | Correct/report the environment and only tests actually run before deciding to merge |
 | #89 | Do not merge inaccurate staging/QA statements; preserve useful demo script for Sprint 5 |
-| \`sprint-4/dev-s4-23-coverage-tests\` | Dev opens an integration PR for the CoverageGapsSection after resolving changes in \`frontend/src/api/admin.ts\` |
-| \`sprint-4/dev-deployment-and-docs\` | Dhaval selectively carries Docker, nginx, deployment verification and guide into Sprint 5; do not merge the duplicate user manual or viva sheet |
+| `sprint-4/dev-s4-23-coverage-tests` | Dev opens an integration PR for the CoverageGapsSection after resolving changes in `frontend/src/api/admin.ts` |
+| `sprint-4/dev-deployment-and-docs` | Dhaval selectively carries Docker, nginx, deployment verification and guide into Sprint 5; do not merge the duplicate user manual or viva sheet |
 
 ### S4-18 independent hold-out results (from original Krish draft; pending PR #90 verification)
 
@@ -127,14 +127,14 @@ The earlier 100-pair threshold-selection evaluation achieved perfect results at 
 ## 5. Review notes and carryovers
 
 - **Coverage UI:** The backend is merged, but admin users cannot see coverage gaps until the branch-only frontend is integrated.
-- **CI:** The pending #92 PR modifies \`.github/workflows/backend-ci.yml\` incorrectly; restore the workflow and run PostgreSQL concurrency coverage before merge.
+- **CI:** The pending #92 PR modifies `.github/workflows/backend-ci.yml` incorrectly; restore the workflow and run PostgreSQL concurrency coverage before merge.
 - **Data:** #81 remains a draft; its confirmed hostel CSV and dependent #105 seed updates have not landed.
 - **Staging and QA:** There was no deployed staging site on 17 Nov, so no historical test report should claim staging execution. Conduct and document actual staging UAT in Sprint 5.
 - **Deployment:** The Docker/nginx/guide changes are branch-only and form the basis of Sprint 5 deployment work, not a completed Sprint 4 release.
 - **ML:** TF-IDF + cosine similarity is lexical; it may miss paraphrases. The offline evaluation does not itself verify production authorisation/privacy rules.
 - **Documentation:** This file is restored from Krish's 9 Nov draft and updated to distinguish merged/open status. Yash and Krish should review the historical task mapping and add any missing evidence before merging.
-- **Source control:** Delete merged branches only after checking that no unmerged commits remain. The abandoned \`sprint-4/dev-coverage-gaps\` branch has only a stray \`.claude/settings.json\` commit relative to main; do not confuse it with \`sprint-4/dev-s4-23-coverage-tests\`, which contains unfinished frontend work.
-- **Sprint 1:** A separate \`docs/sprint-planning/sprint1.md\` is not currently present on main. That is a final-submission documentation gap, not a completed Sprint 4 item.
+- **Source control:** Delete merged branches only after checking that no unmerged commits remain. The abandoned `sprint-4/dev-coverage-gaps` branch has only a stray `.claude/settings.json` commit relative to main; do not confuse it with `sprint-4/dev-s4-23-coverage-tests`, which contains unfinished frontend work.
+- **Sprint 1:** A separate `docs/sprint-planning/sprint1.md` is not currently present on main. That is a final-submission documentation gap, not a completed Sprint 4 item.
 
 **Status checked:** 17 Nov 2026. This is a review document; adjust open statuses only after subsequent GitHub merges, and keep PR evidence attached.
 
@@ -154,6 +154,9 @@ The following PR states were checked against the repository history and GitHub:
 | #86 — Sprint 3 QA documentation | Merged |
 | #85 — Residence concurrency branch PR | Closed without merge |
 | #89 — Sprint 4 demo/QA PR | Closed without merge |
+| Patch 02 — Date-range filtering | Implemented; not pending future work |
+| Patch 08 — Automatic time-based HMC escalation | Implemented; not pending manual escalation work |
+| #144 — Complaint rejection backend | Merged |
 | #116 — Sprint 5 feedback metrics | Open as checked on 2 Dec; not Sprint 4 work |
 
 The original tables above describe the 17 November snapshot and should be read as historical records. This section records later reconciliation. The unfinished CoverageGapsSection frontend integration and deployment/UAT work must not be marked complete without separate merged PR or test evidence.
