@@ -3,11 +3,13 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.core.rate_limit import auth_rate_limiter
+from app.core.rate_limit import auth_rate_limiter, recovery_rate_limiter
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.models.user import User
 from app.schemas.auth import (
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
     GoogleAuthStartRequest,
     GoogleAuthStartResponse,
     GoogleExchangeRequest,
@@ -17,6 +19,8 @@ from app.schemas.auth import (
     RegisterRequest,
     ResendVerificationRequest,
     ResendVerificationResponse,
+    ResetPasswordRequest,
+    ResetPasswordResponse,
     TokenResponse,
     VerifyEmailRequest,
     VerifyEmailResponse,
@@ -28,6 +32,10 @@ from app.services.auth_service import (
     resend_verification_email,
     verify_email_token,
 )
+from app.services.password_reset_service import (
+    request_password_reset,
+    reset_password_with_token,
+)
 from app.services.google_auth_service import (
     exchange_google_link_ticket,
     exchange_google_ticket,
@@ -36,6 +44,9 @@ from app.services.google_auth_service import (
     start_google_auth,
     start_google_link,
 )
+
+from app.schemas.staff_signup import StaffRegisterRequest, StaffSignupOptions
+from app.services.staff_signup_service import register_staff_account, signup_options
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -63,6 +74,42 @@ def register(
     user = register_student(db=db, reg_in=payload)
     resp = UserSafeResponse.model_validate(user)
     resp.message = "Your account has been created. Please verify your email before signing in."
+    return resp
+
+
+@router.get(
+    "/staff-signup/options",
+    response_model=StaffSignupOptions,
+    summary="Choices for the staff / HMC sign-up form",
+    description="Public. Active departments (only while staff sign-up is on) and hostel → wing pair → floor choices with their HMC group (only while HMC sign-up is on).",
+)
+def staff_signup_options(request: Request, db: Session = Depends(get_db)) -> StaffSignupOptions:
+    auth_rate_limiter.check(request)
+    return signup_options(db)
+
+
+@router.post(
+    "/register/staff",
+    response_model=UserSafeResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a department staff or HMC member account with the admin's sign-up code",
+    responses={
+        201: {"description": "Account created; it can sign in at once"},
+        403: {"description": "Wrong sign-up code, or this kind of sign-up is turned off"},
+        409: {"description": "An account with this email address already exists"},
+        422: {"description": "Validation error, inactive department or invalid HMC group"},
+        429: {"description": "Too many requests. Rate limit exceeded"},
+    },
+)
+def register_staff(
+    payload: StaffRegisterRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> UserSafeResponse:
+    auth_rate_limiter.check(request)
+    user = register_staff_account(db, payload)
+    resp = UserSafeResponse.model_validate(user)
+    resp.message = "Your account has been created. You can sign in now."
     return resp
 
 
@@ -111,6 +158,54 @@ def resend_verification(
     auth_rate_limiter.check(request)
     resend_verification_email(db=db, email=payload.email)
     return ResendVerificationResponse()
+
+
+@router.post(
+    "/forgot-password",
+    response_model=ForgotPasswordResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Request a single-use password reset link via email",
+    description="Dispatches a single-use password reset link valid for 30 minutes. Always returns 202 Accepted without revealing whether the email address is registered.",
+    responses={
+        202: {
+            "description": "Password reset request accepted (neutral message). At most 3 reset emails are dispatched per address per hour; subsequent requests continue returning 202 with email dispatch silently suppressed."
+        },
+        429: {
+            "description": "Rate limit exceeded on recovery IP endpoint (at most 30 requests per minute per IP address)."
+        },
+    },
+)
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> ForgotPasswordResponse:
+    recovery_rate_limiter.check(request)
+    request_password_reset(db=db, email=payload.email)
+    return ForgotPasswordResponse()
+
+
+@router.post(
+    "/reset-password",
+    response_model=ResetPasswordResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Reset account password using single-use reset token",
+    description="Validates single-use token, consumes it, voids all other outstanding reset tokens for the user, and updates account password.",
+    responses={
+        200: {"description": "Password successfully reset"},
+        400: {"description": "Invalid, expired, or already used token"},
+        422: {"description": "Validation error on new password"},
+        429: {"description": "Too many requests. Rate limit exceeded"},
+    },
+)
+def reset_password(
+    payload: ResetPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> ResetPasswordResponse:
+    recovery_rate_limiter.check(request)
+    reset_password_with_token(db=db, raw_token=payload.token, new_password=payload.password)
+    return ResetPasswordResponse()
 
 
 

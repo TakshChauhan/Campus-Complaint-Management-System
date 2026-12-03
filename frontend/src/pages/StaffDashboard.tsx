@@ -45,6 +45,7 @@ import {
 } from '../components/workspace';
 import { Link } from '../lib/router';
 
+import { ComplaintComments } from '../components/ComplaintComments';
 import { useDocumentTitle } from '../hooks/useMediaState';
 
 type ComplaintFilter = 'all' | StaffComplaintStatus;
@@ -59,6 +60,7 @@ const complaintFilters: { label: string; value: ComplaintFilter }[] = [
   { label: 'In progress', value: 'in_progress' },
   { label: 'Resolved', value: 'resolved' },
   { label: 'Reopened', value: 'reopened' },
+  { label: 'Rejected', value: 'rejected' },
 ];
 
 const residenceFilters: { label: string; value: ResidenceStatus }[] = [
@@ -147,7 +149,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
   const [history, setHistory] = useState<ComplaintStatusHistoryItem[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [nextStatus, setNextStatus] =
-    useState<'in_progress' | 'resolved'>('in_progress');
+    useState<'in_progress' | 'resolved' | 'rejected'>('in_progress');
   const [complaintRemark, setComplaintRemark] = useState('');
   const [complaintSaving, setComplaintSaving] = useState(false);
   const [complaintActionMessage, setComplaintActionMessage] =
@@ -431,10 +433,32 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     }
   }
 
-  // Update complaint status.
+  // Update complaint status, including rejection.
   async function submitComplaintStatus() {
-    if (!complaintDetail || !complaintRemark.trim()) {
-      setComplaintActionError('Please enter a remark before updating status.');
+    if (!complaintDetail) return;
+
+    const trimmedRemark = complaintRemark.trim();
+
+    if (!trimmedRemark) {
+      setComplaintActionError(
+        nextStatus === 'rejected'
+          ? 'Please enter a reason for rejecting this complaint.'
+          : 'Please enter a remark before updating status.',
+      );
+      return;
+    }
+
+    if (trimmedRemark.length > 2000) {
+      setComplaintActionError('The remark must be 2000 characters or fewer.');
+      return;
+    }
+
+    if (
+      nextStatus === 'rejected' &&
+      !window.confirm(
+        'Are you sure you want to reject this complaint? This action cannot be undone.',
+      )
+    ) {
       return;
     }
 
@@ -446,7 +470,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
       const updated = await updateStaffComplaintStatusApi(
         complaintDetail.id,
         nextStatus,
-        complaintRemark.trim(),
+        trimmedRemark,
       );
 
       setComplaintDetail(updated);
@@ -454,8 +478,14 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
         updated.status === 'in_progress' ? 'resolved' : 'in_progress',
       );
       setComplaintRemark('');
-      setComplaintActionMessage('Complaint status updated successfully.');
+
+      setComplaintActionMessage(
+        nextStatus === 'rejected'
+          ? 'Complaint rejected successfully.'
+          : 'Complaint status updated successfully.',
+      );
       setStatsVersion((v) => v + 1);
+
 
       await loadComplaints();
 
@@ -580,16 +610,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     </div>
   );
 
-  const tabs = isHostelStaff ? (
-    <nav className="ws-tabs" aria-label="Staff sections">
-      <Link to="/staff" className="ws-tab" aria-current={view === 'complaints' ? 'page' : undefined}>
-        Complaints
-      </Link>
-      <Link to="/staff/residences" className="ws-tab" aria-current={view === 'residences' ? 'page' : undefined}>
-        Residence requests
-      </Link>
-    </nav>
-  ) : null;
 
   const scopeAlert =
     scopeState.status === 'error' ? (
@@ -617,7 +637,6 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     return (
       <div className="ws-page">
         {header}
-        {tabs}
         {scopeAlert}
         {!isHostelStaff && scopeReady ? (
           <EmptyState icon="shield" title="Residence verification is for Hostel staff">
@@ -841,6 +860,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
                 </td>
                 <td data-label="Status">
                   <StatusBadge status={complaint.status} />
+                  {complaint.escalated_at && <span className="hmc-tag hmc-tag--escalated">Escalated by HMC</span>}
                 </td>
                 <td data-label="Submitted" className="ws-nowrap ws-muted">
                   {formatDate(complaint.created_at)}
@@ -889,6 +909,11 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
         <div className="ws-detail__badges">
           <StatusBadge status={complaintDetail.status} />
         </div>
+        {complaintDetail.escalated_at && (
+          <Alert tone="info" title={`Escalated by HMC${complaintDetail.hmc_group_label ? ` (${complaintDetail.hmc_group_label})` : ''}`}>
+            {complaintDetail.escalation_reason ?? 'The HMC member could not resolve this complaint.'}
+          </Alert>
+        )}
         {complaintDetail.status === 'reopened' && (
           <Alert tone="info" title="Reopened complaint">
             The student reopened this complaint. Review it before taking action.
@@ -913,7 +938,13 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
         <section className="ws-detail__section">
           <h3>Update complaint status</h3>
           {complaintDetail.status === 'resolved' ? (
-            <p className="muted-note">This complaint is resolved. The student can reopen it within 7 days.</p>
+            <p className="muted-note">
+              This complaint is resolved. The student can reopen it within 7 days.
+            </p>
+          ) : complaintDetail.status === 'rejected' ? (
+            <Alert tone="error" title="Complaint rejected">
+              This complaint has been rejected. Rejected complaints cannot be reopened or updated further.
+            </Alert>
           ) : (
             <form
               className="ws-form"
@@ -926,15 +957,20 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
               <select
                 id="next-status"
                 value={nextStatus}
-                onChange={(event) => setNextStatus(event.target.value as 'in_progress' | 'resolved')}
+                onChange={(event) =>
+                  setNextStatus(event.target.value as 'in_progress' | 'resolved' | 'rejected')
+                }
               >
                 {complaintDetail.status === 'in_progress' ? (
                   <option value="resolved">Resolved</option>
                 ) : (
                   <option value="in_progress">In progress</option>
                 )}
+                <option value="rejected">Rejected</option>
               </select>
-              <label htmlFor="complaint-remark">Remark (required)</label>
+              <label htmlFor="complaint-remark">
+                {nextStatus === 'rejected' ? 'Reason for rejection (required)' : 'Remark (required)'}
+              </label>
               <textarea
                 id="complaint-remark"
                 value={complaintRemark}
@@ -942,13 +978,22 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
                 maxLength={2000}
                 required
                 rows={3}
-                placeholder="What was done, or what happens next"
+                placeholder={
+                  nextStatus === 'rejected'
+                    ? 'Explain why this complaint is being rejected...'
+                    : 'What was done, or what happens next'
+                }
               />
+              <p className="muted-note">{complaintRemark.trim().length}/2000 characters</p>
               {complaintActionError && <Alert tone="error">{complaintActionError}</Alert>}
               {complaintActionMessage && <Alert tone="info">{complaintActionMessage}</Alert>}
               <div>
-                <Button type="submit" disabled={complaintSaving || !complaintRemark.trim()} loading={complaintSaving}>
-                  Save status update
+                <Button
+                  type="submit"
+                  disabled={complaintSaving || !complaintRemark.trim()}
+                  loading={complaintSaving}
+                >
+                  {nextStatus === 'rejected' ? 'Reject complaint' : 'Save status update'}
                 </Button>
               </div>
             </form>
@@ -969,21 +1014,35 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
                 <li key={event.id}>
                   <strong>{readableStatus(event.to_status)}</strong>
                   <small>{readableDate(event.created_at)}</small>
-                  {event.remark && <p>{event.remark}</p>}
+                  {event.remark && (
+                    <p>
+                      <strong>
+                        {event.to_status === 'rejected' ? 'Reason for rejection: ' : 'Remark: '}
+                      </strong>
+                      {event.remark}
+                    </p>
+                  )}
                 </li>
               ))}
             </ol>
           )}
         </section>
 
-        {/* Comments (PR #123) mount here after #115 and #123 are merged; see docs/integration/PENDING_TEAM_PRS.md. */}
+        <section className="ws-detail__section">
+          {/* Sprint 5 S5-06: keyed so switching complaints starts a fresh thread. */}
+          <ComplaintComments
+            key={complaintDetail.id}
+            complaintId={complaintDetail.id}
+            audience="staff"
+            headingLevel={3}
+          />
+        </section>
       </div>
     ) : null;
 
   return (
     <div className="ws-page">
       {header}
-      {tabs}
       {scopeAlert}
       {hasNoHostels ? (
         noHostels

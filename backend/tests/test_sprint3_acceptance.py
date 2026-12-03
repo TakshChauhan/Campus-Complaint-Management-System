@@ -14,10 +14,12 @@ Sprint 3 acceptance areas:
 7. Resolution         - staff progress shows in the feeds; hostel resolution metrics
 8. Staff and admin    - the hostel-wide view, hostel_id filtering, other staff blocked
 
-Updated for Sprint 4 Model 2 (API_CONTRACT.md sections 7.8 and 11):
+Updated for Sprint 4 (API_CONTRACT.md sections 7.8 and 11) and for the final
+HMC group policy:
 
-* verified residents see the hostel-wide feed, with optional
-  ``scope=hostel|wing|floor`` narrowing to their own wing or floor;
+* verified residents see only their own HMC group (the wing pair on their
+  verified floor); the Sprint 4 hostel-wide feed and its ``scope`` parameter
+  were removed;
 * a residence is changed with ``PATCH /users/me/residence`` (the brief said PUT);
 * new Hostel complaints require ``floor_id`` by default; a legacy-mode override
   is tested separately without relaxing the production requirement;
@@ -88,14 +90,14 @@ def departments(db):
 @pytest.fixture
 def world(db, departments):
     alice = make_user(db, "alice", "student")  # verified, Main Hostel, Wing A floor 1
-    bob = make_user(db, "bob", "student")  # same hostel, another wing (Wing C floor 1)
+    bob = make_user(db, "bob", "student")  # same hostel, another HMC group (Wing C floor 1)
     return build_world(db, departments, alice, bob) | {"alice": alice, "bob": bob}
 
 
 @pytest.fixture
 def people(db, world):
     """Everyone the journey needs. ``newcomer`` has never declared a residence."""
-    carol = make_user(db, "carol", "student")  # same hostel as Alice, another wing (Wing B)
+    carol = make_user(db, "carol", "student")  # Alice's HMC group, paired wing (Wing B floor 1)
     set_residence(db, carol, world["floors"]["B1"], world["hostel_staff"])
     nh = make_user(db, "nh.resident", "student")
     set_residence(db, nh, world["floors"]["N1"], world["hostel_staff"])
@@ -336,19 +338,19 @@ def test_a_new_resident_goes_from_declaring_a_residence_to_a_working_hostel_feed
     assert set(it_feed.json()[0]) == FEED_ITEM_KEYS
     assert read_feed(dept_feed(hostel), newcomer).status_code == 400  # Hostel complaints never go campus-wide
 
-    # 7. All residents of the same hostel can see it, including other HMC groups.
-    for member in ("alice", "bob", "carol"):
+    # 7. Residents of the same HMC group (A-B/1) see it; another group in the same hostel does not.
+    for member in ("alice", "carol"):
         assert located["id"] in ids(read_feed(HOSTEL_FEED, hdr[member]))
         assert client.get(f"{API}/feeds/items/{located['id']}", headers=hdr[member]).status_code == 200
-    # Model 2: wing/floor scope narrows Bob's feed, but the default is hostel-wide.
-    for scope in ("wing", "floor"):
-        assert located["id"] not in ids(read_feed(f"{HOSTEL_FEED}?scope={scope}", hdr["bob"]))
+    for scope in ("", "?scope=hostel", "?scope=wing"):  # the removed scope parameter cannot widen it
+        assert located["id"] not in ids(read_feed(f"{HOSTEL_FEED}{scope}", hdr["bob"]))
+    assert client.get(f"{API}/feeds/items/{located['id']}", headers=hdr["bob"]).status_code == 404
     assert located["id"] not in ids(read_feed(HOSTEL_FEED, hdr["nh"]))
     assert client.get(f"{API}/feeds/items/{located['id']}", headers=hdr["nh"]).status_code == 404
 
-    # 8. Duplicate warnings follow the same hostel privacy boundary.
-    for member in ("bob", "carol"):
-        assert located["id"] in duplicate_ids(client, hdr[member])
+    # 8. Duplicate warnings follow the same HMC group boundary.
+    assert located["id"] in duplicate_ids(client, hdr["carol"])
+    assert located["id"] not in duplicate_ids(client, hdr["bob"])
     assert campus_wide["id"] in duplicate_ids(client, hdr["nh"])
     assert located["id"] not in duplicate_ids(client, hdr["nh"])
 
@@ -397,10 +399,11 @@ def test_rejection_carries_a_remark_closes_the_feed_and_can_be_corrected(client,
     assert (corrected.json()["status"], corrected.json()["remark"]) == ("pending", None)
     assert client.post(f"{RESIDENCE_QUEUE}/{residence_id}/decision", headers=staff,
                        json={"decision": "approve"}).status_code == 200
-    # D1 has no HMC group, but Model 2 still permits verified residents of its hostel.
+    # D1 has no HMC group: verified, but the hostel feed fails closed with a clear code.
     response = client.get(HOSTEL_FEED, headers=newcomer)
-    assert response.status_code == 200
-    assert response.json() == []
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "hmc_group_unavailable"
+    assert client.get(f"{HOSTEL_FEED}/group", headers=newcomer).json() == {"access": "group_unavailable", "group": None}
 
 
 def test_a_decided_residence_cannot_be_decided_again(client, db, world, people, hdr):
@@ -470,8 +473,8 @@ def test_a_floor_on_a_non_hostel_complaint_keeps_it_out_of_the_department_feed(c
     located = report(client, hdr["alice"], departments["it"].id, "Wing A access point dead", floor_id=world["floors"]["A1"].id)
     assert ids(client.get(dept_feed(departments["it"].id), headers=hdr["bob"])) == {wide["id"]}
     assert located["id"] in ids(client.get(HOSTEL_FEED, headers=hdr["alice"]))
-    assert located["id"] in ids(client.get(HOSTEL_FEED, headers=hdr["bob"]))
-    assert located["id"] not in ids(client.get(f"{HOSTEL_FEED}?scope=wing", headers=hdr["bob"]))
+    assert located["id"] in ids(client.get(HOSTEL_FEED, headers=hdr["carol"]))  # same HMC group
+    assert located["id"] not in ids(client.get(HOSTEL_FEED, headers=hdr["bob"]))  # other group
     assert located["id"] not in ids(client.get(HOSTEL_FEED, headers=hdr["nh"]))
 
 
@@ -517,11 +520,12 @@ def test_staff_progress_shows_in_the_hostel_feed_and_status_filter(client, world
     assert {item["status"] for item in client.get(HOSTEL_FEED, headers=hdr["carol"]).json()} == {"submitted"}
 
     _resolve(client, hdr["hostel_staff"], complaint["id"])
-    for viewer in ("alice", "bob", "carol", "hostel_staff", "admin"):
+    for viewer in ("alice", "carol", "hostel_staff", "admin"):
         resolved = client.get(f"{HOSTEL_FEED}?status=resolved", headers=hdr[viewer])
         assert ids(resolved) == {complaint["id"]}
         assert ids(client.get(f"{HOSTEL_FEED}?status=submitted", headers=hdr[viewer])) == {other["id"]}
-    assert ids(client.get(f"{HOSTEL_FEED}?status=resolved", headers=hdr["nh"])) == set()
+    for outsider in ("bob", "nh"):  # other HMC group in the same hostel, and another hostel
+        assert ids(client.get(f"{HOSTEL_FEED}?status=resolved", headers=hdr[outsider])) == set()
 
 
 def test_hostel_resolution_metrics_count_each_resolved_complaint_under_its_hostel(

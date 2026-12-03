@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
-        CheckConstraint("role IN ('student', 'staff', 'admin')", name="ck_users_role"),
+        # 'hmc' = Hostel Management Committee account (migration 0018).
+        CheckConstraint("role IN ('student', 'staff', 'admin', 'hmc')", name="ck_users_role"),
     )
 
     id = Column(Integer, primary_key=True, index=True)
@@ -40,6 +41,7 @@ class User(Base):
         "Complaint", back_populates="creator", foreign_keys="Complaint.created_by_id", passive_deletes="all",
     )
     verification_tokens = relationship("EmailVerificationToken", back_populates="user", cascade="all, delete-orphan")
+    password_reset_tokens = relationship("PasswordResetToken", back_populates="user", cascade="all, delete-orphan")
     complaint_comments = relationship("ComplaintComment", back_populates="author", passive_deletes="all")
     complaint_feedback = relationship("ComplaintFeedback", back_populates="student", passive_deletes="all")
     external_identities = relationship("UserExternalIdentity", back_populates="user", cascade="all, delete-orphan")

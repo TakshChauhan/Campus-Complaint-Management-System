@@ -3,6 +3,8 @@ import { matchPath, Navigate, RouterProvider, useLocation } from './lib/router';
 import { PublicOnly, RequireAuth, SessionLoading } from './routes/guards';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ResendVerificationPage from './pages/ResendVerificationPage';
 import StudentDashboard from './pages/StudentDashboard';
@@ -15,13 +17,16 @@ import AdminDashboard from './pages/AdminDashboard';
 import AdminComplaintsPage from './pages/AdminComplaintsPage';
 import AdminStaffPage from './pages/AdminStaffPage';
 import CampusFeedPage from './pages/CampusFeedPage';
+import HmcDashboard from './pages/HmcDashboard';
+import HmcMembersPage from './pages/HmcMembersPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 /**
  * Route table.
  *   /login, /register            public only
  *   /dashboard, /complaints/*    students
- *   /staff, /staff/residences    staff
+ *   /staff, /staff/residences, /staff/hmc-members    staff
+ *   /hmc                         HMC committee accounts
  *   /admin, /admin/complaints, /admin/staff   admins
  *   /profile                     any signed-in user
  */
@@ -35,6 +40,8 @@ export function AppRoutes() {
   }
   if (pathname === '/login') return <PublicOnly><LoginPage /></PublicOnly>;
   if (pathname === '/register') return <PublicOnly><RegisterPage /></PublicOnly>;
+  if (pathname === '/forgot-password') return <PublicOnly><ForgotPasswordPage /></PublicOnly>;
+  if (pathname === '/reset-password') return <ResetPasswordPage />;
   // The emailed verification link must work even if a session is already present.
   if (pathname === '/verify-email') return <VerifyEmailPage />;
   if (pathname === '/resend-verification') return <ResendVerificationPage />;
@@ -50,6 +57,8 @@ export function AppRoutes() {
   if (pathname === '/profile') return <RequireAuth><ProfilePage /></RequireAuth>;
   if (pathname === '/staff') return <RequireAuth roles={['staff']}><StaffDashboard /></RequireAuth>;
   if (pathname === '/staff/residences') return <RequireAuth roles={['staff']}><StaffDashboard view="residences" /></RequireAuth>;
+  if (pathname === '/staff/hmc-members') return <RequireAuth roles={['staff']}><HmcMembersPage /></RequireAuth>;
+  if (pathname === '/hmc') return <RequireAuth roles={['hmc']}><HmcDashboard /></RequireAuth>;
   if (pathname === '/admin') return <RequireAuth roles={['admin']}><AdminDashboard /></RequireAuth>;
   if (pathname === '/admin/complaints') return <RequireAuth roles={['admin']}><AdminComplaintsPage /></RequireAuth>;
   if (pathname === '/admin/staff') return <RequireAuth roles={['admin']}><AdminStaffPage /></RequireAuth>;
