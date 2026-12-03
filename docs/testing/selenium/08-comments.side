@@ -1,0 +1,362 @@
+{
+  "id": "663f800f-26d8-526b-abb9-33adb4d7e4f0",
+  "version": "2.0",
+  "name": "CCMS S5-35 (part 2): Complaint Comments",
+  "url": "http://127.0.0.1:5180",
+  "tests": [
+    {
+      "id": "9d16867b-6025-528c-b481-d51b23c8fa0b",
+      "name": "Student and handling staff exchange trimmed comments",
+      "commands": [
+        {
+          "id": "39755f4b-0f7f-5aa6-9fdf-58de48ce8e18",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "00d2bd9e-14dc-5fcc-882d-5bc53c8513b4",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "a33fad24-ef11-54da-9145-5e8f8b533653",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "ef0729ef-5d1b-5918-96c9-52aa3f577f88",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "bbd5326e-aa2d-58e1-a793-b0d0ba1462e2",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "e7a1bffc-9c0c-590c-a2f1-19c59467558f",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "dbd63b4b-8c81-577a-97cf-322a4efe3e33",
+          "comment": "",
+          "command": "open",
+          "target": "/complaints/new",
+          "targets": [
+            [
+              "/complaints/new",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "f671b9cf-ec3c-576f-b016-1ba22adc91fd",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[name='title']",
+          "targets": [
+            [
+              "css=input[name='title']",
+              "css"
+            ]
+          ],
+          "value": "E2E comments thread"
+        },
+        {
+          "id": "5609fb84-64dd-524f-af20-5acb0af23698",
+          "comment": "",
+          "command": "type",
+          "target": "css=textarea[name='description']",
+          "targets": [
+            [
+              "css=textarea[name='description']",
+              "css"
+            ]
+          ],
+          "value": "Created during GUI check to verify comments thread end to end."
+        },
+        {
+          "id": "3249a8c8-7f57-5cec-8cdc-a3bd7da73c78",
+          "comment": "",
+          "command": "select",
+          "target": "css=select",
+          "targets": [
+            [
+              "css=select",
+              "css"
+            ]
+          ],
+          "value": "label=IT Services"
+        },
+        {
+          "id": "55cd2837-048e-5904-a1e4-e30b53015c22",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Submit complaint']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Submit complaint']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "66e10d5c-8398-5bc3-ac3a-03884b11f623",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'No comments yet')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'No comments yet')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "38fc77b2-b559-507f-986e-d053ec76875a",
+          "comment": "",
+          "command": "type",
+          "target": "css=textarea[name='comment']",
+          "targets": [
+            [
+              "css=textarea[name='comment']",
+              "css"
+            ]
+          ],
+          "value": "   Please check the projector VGA port as well.   "
+        },
+        {
+          "id": "830f64ad-6973-500d-a0d3-ed9acc9bc31d",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Post comment']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Post comment']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "cc93663b-84c9-5484-99ad-2335128239b8",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//p[contains(@class,'comment__body') and normalize-space()='Please check the projector VGA port as well.']",
+          "targets": [
+            [
+              "xpath=//p[contains(@class,'comment__body') and normalize-space()='Please check the projector VGA port as well.']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    },
+    {
+      "id": "92fe6312-69f4-51e1-bbad-a8e68b19d1b8",
+      "name": "Whitespace-only comment keeps Post comment disabled",
+      "commands": [
+        {
+          "id": "71a4b3ee-5b3b-5f46-af4f-58f31f99ec21",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "e9f4a121-5606-5bcc-90c0-2e4458499fd4",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "4a9fcfe5-f1f0-5939-8b0b-d76a92c3a634",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "fb4b4e3e-bdfd-50c1-8eee-4e0a7999c140",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "b0f6f6d5-eb72-5724-b0ec-c971a5212fd2",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "072be2e6-4450-5184-a636-c3c420b77c53",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "5b57e471-1309-5397-b702-fb8051f66e9c",
+          "comment": "",
+          "command": "open",
+          "target": "/complaints",
+          "targets": [
+            [
+              "/complaints",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "e08db4af-e744-58a2-b468-2368397a9514",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//*[contains(.,'Projector not working in lab 3')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Projector not working in lab 3')]",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "d6c552fe-acb6-55c7-86d1-21ce13554cd3",
+          "comment": "",
+          "command": "type",
+          "target": "css=textarea[name='comment']",
+          "targets": [
+            [
+              "css=textarea[name='comment']",
+              "css"
+            ]
+          ],
+          "value": "     "
+        },
+        {
+          "id": "a58a0301-369a-5796-9711-b8cc5f6c521c",
+          "comment": "",
+          "command": "assertElementPresent",
+          "target": "xpath=//button[normalize-space()='Post comment' and @disabled]",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Post comment' and @disabled]",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "2a9ef665-2acb-5c9e-afe2-e854662fcf48",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "9d16867b-6025-528c-b481-d51b23c8fa0b",
+        "92fe6312-69f4-51e1-bbad-a8e68b19d1b8"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5180/"
+  ],
+  "plugins": []
+}

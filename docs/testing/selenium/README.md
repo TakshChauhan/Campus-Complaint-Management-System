@@ -11,6 +11,7 @@ Selenium IDE v2.0 `.side` project files covering the CCMS GUI test flows defined
 | `05-residence-verification.side` | Student residence declaration (`Profile`) and Hostel staff approval (`/staff/residences`) |
 | `06-admin-hostel-assignment.side` | Admin hostel assignment (`/admin/staff`) and Hostel coverage gaps (`/admin`) |
 | `07-final-features-profile-search-hmc.side` | Profile display-name editing, scoped staff/admin search, HMC Campus Feed check |
+| `08-comments.side` | Student and staff complaint comments flow and blank-comment validation |
 
 ## Usage & Execution Status
 
