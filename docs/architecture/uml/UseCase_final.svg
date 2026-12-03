@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2300" height="1320" viewBox="0 0 2300 1320"><rect width="100%" height="100%" fill="white"/><text x="950" y="42" text-anchor="middle" font-family="Arial" font-size="27" font-weight="bold" fill="#20364d">CCMS — UML Use Case Diagram</text>
+<rect x="420" y="100" width="1390" height="1125" rx="8" fill="#fbfcfe" stroke="#52677e" stroke-width="2"/><text x="1115" y="132" text-anchor="middle" font-family="Arial" font-size="20" font-weight="bold" fill="#24364b">Campus Complaint Management System (CCMS)</text>
+<rect x="455" y="160" width="390" height="990" rx="8" fill="none" stroke="#b6c4d2" stroke-width="1.4" stroke-dasharray="5 4"/><text x="469" y="185" font-family="Arial" font-size="15" font-weight="bold" fill="#52677e">Authentication &amp; profile</text>
+<rect x="865" y="160" width="430" height="990" rx="8" fill="none" stroke="#b6c4d2" stroke-width="1.4" stroke-dasharray="5 4"/><text x="879" y="185" font-family="Arial" font-size="15" font-weight="bold" fill="#52677e">Student complaint &amp; residence</text>
+<rect x="1315" y="160" width="465" height="610" rx="8" fill="none" stroke="#b6c4d2" stroke-width="1.4" stroke-dasharray="5 4"/><text x="1329" y="185" font-family="Arial" font-size="15" font-weight="bold" fill="#52677e">Staff / HMC operations</text>
+<rect x="1315" y="800" width="465" height="405" rx="8" fill="none" stroke="#b6c4d2" stroke-width="1.4" stroke-dasharray="5 4"/><text x="1329" y="825" font-family="Arial" font-size="15" font-weight="bold" fill="#52677e">Administration &amp; publication</text>
+<circle cx="180" cy="472" r="12" fill="white" stroke="#34495e" stroke-width="2"/><line x1="180" y1="484" x2="180" y2="522" stroke="#34495e" stroke-width="2"/><line x1="158" y1="500" x2="202" y2="500" stroke="#34495e" stroke-width="2"/><line x1="180" y1="522" x2="162" y2="548" stroke="#34495e" stroke-width="2"/><line x1="180" y1="522" x2="198" y2="548" stroke="#34495e" stroke-width="2"/><text x="180" y="568" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Student</text>
+<circle cx="2130" cy="322" r="12" fill="white" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="334" x2="2130" y2="372" stroke="#34495e" stroke-width="2"/><line x1="2108" y1="350" x2="2152" y2="350" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="372" x2="2112" y2="398" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="372" x2="2148" y2="398" stroke="#34495e" stroke-width="2"/><text x="2130" y="418" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Hostel / Department Staff</text>
+<circle cx="2130" cy="672" r="12" fill="white" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="684" x2="2130" y2="722" stroke="#34495e" stroke-width="2"/><line x1="2108" y1="700" x2="2152" y2="700" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="722" x2="2112" y2="748" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="722" x2="2148" y2="748" stroke="#34495e" stroke-width="2"/><text x="2130" y="768" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">HMC Committee Member</text>
+<circle cx="2130" cy="1012" r="12" fill="white" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="1024" x2="2130" y2="1062" stroke="#34495e" stroke-width="2"/><line x1="2108" y1="1040" x2="2152" y2="1040" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="1062" x2="2112" y2="1088" stroke="#34495e" stroke-width="2"/><line x1="2130" y1="1062" x2="2148" y2="1088" stroke="#34495e" stroke-width="2"/><text x="2130" y="1108" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Admin</text>
+<circle cx="180" cy="102" r="12" fill="white" stroke="#34495e" stroke-width="2"/><line x1="180" y1="114" x2="180" y2="152" stroke="#34495e" stroke-width="2"/><line x1="158" y1="130" x2="202" y2="130" stroke="#34495e" stroke-width="2"/><line x1="180" y1="152" x2="162" y2="178" stroke="#34495e" stroke-width="2"/><line x1="180" y1="152" x2="198" y2="178" stroke="#34495e" stroke-width="2"/><text x="180" y="198" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Google OAuth Provider</text>
+<circle cx="180" cy="262" r="12" fill="white" stroke="#34495e" stroke-width="2"/><line x1="180" y1="274" x2="180" y2="312" stroke="#34495e" stroke-width="2"/><line x1="158" y1="290" x2="202" y2="290" stroke="#34495e" stroke-width="2"/><line x1="180" y1="312" x2="162" y2="338" stroke="#34495e" stroke-width="2"/><line x1="180" y1="312" x2="198" y2="338" stroke="#34495e" stroke-width="2"/><text x="180" y="358" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Email Service</text>
+<path d="M 208 500 H 400" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 220 H 526" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 300 H 526" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 380 H 526" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 460 H 526" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 540 H 526" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 220 H 956" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 300 H 956" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 380 H 956" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 460 H 956" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 540 H 956" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 620 H 956" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 500 V 700 H 956" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 2102 350 H 1900" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 300 H 774" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 540 H 774" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 220 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 300 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 380 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 460 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 540 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 880 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 960 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 1040 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1900 350 V 1120 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 2102 700 H 1920" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1920 700 V 300 H 774" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1920 700 V 540 H 774" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1920 700 V 620 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1920 700 V 700 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 2102 1040 H 1940" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 300 H 774" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 540 H 774" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 220 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 300 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 380 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 460 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 540 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 880 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 960 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 1040 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 1120 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 1940 1040 V 1180 H 1669" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 208 130 H 400" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 130 V 380 H 526" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 130 V 460 H 526" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 208 290 H 400" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<path d="M 400 290 V 220 H 526" fill="none" stroke="#687b8e" stroke-width="1.1"/>
+<ellipse cx="650" cy="220" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="650" y="225" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Register / verify email</text>
+<ellipse cx="650" cy="300" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="650" y="305" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Login with password</text>
+<ellipse cx="650" cy="380" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="650" y="385" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Sign in with Google</text>
+<ellipse cx="650" cy="460" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="650" y="465" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Link Google identity</text>
+<ellipse cx="650" cy="540" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="650" y="545" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View / update own profile</text>
+<ellipse cx="1080" cy="220" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1080" y="225" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Submit complaint</text>
+<ellipse cx="1080" cy="300" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1080" y="305" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View own complaint history</text>
+<ellipse cx="1080" cy="380" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1080" y="385" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View complaint details</text>
+<ellipse cx="1080" cy="460" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1080" y="465" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Request reopening</text>
+<ellipse cx="1080" cy="540" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1080" y="545" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Declare / view residence</text>
+<ellipse cx="1080" cy="620" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1080" y="625" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View hostel feed</text>
+<ellipse cx="1080" cy="700" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1080" y="705" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View eligible duplicate suggestions</text>
+<ellipse cx="1545" cy="220" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="225" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View department / hostel-scoped queue</text>
+<ellipse cx="1545" cy="300" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="305" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Update complaint status</text>
+<ellipse cx="1545" cy="380" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="385" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Verify student residence</text>
+<ellipse cx="1545" cy="460" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="465" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View coverage gaps</text>
+<ellipse cx="1545" cy="540" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="545" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Manage HMC group membership</text>
+<ellipse cx="1545" cy="620" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="625" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View assigned-group HMC queue</text>
+<ellipse cx="1545" cy="700" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="705" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Update / escalate HMC complaint</text>
+<ellipse cx="1545" cy="880" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="885" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Manage staff hostel assignments</text>
+<ellipse cx="1545" cy="960" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="965" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Search / inspect complaints</text>
+<ellipse cx="1545" cy="1040" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="1045" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Review publication request</text>
+<ellipse cx="1545" cy="1120" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="1125" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">Unpublish published complaint</text>
+<ellipse cx="1545" cy="1180" rx="124" ry="25" fill="#f4f7fb" stroke="#52677e" stroke-width="1.4"/><text x="1545" y="1185" text-anchor="middle" font-family="Arial" font-size="12.2" fill="#24364b">View admin metrics</text>
+<text x="1115" y="1260" text-anchor="middle" font-family="Arial" font-size="12" fill="#657789">Solid undirected actor associations; system boundary encloses CCMS use cases. External services remain outside the boundary.</text></svg>

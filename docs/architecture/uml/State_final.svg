@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="900" viewBox="0 0 2200 900"><defs><marker id="statearr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#34495e"/></marker></defs><rect width="100%" height="100%" fill="white"/><text x="1100" y="42" text-anchor="middle" font-family="Arial" font-size="27" font-weight="bold" fill="#20364d">CCMS — UML State Machine: Complaint and Publication Lifecycles</text>
+<rect x="60" y="100" width="2050" height="300" rx="10" fill="#fbfcfe" stroke="#8ca6d0" stroke-width="1.5"/><text x="95" y="135" font-family="Arial" font-size="19" font-weight="bold" fill="#24364b">Complaint processing lifecycle (Complaint.status)</text>
+<rect x="60" y="440" width="2050" height="360" rx="10" fill="#fbfcfe" stroke="#d5a06d" stroke-width="1.5"/><text x="95" y="475" font-family="Arial" font-size="19" font-weight="bold" fill="#24364b">Independent publication lifecycle (publication_status)</text>
+<circle cx="115" cy="260" r="10" fill="#24364b"/>
+<rect x="220" y="230" width="150" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="295.0" y="267" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Submitted</text>
+<rect x="560" y="230" width="160" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="640.0" y="267" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">In Progress</text>
+<rect x="930" y="230" width="150" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="1005.0" y="267" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Resolved</text>
+<rect x="1260" y="230" width="150" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="1335.0" y="267" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Reopened</text>
+<rect x="1620" y="230" width="150" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="1695.0" y="267" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Rejected</text>
+<circle cx="1970" cy="260" r="17" fill="white" stroke="#24364b" stroke-width="2"/><circle cx="1970" cy="260" r="11" fill="#24364b"/>
+<path d="M125 260 L220 260" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<path d="M370 260 L560 260" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="465.0" y="252.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">staff starts handling</text>
+<path d="M720 260 L930 260" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="825.0" y="252.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">staff resolves</text>
+<path d="M1080 260 L1260 260" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="1170.0" y="252.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">owner: ≤7 days; &lt;2 reopens</text>
+<path d="M1410 260 L1620 260" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="1515.0" y="252.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">staff rejects</text>
+<path d="M1770 260 L1950 260" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="1860.0" y="252.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">terminal</text>
+<path d="M640 230 V185 H1695 V230" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/><text x="1160" y="177" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">staff rejects from In Progress</text>
+<circle cx="115" cy="650" r="10" fill="#24364b"/>
+<rect x="220" y="620" width="150" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="295.0" y="657" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Private</text>
+<rect x="510" y="620" width="190" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="605.0" y="657" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Pending Mapping</text>
+<rect x="870" y="620" width="180" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="960.0" y="657" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Pending Review</text>
+<rect x="1230" y="620" width="150" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="1305.0" y="657" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Published</text>
+<rect x="1620" y="620" width="210" height="62" rx="22" fill="#f4f7fb" stroke="#52677e" stroke-width="1.5"/>
+<text x="1725.0" y="657" text-anchor="middle" font-family="Arial" font-size="14" fill="#24364b">Publication Rejected</text>
+<path d="M125 650 L220 650" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<path d="M370 650 L510 650" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="440.0" y="642.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">public visibility requested</text>
+<path d="M700 650 L870 650" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="785.0" y="642.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">mapping becomes valid</text>
+<path d="M1050 650 L1230 650" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="1140.0" y="642.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">approve</text>
+<path d="M1050 680 L1620 680" fill="none" stroke="#34495e" stroke-width="1.5" marker-end="url(#statearr)"/>
+<text x="1335.0" y="672.0" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">reject</text>
+<path d="M1380 651 V560 H1725 V620" fill="none" stroke="#34495e" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#statearr)"/><text x="1550" y="550" text-anchor="middle" font-family="Arial" font-size="11.5" fill="#34495e">unpublish endpoint / audit action = unpublished</text>
+<rect x="200" y="715" width="1800" height="62" rx="7" fill="#fff8e8" stroke="#c6a96b"/><text x="220" y="740" font-family="Arial" font-size="12.5" font-weight="bold" fill="#604b22">Implementation caveat</text><text x="220" y="760" font-family="Arial" font-size="12" fill="#604b22">The current schema has no Unpublished enum: the unpublish endpoint persists publication_status = rejected and records audit action = unpublished. The separate dashed transition shows the trigger, not a distinct persisted state.</text>
+<text x="1100" y="840" text-anchor="middle" font-family="Arial" font-size="12" fill="#657789">Complaint.status and publication_status are independent state dimensions; a publication decision does not change the complaint processing state.</text></svg>
