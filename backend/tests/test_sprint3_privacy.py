@@ -12,7 +12,8 @@ B. Cross-hostel duplicates  (API contract 6.4, 7.10, section 8)
    Duplicate suggestions compare free text, so they are the easiest side channel
    to read another hostel's complaints. A student may be matched only against
    their own complaints, published department-wide complaints and published
-   complaints located in their own verified hostel (Model 2, S4-09). The two
+   complaints on the floors of their own HMC group, taken from the verified
+   residence (final HMC policy; it replaced the Sprint 4 hostel-wide Model 2). The two
    hostels in the shared world both have a "floor 1", which is exactly the kind
    of collision a careless floor-level check would get wrong.
 
@@ -280,11 +281,17 @@ def test_reporter_identity_stays_inside_the_moderation_queue(client, db, world, 
 
     approved = client.post(f"{MOD_QUEUE}/{pending}/decision", headers=hdr["hostel_staff"], json={"decision": "approved"})
     assert approved.status_code == 200
-    for viewer in ("alice", "carol", "bob", "hostel_staff", "admin"):
-        for response in (client.get(HOSTEL_FEED, headers=hdr[viewer]), client.get(f"/api/v1/feeds/items/{pending}", headers=hdr[viewer])):
+    # B/1 belongs to group A-B/1: Alice and Carol see it; Bob (group C/1) does not.
+    for viewer in ("alice", "carol", "hostel_staff", "admin"):
+        feed = client.get(HOSTEL_FEED, headers=hdr[viewer])
+        assert pending in {i["id"] for i in feed.json()}, viewer
+        for response in (feed, client.get(f"/api/v1/feeds/items/{pending}", headers=hdr[viewer])):
             assert response.status_code == 200
             for leak in ("Nh.Resident", "nh.resident@campus.edu", "reporter", "created_by"):
                 assert leak not in response.text, f"{viewer} saw {leak!r}"
+    bob_feed = client.get(HOSTEL_FEED, headers=hdr["bob"])
+    assert bob_feed.status_code == 200 and pending not in {i["id"] for i in bob_feed.json()}
+    assert client.get(f"/api/v1/feeds/items/{pending}", headers=hdr["bob"]).status_code == 404
 
 
 def test_a_complaint_shows_where_it_happened_never_where_the_reporter_lives(client, world, people, hdr, departments):
@@ -315,8 +322,12 @@ def _apply_residence_state(db, world, student, state):
         db.query(StudentResidence).filter_by(student_id=student.id).delete()
     elif state == "floor_without_hmc_group":
         set_residence(db, student, floors["D1"], staff)
-    elif state == "other_wing_same_hostel":
+    elif state == "paired_wing_same_floor":
+        set_residence(db, student, floors["B1"], staff)
+    elif state == "other_group_same_floor":
         set_residence(db, student, floors["C1"], staff)
+    elif state == "same_wing_other_floor":
+        set_residence(db, student, floors["A2"], staff)
     elif state == "other_hostel":
         set_residence(db, student, floors["N1"], staff)
     elif state == "student_verifier":
@@ -328,7 +339,8 @@ def _apply_residence_state(db, world, student, state):
 
 
 @pytest.mark.parametrize("state,sees_hostel_item", [
-    ("verified", True), ("floor_without_hmc_group", True), ("other_wing_same_hostel", True),
+    ("verified", True), ("paired_wing_same_floor", True),
+    ("floor_without_hmc_group", False), ("other_group_same_floor", False), ("same_wing_other_floor", False),
     ("pending", False), ("rejected", False), ("none", False), ("other_hostel", False),
     ("student_verifier", False), ("inactive_verifier", False),
 ])
@@ -337,7 +349,7 @@ def test_duplicate_suggestions_follow_the_verified_residence_and_nothing_else(
 ):
     hostel_item = post_complaint(client, hdr["alice"], departments["hostel"].id, DUP_TITLE, floor_id=world["floors"]["A1"].id)
     department_wide = post_complaint(client, hdr["bob"], departments["it"].id, DUP_TITLE)
-    # Control: a verified Main Hostel resident is matched with both.
+    # Control: a verified resident of the same HMC group (Carol, B/1) is matched with both.
     assert match_ids(client, hdr["carol"]) == {hostel_item, department_wide}
 
     _apply_residence_state(db, world, people["eve"], state)
@@ -348,7 +360,7 @@ def test_duplicate_suggestions_follow_the_verified_residence_and_nothing_else(
 def test_moving_to_the_other_hostel_swaps_the_visible_hostel_complaints_only_after_verification(
     client, db, world, people, hdr, departments,
 ):
-    mh = post_complaint(client, hdr["bob"], departments["hostel"].id, DUP_TITLE, floor_id=world["floors"]["C1"].id)
+    mh = post_complaint(client, hdr["carol"], departments["hostel"].id, DUP_TITLE, floor_id=world["floors"]["B1"].id)
     nh = post_complaint(client, hdr["nh"], departments["hostel"].id, DUP_TITLE, floor_id=world["floors"]["N1"].id)
     own = post_complaint(client, hdr["alice"], departments["hostel"].id, DUP_TITLE, floor_id=world["floors"]["A1"].id)
     wide = post_complaint(client, hdr["bob"], departments["it"].id, DUP_TITLE)
@@ -384,12 +396,12 @@ def cross(client, world, people, hdr, departments):
     return ids
 
 
-def test_each_hostel_only_matches_its_own_hostel_plus_department_wide_complaints(client, cross, hdr):
+def test_each_hmc_group_only_matches_its_own_group_plus_department_wide_complaints(client, cross, hdr):
     wide = cross["it_wide"]
-    main = {cross["alice_a1"], cross["bob_c1"], wide}
-    assert match_ids(client, hdr["alice"]) == main
-    assert match_ids(client, hdr["carol"]) == main  # same hostel, not the author
-    assert match_ids(client, hdr["bob"]) == main
+    group_ab1 = {cross["alice_a1"], wide}
+    assert match_ids(client, hdr["alice"]) == group_ab1
+    assert match_ids(client, hdr["carol"]) == group_ab1  # same group (paired wing), not the author
+    assert match_ids(client, hdr["bob"]) == {cross["bob_c1"], wide}  # same hostel and floor level, other group
     assert match_ids(client, hdr["nh"]) == {cross["nh_n1"], wide}
 
 
@@ -436,11 +448,12 @@ def test_audience_routes_are_gone_so_nothing_can_be_shared_across_hostels(client
     assert cross["nh_n1"] not in match_ids(client, hdr["alice"])
 
 
-def test_residents_of_one_hostel_match_each_other_without_any_sharing_step(client, world, hdr, cross):
-    """Positive control for the cross-hostel tests: Model 2 needs no audience decision inside a hostel."""
-    assert cross["bob_c1"] in match_ids(client, hdr["alice"])
-    assert cross["alice_a1"] in match_ids(client, hdr["bob"])
-    assert cross["bob_c1"] not in match_ids(client, hdr["nh"])  # still closed to the other hostel
+def test_residents_of_one_hmc_group_match_each_other_without_any_sharing_step(client, world, hdr, cross):
+    """Positive control for the cross-group tests: no audience decision is needed inside one group."""
+    assert cross["alice_a1"] in match_ids(client, hdr["carol"])
+    assert cross["bob_c1"] not in match_ids(client, hdr["alice"])  # other group, same hostel
+    assert cross["alice_a1"] not in match_ids(client, hdr["bob"])
+    assert cross["bob_c1"] not in match_ids(client, hdr["nh"])  # other hostel
     assert cross["nh_n1"] not in match_ids(client, hdr["alice"])
 
 
@@ -450,7 +463,7 @@ def test_hidden_complaints_have_no_influence_on_suggestions_not_even_on_scores(
     """No side channel: adding complaints a student may not see leaves the response byte-for-byte unchanged."""
     floors, hostel, it = world["floors"], departments["hostel"].id, departments["it"].id
     before = suggestions(client, hdr["carol"]).json()
-    assert {m["id"] for m in before["matches"]} == {cross["alice_a1"], cross["bob_c1"], cross["it_wide"]}
+    assert {m["id"] for m in before["matches"]} == {cross["alice_a1"], cross["it_wide"]}  # bob_c1 is another group
 
     post_complaint(client, hdr["bob"], it, DUP_TITLE, is_public=False)  # private
     post_complaint(client, hdr["nh"], hostel, DUP_TITLE, floor_id=floors["B1"].id)  # pending review (other hostel)
@@ -483,7 +496,7 @@ def test_a_students_own_complaints_follow_them_across_a_residence_change(client,
     db.query(StudentResidence).filter_by(student_id=people["alice"].id).delete()
     db.commit()
     assert match_ids(client, hdr["alice"]) == {cross["alice_a1"], cross["it_wide"]}
-    assert match_ids(client, hdr["carol"]) == {cross["alice_a1"], cross["bob_c1"], cross["it_wide"]}  # hostel view unchanged
+    assert match_ids(client, hdr["carol"]) == {cross["alice_a1"], cross["it_wide"]}  # group view unchanged
 
 
 def test_only_students_can_ask_for_duplicate_suggestions(client, hdr, cross):

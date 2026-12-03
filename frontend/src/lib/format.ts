@@ -55,6 +55,7 @@ export const ROLE_LABELS = {
   student: 'Student',
   staff: 'Staff',
   admin: 'Administrator',
+  hmc: 'HMC member',
 } as const;
 
 export function formatSimilarityScore(score: number): string {
