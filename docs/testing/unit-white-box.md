@@ -1,36 +1,49 @@
-# CCMS Unit, White-Box & Coverage Evidence (Sprint 5)
+# CCMS Unit, White-Box & Verification Evidence (Sprint 5)
 
-**Owners:** Deep & Shrey (Shared Testing — S5-07, S5-16, S5-25, S5-33, S5-03 handover)  
-**Baseline `main` Commit:** `d7e3f47` (`origin/main`, 2 December 2026)  
-**Supporting Feature/Test PRs:** `#117` (S5-25 Password Reset), `#144` (S5-03 Reject Backend), `#146` (S5-07 Privacy & Role Matrix), `#143` (Deep Final Test Report, review requested changes), `#145` (Deep Mutation Testing, review requested changes)
+**Owner:** Shrey (S5-07, S5-25, S5-33, S5-03 backend handover)  
+**Verified `origin/main` Commit:** `1a443d6` (3 December 2026)  
+**Verified Open PRs:** `#117` (`a59b9ec`, S5-25 Password Reset) and `#146` (`c0f5c18`, S5-07 Privacy & Role Matrix)  
+**Previously Merged on `main` (`1a443d6`):** `#144` (S5-03 Reject), `#143` (S5-16 Final Test Report, with `complaint_hmc_group_audience.py` restored), `#165`/`#169` (HMC group policy & HMC role/escalation), `#173` (Staff/HMC signup codes), `#119` (Feedback frontend)
 
 ---
 
-## 1. Integrated CI & Test Suite Runs (Verified Baseline)
+## 1. Test Suite Runs (Current Post-Merge vs. Historical Pre-Merge Baselines)
 
-| Suite / Environment | Exact Command | Scope & Conditions | Observed Result | Source |
+### A. Current Verified Runs (`origin/main` `1a443d6` & Updated Open PRs, 3 December 2026)
+
+| Suite / Environment | Exact Command | Branch / Commit | Observed Result |
+|---|---|---|---|
+| **Backend (`origin/main`)** | `pytest -q` | `origin/main` (`1a443d6`), SQLite | **1053 passed, 8 skipped** (0 failed) |
+| **Frontend (`origin/main`)** | `npm test -- --run && npm run build` | `origin/main` (`1a443d6`), Node/Vitest | **24 files / 269 tests passed**; `tsc && vite build` succeeded |
+| **Privacy & Role Matrix (`#146`)** | `pytest tests/test_sprint5_privacy.py -v` | `sprint-5/shrey-s5-07-privacy-tests` (`c0f5c18`, merged with `1a443d6`) | **54 passed, 2 skipped** (gated only by pending `#115` comments and `#163` feedback backend) |
+| **Full Backend (`#146`)** | `pytest -q` | `sprint-5/shrey-s5-07-privacy-tests` (`c0f5c18`) | **1107 passed, 10 skipped** (8 PostgreSQL + 2 gated matrix cases, 0 failed) |
+| **Password Reset Backend (`#117`)** | `pytest -q` | `sprint-5/shrey-s5-25-password-reset` (`a59b9ec`, merged with `1a443d6`) | **1080 passed, 8 skipped** (0 failed) |
+| **Password Reset Frontend (`#117`)** | `npm test -- --run && npm run build` | `sprint-5/shrey-s5-25-password-reset` (`a59b9ec`) | **25 files / 280 tests passed**; `tsc && vite build` succeeded |
+
+### B. Historical Pre-Merge CI & Integration Snapshots (Pre-HMC/Signup-Codes Baseline)
+
+> [!NOTE]
+> The runs below were executed on earlier pre-merge commits (`d7e3f47`, `70da29b`, `6496ac8`, `325ed91`, `80e84e5`) before `hmc` role escalation (`0018`), staff/HMC signup codes (`0019`), and HMC group feed visibility were merged into `origin/main`. They are preserved strictly as historical comparison points.
+
+| Suite / Environment | Historical Ref | Scope & Conditions | Historical Result | Source |
 |---|---|---|---|---|
-| **Backend CI (SQLite)** | `pytest -q` | `origin/main` (`d7e3f47`) | **938 passed, 8 skipped** | GitHub Run `46414663285` |
-| **Backend Dependency Audit** | `pip-audit` | `origin/main` (`d7e3f47`) | **No known vulnerabilities found** | GitHub Run `46414663285` |
-| **PostgreSQL Migration & Concurrency** | `python scripts/test_migration_flow.py` + `pytest -v -rs ... -k postgresql` | PostgreSQL 16 service container on `origin/main` (`d7e3f47`) | **20 passed, 0 concurrency skips** (5/5 S4-08 tests ran) | GitHub Run `46414663285` |
-| **Frontend CI** | `npm test -- --run` & `npm run build` | `origin/main` (`70da29b`), Node 22 | **19 files / 211 tests passed**; `tsc` & Vite build succeeded | GitHub Run `46411608316` |
-| **Privacy & 9-Role Matrix (`#146`)** | `pytest tests/test_sprint5_privacy.py -v` | Branch `sprint-5/shrey-s5-07-privacy-tests` (`6496ac8`) on `origin/main` | **52 passed, 3 skipped** (pending `#115`, `#144`, Patch 07) | Local + PR `#146` CI |
-| **Privacy Matrix Integrated Check** | `pytest tests/test_sprint5_privacy.py -v` | Disposable worktree: `origin/main` + `#144` + `#115` + Patch 07 | **55 passed, 0 skipped** (all 3 pending feature matrices green) | Local verification |
-| **Password Reset Backend (`#117`)** | `pytest tests/test_password_reset.py tests/test_auth.py tests/test_gmail_api_email.py tests/test_final_search_profile.py -v` | Branch `sprint-5/shrey-s5-25-password-reset` (`325ed91`) | **64 passed**; full backend `pytest -q` **965 passed, 8 skipped** | Local + PR `#117` CI |
-| **Password Reset Frontend (`#117`)** | `npm test -- --run` & `npm run build` | `sprint-5/shrey-s5-25-password-reset` (`325ed91`) | **20 files / 222 tests passed**; `tsc` & `vite build` clean | Local + PR `#117` CI |
-| **Reject Backend (`#144`)** | `pytest tests/test_sprint5_reject.py -v` | Branch `sprint-5/shrey-s5-03-reject-backend` (`80e84e5`) | **21 passed**; full backend `pytest -q` **959 passed, 8 skipped** | Local + PR `#144` CI |
-| **Combined White-Box Suite** | `pytest -q tests/test_password_reset.py tests/test_auth.py tests/test_authorization.py tests/test_sprint5_privacy.py tests/test_sprint5_reject.py tests/test_hostel_scope_service.py tests/test_hostel_scoped_staff_access.py tests/test_complaint_lifecycle_service.py tests/test_duplicate_service.py` | Disposable worktree combining `origin/main` + `#117` + `#144` + `#146` | **193 passed, 2 skipped** (Comments `#115` & Feedback Patch 07 pending) | Local `trace` verification |
+| **Backend CI (SQLite + pip-audit)** | `d7e3f47` | Pre-merge `origin/main` | **938 passed, 8 skipped**; `pip-audit`: no known vulns | GitHub Run `46414663285` |
+| **PostgreSQL Migration & Concurrency** | `d7e3f47` | PostgreSQL 16 service container | **20 passed, 0 concurrency skips** (5/5 S4-08 tests ran) | GitHub Run `46414663285` |
+| **Frontend CI** | `70da29b` (`#138`) | Pre-merge `origin/main`, Node 22 | **19 files / 211 tests passed**; `tsc` & Vite build succeeded | GitHub Run `46411608316` |
+| **Reject Backend (`#144`, now merged)** | `80e84e5` | `sprint-5/shrey-s5-03-reject-backend` | **21 passed** (`test_sprint5_reject.py`); full backend **959 passed, 8 skipped** | Pre-merge `#144` CI |
+| **Privacy Integrated Matrix (`#146` + `#144` + `#115` + `#163`)** | Disposable pre-merge worktree | `d7e3f47` + `#144` + `#115` + PR `#163` (formerly Patch 07) | **55 passed, 0 skipped** | Local pre-merge check |
+| **Combined White-Box + `trace` Run** | Disposable pre-merge worktree | 9 white-box files (`d7e3f47` + `#117` + `#144` + `#146`) | **193 passed, 2 skipped** (`#115` & `#163` gated); `hostel_scope_service.py` 57/58 (98.3%), `complaint_lifecycle_service.py` 117/133 (88.0%) | Local historical `trace` run |
 
 ### Exact Explanation of the 8 Pre-Existing SQLite Skips
-In standard SQLite test runs (`pytest -q`), the 8 skipped tests are PostgreSQL-specific migration and concurrency cases guarded by `pytest.mark.skipif` / `pytest.skip`:
+In standard SQLite runs (`pytest -q`), 8 tests are skipped because they target PostgreSQL-only concurrency and migration guards (`CCMS_DISPOSABLE_TEST_POSTGRES_URL` unset locally):
 1. `backend/tests/test_google_auth.py` (PostgreSQL transaction/concurrency check)
 2. `backend/tests/test_migration_0007_complaint_lifecycle.py` (PostgreSQL schema/trigger migration check)
 3. `backend/tests/test_migration_0011_0012_public_feed.py` (PostgreSQL public feed migration check)
-4. `backend/tests/test_postgresql_concurrency.py` (5 S4-08 concurrent status/residence/atomic checks — all **5/5 ran and passed** under PostgreSQL 16 in CI run `46414663285`)
+4. `backend/tests/test_postgresql_concurrency.py` (5 S4-08 concurrent status/residence/atomic checks — verified 5/5 under PostgreSQL 16 in CI run `46414663285`)
 
 ---
 
-## 2. Targeted White-Box Branch & Path Test Cases (Shrey)
+## 2. Targeted White-Box Branch & Path Cases (Shrey)
 
 ### A. S5-25 Authentication & Password Recovery (`backend/tests/test_password_reset.py`, `frontend/src/test/passwordReset.test.tsx`)
 White-box paths exercised in `app/services/password_reset_service.py`, `app/api/v1/endpoints/auth.py`, `app/api/v1/endpoints/users.py`, `app/core/rate_limit.py`, and `app/dependencies/auth.py`:
@@ -38,45 +51,30 @@ White-box paths exercised in `app/services/password_reset_service.py`, `app/api/
 - **Separate recovery vs. login rate limiting:** `recovery_rate_limiter` (IP bucket) and `password_reset_rate_limiter` (`EmailRateLimiter`, **3 recovery requests/hour per normalized email address**) operate separately from `auth_rate_limiter` so forgot-password traffic never exhausts login rate limits.
 - **Token properties:** CSPRNG opaque token, stored strictly as SHA-256 hex digest (`hash_token`), 30-minute expiry (`PASSWORD_RESET_TOKEN_TTL_MINUTES`), single-use enforcement (`used_at`), invalidation of prior active reset tokens on reissue.
 - **Session revocation boundaries:**
-  - Simply calling `POST /auth/forgot-password` does **not** revoke active sessions or log out active tabs.
-  - Completing `POST /auth/reset-password` or `POST /auth/change-password` records a used revocation timestamp (`PasswordResetToken.used_at`), and `get_current_user` rejects JWTs whose `iat` precedes that revocation timestamp with HTTP `401`.
-- **Email delivery & PII-safe logging:** Background email task handles exceptions without crashing API responses; recipient addresses (`to_email`) are omitted from logs (`password_reset_service.py`, `email_service.py`); no empty background tasks remain.
-- **Profile & residence preservation:** Conflicts between `#117` and `#139` resolved in `users.py` / `schemas/user.py` / `ProfilePage.tsx`, preserving `PATCH /api/v1/users/me` name updates, password change UI, and student residence verification state.
+  - Simply calling `POST /auth/forgot-password` expires prior unused reset tokens (`expires_at = now`) while keeping `used_at = None`, so it does **not** revoke active login sessions.
+  - Completing `POST /auth/reset-password` or `POST /users/me/change-password` sets `PasswordResetToken.used_at`, and `get_current_user` rejects JWTs whose `iat` precedes that timestamp with HTTP `401`.
+- **Email delivery & PII-safe logging:** Background email task (`RecoveryEmailQueue`) handles exceptions with retries without crashing API responses; recipient addresses (`to_email`) are omitted from logs (`password_reset_service.py`, `email_service.py`).
+- **Merge preservation (`#117` against `1a443d6`):** Resolved `models/__init__.py`, `API_CONTRACT.md`, `frontend/src/api/auth.ts`, and `frontend/src/pages/ProfilePage.tsx`, preserving `PATCH /api/v1/users/me` name edits, student residence management, staff/HMC signup options (`#173`), HMC escalation/member panels, and password reset/change flows together.
 
-### B. S5-07 Privacy & 9-Role Authorization Matrix (`backend/tests/test_sprint5_privacy.py`)
-Nine-role matrix tested across student, history, staff, admin, profile, HMC, and pending Sprint 5 routes:
-- **Roles covered:** `anonymous`, `owner`, `other_student`, `same_dept_staff` (IT), `other_dept_staff` (Library), `hostel_staff_in` (assigned Hostel Alpha), `hostel_staff_out` (assigned Hostel Beta), `hostel_staff_none` (Hostel dept, 0 assignments), `admin`.
-- **Anti-leakage & search guards:**
-  - `ComplaintComment` and `ComplaintFeedback` rows seeded directly in DB; verified `GET /feeds/departments/{id}`, `GET /feeds/hostel`, `GET /feeds/items/{id}`, and `POST /complaints/duplicate-suggestions` expose zero comment, feedback, description, or reporter identity keys.
-  - `GET /staff/complaints?q=...` verified to return `[]` on student name/email queries and exclude out-of-scope hostels/departments.
-  - `PATCH /users/me` verified self-only (`422` on `role`, `department_id`, `user_id` escalation attempts).
-- **Hostel-scope fail-closed guards:**
-  - Canonical `floor_id` governs access even when legacy `hostel`/`wing`/`floor` text conflicts (`hostel_staff_out` receives `404`).
-  - Unmapped (`floor_id=None`) unknown or ambiguous duplicate-name hostel strings fail closed (`404`) for all hostel staff (`hostel_staff_in`, `hostel_staff_out`, `hostel_staff_none`).
-  - Verified cross-hostel feed item/filter access and unverified student residence access rejected (`403`/`404`).
-- **Gated Sprint 5 matrix (`55 passed` when integrated with `#115` + `#144` + Patch 07):**
-  - Comments GET/POST (`/complaints/{id}/comments`, `/staff/complaints/{id}/comments`): owner/in-scope staff `200`/`201`, anonymous `401`, all other signed-in roles including admin `404`.
-  - Reject transition (`PATCH /staff/complaints/{id}/status`): in-scope staff `200`, out-of-scope/unassigned staff `404`, students/admin `403`, anonymous `401`.
-  - Feedback GET/POST (`/complaints/{id}/feedback`): owner `200`/`201`, other student `404`, staff/admin `403`, anonymous `401`.
+### B. S5-07 Privacy, 9-Role Matrix & HMC/Signup-Code Isolation (`backend/tests/test_sprint5_privacy.py`)
+Nine-role baseline plus HMC member (`role="hmc"`) verification in [`backend/tests/test_sprint5_privacy.py`](../../backend/tests/test_sprint5_privacy.py):
+- **Baseline 9 roles:** `anonymous`, `owner`, `other_student` (Hostel Beta / Alpha verified across distinct HMC groups), `same_dept_staff` (IT), `other_dept_staff` (Library), `hostel_staff_in` (assigned Hostel Alpha), `hostel_staff_out` (assigned Hostel Beta), `hostel_staff_none` (Hostel dept, 0 assignments), `admin`.
+- **HMC group & role isolation (`#165`, `#169`, `#173`):**
+  - Hostel feed queries and item GETs require an active mapped `HMCGroup` (`HMCGroupFloor`) and isolate verified students to their own group even inside the same hostel (`404` across `hmc_group_alpha` vs `hmc_group_alpha_other`).
+  - `test_hmc_role_escalation_and_signup_codes_privacy` verifies `hmc` role denial (`403`) on student/staff/admin/`hmc-groups`/`admin/signup-codes` routes, group-scoped `/hmc-member/complaints` visibility (`404` otherwise), hiding `handling_level="hmc"` items from `hostel_staff_in` (`404`) until escalation, read-only retention (`200` `GET`, `409` `PATCH /status`) for `hmc` post-escalation while `hostel_staff_in` gains access (`200`), and admin-only enforcement on `/admin/signup-codes*` (`401`/`403` for non-admins).
+- **Anti-leakage & search guards:** Seeded `ComplaintComment` and `ComplaintFeedback` rows never leak into feeds or duplicate suggestions; staff search `?q=` does not match student names/emails; `PATCH /users/me` rejects privilege fields (`422`).
+- **Hostel-scope fail-closed guards:** Canonical `floor_id` governs access even when legacy `hostel`/`wing`/`floor` text conflicts (`hostel_staff_out` receives `404`); unmapped (`floor_id=None`) unknown or duplicate hostel strings fail closed (`404`).
+- **Sprint 5 matrices:** `test_reject_action_hostel_9_role_matrix` now runs cleanly against merged S5-03 (`#144`); `test_comments_student_and_staff_9_role_matrix` (gated on PR `#115`) and `test_feedback_get_and_post_9_role_matrix` (gated on PR `#163`) remain cleanly `skipif`-guarded on `main`.
 
-### C. S5-03 Reject Lifecycle Handover (`backend/tests/test_sprint5_reject.py`)
-21 targeted white-box cases covering `complaint_lifecycle_service.py`, `admin_metrics_service.py`, `schemas/staff.py`, `feeds.py`:
-- Valid transitions (`submitted`, `in_progress`, `reopened` → `rejected`) requiring non-blank rejection `remark`.
-- Terminal guarantee: attempting subsequent `in_progress`, `resolved`, or student `reopen` on a `rejected` complaint fails (`409` / schema rejection).
-- Atomic status + history row persistence (rollback verification on history failure) and staff hostel/department authorization parity (`404` out-of-scope, `403` students/admin).
-- Metrics verification (`admin_metrics_service.py`): rejected complaints increment counts without polluting average/percentile resolution-time calculations (`resolved_at` remains `None`).
+### C. S5-03 Reject Lifecycle Handover (`backend/tests/test_sprint5_reject.py`, Merged on `main`)
+21 white-box cases merged into `origin/main` covering `complaint_lifecycle_service.py`, `admin_metrics_service.py`, `schemas/staff.py`, and `feeds.py`:
+- Valid transitions (`submitted`, `in_progress`, `reopened` → `rejected`) requiring non-blank `remark`.
+- Terminal guarantee: subsequent transitions or student `reopen` on a `rejected` complaint fail (`409` / schema validation).
+- Atomic status + history row persistence, out-of-scope `404` / non-staff `403`, and metric exclusion from resolution durations (`resolved_at` remains `None`).
 
 ---
 
-## 3. Statement Execution Snapshot & Mutation Review Reconciliation
+## 3. Notes on Related QA Artifacts (`#143` & `#145`)
 
-### A. Python `trace` Statement Execution on Core Privacy & Lifecycle Modules
-Running the 9 combined white-box files (`193 passed, 2 skipped` in the disposable worktree via Python stdlib `trace.Trace(count=1, trace=0)` against AST non-docstring statements):
-- `app/services/hostel_scope_service.py`: **57 / 58 statements executed (98.3%)**
-- `app/services/complaint_lifecycle_service.py`: **117 / 133 statements executed (88.0%)**
-*(Modules whose non-auth/non-privacy endpoints belong to unrelated flows—such as Google OAuth, residence review queues, and metrics—require the full pytest-cov run after all PRs merge onto `main`.)*
-
-### B. Audit of Deep's Coverage & Mutation PRs (`#143`, `#145`)
-During joint QA review on 2 December 2026:
-- **PR `#145` (`docs/testing/mutmut-run3.log`):** Attached execution log records **1095/1095 mutants executed — 797 killed (`🎉`), 298 survived (`🙁`), 0 skipped (`🔇`), 0 errors**, which is a **72.8% kill rate** across `complaint_lifecycle_service.py`, `hostel_scope_service.py`, and `duplicate_service.py`. Changes were requested on `#145` to align `docs/testing/mutation.md` (which mistakenly wrote `68 killed / 331 survived / 296 skipped = 68%`) with the actual `mutmut-run3.log` figures and add `setup.cfg` + survivor tests.
-- **PR `#143` (`docs/qa/final-test-report.md`):** Changes were requested to restore the unintended deletion of `backend/app/models/complaint_hmc_group_audience.py`, correct the stale "CI unavailable" / skipped-test table entries against `origin/main` CI run `46414663285`, and rerun unified `pytest-cov` / `@vitest/coverage-v8` metrics on the post-merge release candidate commit.
+- **PR `#143` (`docs/qa/final-test-report.md`):** Merged onto `origin/main` after restoring `backend/app/models/complaint_hmc_group_audience.py`. Its checked-in summary reflects an earlier commit (`d7e3f47`, `971 passed, 8 skipped` backend; `234 tests` frontend) prior to the `1a443d6` HMC/signup-code additions (`1053 passed, 8 skipped` backend; `269 tests` frontend).
+- **PR `#145` (`docs/testing/mutmut-run3.log`):** Execution log attached in `#145` records **1095/1095 mutants executed — 797 killed (`🎉`), 298 survived (`🙁`), 0 skipped (`🔇`), 0 errors** (**72.8% kill rate**) across `complaint_lifecycle_service.py`, `hostel_scope_service.py`, and `duplicate_service.py`.
