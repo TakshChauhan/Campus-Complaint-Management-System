@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.complaint import ResolutionMetricsResponse
 
 
-ComplaintLifecycleStatus = Literal["submitted", "in_progress", "resolved", "reopened"]
+ComplaintLifecycleStatus = Literal["submitted", "in_progress", "resolved", "reopened", "rejected"]
 
 
 class StatusCountItem(BaseModel):

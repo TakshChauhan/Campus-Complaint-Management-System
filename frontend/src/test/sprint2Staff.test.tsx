@@ -104,7 +104,7 @@ describe('Sprint 2 staff dashboard', () => {
     );
 
     expect(
-      await screen.findByText(/reopening is handled separately/i)
+      await screen.findByText(/this complaint is resolved/i)
     ).toBeInTheDocument();
 
     expect(screen.queryByLabelText('New status')).not.toBeInTheDocument();

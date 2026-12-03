@@ -6,6 +6,7 @@ from typing import Optional, Set, Type
 from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.orm import Query, Session
 
+from app.models.complaint import Complaint
 from app.models.department import Department
 from app.models.hostel import Hostel
 from app.models.hostel_floor import HostelFloor
@@ -159,6 +160,13 @@ def apply_scope(query: Query, scope: StaffScope, model: Optional[Type] = None) -
 
     if entity is None:
         raise ValueError("Could not determine an entity with 'floor_id' on query. Provide 'model' explicitly.")
+
+    # HMC escalation flow: a complaint still with an HMC member who can act on
+    # it is not in the Hostel staff queue until it is escalated.
+    if entity is Complaint:
+        from app.services.hmc_service import staff_visibility_condition
+
+        query = query.filter(staff_visibility_condition())
 
     # Use a subquery to avoid duplicate joins on HostelFloor / HostelWing
     floor_ids_subquery = (
