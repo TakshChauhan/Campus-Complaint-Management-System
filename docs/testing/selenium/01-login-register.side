@@ -1,0 +1,304 @@
+{
+  "id": "cdcdaef2-13b5-5f9f-99a6-64a06024fec7",
+  "version": "2.0",
+  "name": "CCMS S5-35: Login and Registration",
+  "url": "http://127.0.0.1:5180",
+  "tests": [
+    {
+      "id": "69af3bcb-8a95-5e1e-bf88-6a1cf782113d",
+      "name": "Register new student account",
+      "commands": [
+        {
+          "id": "cc31be6a-9fb5-5aab-821e-6eb2fefa4d41",
+          "comment": "",
+          "command": "open",
+          "target": "/register",
+          "targets": [
+            [
+              "/register",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "4d4134b5-5ab5-57c8-bdb7-ea9d5c6712f4",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "08f7444c-719a-58eb-abc7-abb4bb52d82f",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[name='name']",
+          "targets": [
+            [
+              "css=input[name='name']",
+              "css"
+            ]
+          ],
+          "value": "E2E Newcomer"
+        },
+        {
+          "id": "e635a989-02f2-5d13-b430-e32d6e2ad425",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.newcomer@dau.ac.in"
+        },
+        {
+          "id": "c5ab33ca-d925-5a32-b21a-e568a1d78795",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[name='new-password']",
+          "targets": [
+            [
+              "css=input[name='new-password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "3d32bcc1-bf09-5b71-9ea4-b036946cc463",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[name='confirm-password']",
+          "targets": [
+            [
+              "css=input[name='confirm-password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "d14a6388-bbbd-5a30-bf6c-996ae7a84a81",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Create account']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Create account']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "b3ce8815-887f-5baf-b9a9-4d0df8f5ebc8",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//*[contains(.,'Account created')]",
+          "targets": [
+            [
+              "xpath=//*[contains(.,'Account created')]",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    },
+    {
+      "id": "ba0d03c1-63b8-5faa-8161-da58e9c7c2da",
+      "name": "Reject wrong password on sign in",
+      "commands": [
+        {
+          "id": "e9936a3f-fab4-5009-a190-8b733f314b4d",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "2b15688c-399b-5590-8caf-9ec8532cc99b",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "ab388bce-5ea2-5a35-a8f9-51ba51f2101b",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "not-the-password"
+        },
+        {
+          "id": "5bdac230-248e-598d-a2ab-624b96c8ba3f",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "a949a833-5bc9-5c41-ab4b-db4ba9309e30",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=[role='alert']",
+          "targets": [
+            [
+              "css=[role='alert']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    },
+    {
+      "id": "41ac0b72-c16f-58a0-a4c8-e8ee7e37d1c3",
+      "name": "Signed-in student lands on dashboard",
+      "commands": [
+        {
+          "id": "dcf2f9ab-a426-5b93-83ee-560b5d107890",
+          "comment": "",
+          "command": "open",
+          "target": "/login",
+          "targets": [
+            [
+              "/login",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "9c7321f8-9ade-5d14-91ab-f1805c85acee",
+          "comment": "",
+          "command": "setWindowSize",
+          "target": "1280x800",
+          "targets": [
+            [
+              "1280x800",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "75b2c38e-c621-5733-97da-d1283dd24675",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "10000"
+        },
+        {
+          "id": "b520f02a-9157-5ec1-8800-3583c917bccb",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='email']",
+          "targets": [
+            [
+              "css=input[type='email']",
+              "css"
+            ]
+          ],
+          "value": "e2e.student@dau.ac.in"
+        },
+        {
+          "id": "45f3ff00-a8b1-59f7-8bd4-285ffab127d5",
+          "comment": "",
+          "command": "type",
+          "target": "css=input[type='password']",
+          "targets": [
+            [
+              "css=input[type='password']",
+              "css"
+            ]
+          ],
+          "value": "${E2E_PASSWORD}"
+        },
+        {
+          "id": "44261490-7f98-586b-88b6-610d734e412c",
+          "comment": "",
+          "command": "click",
+          "target": "xpath=//button[normalize-space()='Sign in']",
+          "targets": [
+            [
+              "xpath=//button[normalize-space()='Sign in']",
+              "xpath"
+            ]
+          ],
+          "value": ""
+        },
+        {
+          "id": "2bb9d474-121e-5a40-bfbb-4fea3abf38d2",
+          "comment": "",
+          "command": "waitForElementPresent",
+          "target": "xpath=//a[normalize-space()='Raise Complaint' or normalize-space()='Raise complaint']",
+          "targets": [
+            [
+              "xpath=//a[normalize-space()='Raise Complaint' or normalize-space()='Raise complaint']",
+              "xpath"
+            ]
+          ],
+          "value": "10000"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "71637423-af65-5410-9438-29b2bfa54875",
+      "name": "Default Suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "69af3bcb-8a95-5e1e-bf88-6a1cf782113d",
+        "ba0d03c1-63b8-5faa-8161-da58e9c7c2da",
+        "41ac0b72-c16f-58a0-a4c8-e8ee7e37d1c3"
+      ]
+    }
+  ],
+  "urls": [
+    "http://127.0.0.1:5180/"
+  ],
+  "plugins": []
+}

@@ -1,14 +1,13 @@
-import React, { ReactNode, useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+﻿import React, { ReactNode, useCallback, useEffect, useState } from 'react';
 import { getHealthApi, getReadinessApi } from '../api/system';
 import { getDepartmentsApi } from '../api/departments';
-import { getAdminMetricsSummaryApi, getAdminStaffApi, updateStaffHostelsApi } from '../api/admin';
-import { getHostelLocationsApi } from '../api/locations';
+import { getAdminMetricsSummaryApi, getFeedbackMetricsApi } from '../api/admin';
 import { errorMessage } from '../api/client';
-import { AdminMetricsSummary, AdminStaffListItem, Department, HealthResponse, HostelNode, ReadinessResponse } from '../types';
+import { AdminMetricsSummary, Department, FeedbackMetricsResponse, HealthResponse, ReadinessResponse } from '../types';
 import { Alert, Button, DetailList, PageHeader, Panel, Skeleton, StatusBadge } from '../components/ui';
 import { CoverageGapsSection } from '../components/CoverageGapsSection';
 import { useDocumentTitle } from '../hooks/useMediaState';
+import { StatRow } from '../components/workspace';
 
 type Load<T> = { state: 'loading' } | { state: 'ok'; data: T; checkedAt: Date } | { state: 'error'; message: string };
 
@@ -22,26 +21,19 @@ function Indicator({ tone, children }: { tone: 'ok' | 'bad' | 'unknown'; childre
 }
 
 export default function AdminDashboard() {
-  useDocumentTitle('System & Complaint Metrics');
-  const { user } = useAuth();
+  useDocumentTitle('Admin overview');
   const [health, setHealth] = useState<Load<HealthResponse>>({ state: 'loading' });
   const [ready, setReady] = useState<Load<ReadinessResponse>>({ state: 'loading' });
   const [departments, setDepartments] = useState<Load<Department[]>>({ state: 'loading' });
   const [metrics, setMetrics] = useState<Load<AdminMetricsSummary>>({ state: 'loading' });
-  const [staff, setStaff] = useState<Load<AdminStaffListItem[]>>({ state: 'loading' });
-  const [hostels, setHostels] = useState<Load<HostelNode[]>>({ state: 'loading' });
-  const [savingStaffId, setSavingStaffId] = useState<number | null>(null);
-  const [assignmentError, setAssignmentError] = useState<string | null>(null);
-  const [assignmentSuccess, setAssignmentSuccess] = useState<string | null>(null);
-  const [selectedHostels, setSelectedHostels] = useState<Record<number, number[]>>({});
+  const [feedback, setFeedback] = useState<Load<FeedbackMetricsResponse>>({ state: 'loading' });
 
   const load = useCallback((signal?: AbortSignal) => {
     setHealth({ state: 'loading' });
     setReady({ state: 'loading' });
     setDepartments({ state: 'loading' });
     setMetrics({ state: 'loading' });
-    setStaff({ state: 'loading' });
-    setHostels({ state: 'loading' });
+    setFeedback({ state: 'loading' });
 
     const settle = <T,>(p: Promise<T>, set: (v: Load<T>) => void) =>
       p
@@ -54,8 +46,7 @@ export default function AdminDashboard() {
     settle(getReadinessApi(signal), setReady);
     settle(getDepartmentsApi(signal), setDepartments);
     settle(getAdminMetricsSummaryApi(signal), setMetrics);
-    settle(getAdminStaffApi(signal), setStaff);
-    settle(getHostelLocationsApi(signal), setHostels);
+    settle(getFeedbackMetricsApi(signal), setFeedback);
   }, []);
 
   useEffect(() => {
@@ -64,41 +55,6 @@ export default function AdminDashboard() {
     return () => controller.abort();
   }, [load]);
 
-  const handleSaveHostels = async (member: AdminStaffListItem) => {
-    setSavingStaffId(member.id);
-    setAssignmentError(null);
-    setAssignmentSuccess(null);
-
-    const hostelIds =
-      selectedHostels[member.id] ?? member.hostels.map((hostel) => hostel.id);
-
-    try {
-      await updateStaffHostelsApi(member.id, { hostel_ids: hostelIds });
-    } catch (error) {
-      setAssignmentError(errorMessage(error));
-      setSavingStaffId(null);
-      return;
-    }
-
-    setSelectedHostels((previous) => {
-      const next = { ...previous };
-      delete next[member.id];
-      return next;
-    });
-
-    setAssignmentSuccess(`Hostel assignments updated for ${member.name}.`);
-
-    try {
-      const refreshedStaff = await getAdminStaffApi();
-      setStaff({ state: 'ok', data: refreshedStaff, checkedAt: new Date() });
-    } catch {
-      setAssignmentError(
-        'Assignments were saved, but the staff list could not be refreshed. Reload the page to see the latest assignments.'
-      );
-    } finally {
-      setSavingStaffId(null);
-    }
-  };
   const apiValue =
     health.state === 'loading' ? (
       <Skeleton width={120} />
@@ -157,146 +113,63 @@ export default function AdminDashboard() {
     return `(~${resolutionData.average_resolution_days.toFixed(1)} days)`;
   };
 
+  const hrs = (v: number | null | undefined) => (v !== null && v !== undefined ? `${v.toFixed(1)} hrs` : '—');
+
   return (
-    <div>
+    <div className="ws-page">
       <PageHeader
-        title="Admin Metrics & System Overview"
-        description="Campus complaint statistics, resolution performance metrics, and CCMS backend status."
+        title="Admin metrics & system overview"
         actions={
-          <Button variant="secondary" icon="refresh" onClick={() => load()}>
+          <Button size="sm" variant="secondary" icon="refresh" onClick={() => load()}>
             Check again
           </Button>
         }
       />
 
-      {metrics.state === 'error' ? (
-        <Alert tone="error" className="mb-6">
-          Could not load complaint metrics: {metrics.message}
-        </Alert>
-      ) : null}
+      {metrics.state === 'error' ? <Alert tone="error">Could not load complaint metrics: {metrics.message}</Alert> : null}
 
-      {/* Complaint Counts by Status */}
-      <section aria-labelledby="status-metrics-heading">
-        <h2 id="status-metrics-heading" className="visually-hidden">
-          Complaint Statistics by Status
-        </h2>
-        <div className="metrics-summary-grid">
-          <div className="metric-stat-card" data-testid="stat-total">
-            <div className="metric-stat-card__head">
-              <span className="metric-stat-card__label">Total Complaints</span>
-            </div>
-            <div className="metric-stat-card__value">{totalComplaintsCount()}</div>
-            <span className="metric-stat-card__desc">Across all departments</span>
-          </div>
+      <StatRow
+        label="Complaint statistics by status"
+        stats={[
+          { label: 'Total complaints', value: totalComplaintsCount(), testId: 'stat-total' },
+          { label: 'Submitted', value: countFor('submitted'), tone: 'submitted', testId: 'stat-submitted' },
+          { label: 'In progress', value: countFor('in_progress'), tone: 'in_progress', testId: 'stat-in-progress' },
+          { label: 'Reopened', value: countFor('reopened'), tone: 'reopened', testId: 'stat-reopened' },
+          { label: 'Resolved', value: countFor('resolved'), tone: 'resolved', testId: 'stat-resolved' },
+        ]}
+      />
 
-          <div className="metric-stat-card" data-testid="stat-submitted">
-            <div className="metric-stat-card__head">
-              <span className="metric-stat-card__label">Submitted</span>
-              <StatusBadge status="submitted" />
-            </div>
-            <div className="metric-stat-card__value">{countFor('submitted')}</div>
-            <span className="metric-stat-card__desc">Awaiting staff pickup</span>
-          </div>
-
-          <div className="metric-stat-card" data-testid="stat-in-progress">
-            <div className="metric-stat-card__head">
-              <span className="metric-stat-card__label">In Progress</span>
-              <StatusBadge status="in_progress" />
-            </div>
-            <div className="metric-stat-card__value">{countFor('in_progress')}</div>
-            <span className="metric-stat-card__desc">Being actively handled</span>
-          </div>
-
-          <div className="metric-stat-card" data-testid="stat-resolved">
-            <div className="metric-stat-card__head">
-              <span className="metric-stat-card__label">Resolved</span>
-              <StatusBadge status="resolved" />
-            </div>
-            <div className="metric-stat-card__value">{countFor('resolved')}</div>
-            <span className="metric-stat-card__desc">Successfully addressed</span>
-          </div>
-
-          <div className="metric-stat-card" data-testid="stat-reopened">
-            <div className="metric-stat-card__head">
-              <span className="metric-stat-card__label">Reopened</span>
-              <StatusBadge status="reopened" />
-            </div>
-            <div className="metric-stat-card__value">{countFor('reopened')}</div>
-            <span className="metric-stat-card__desc">Student requested review</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Performance & Department Distribution */}
-      <div className="metrics-perf-grid">
-        {/* Rolling-average resolution time */}
-        <Panel title="Resolution Performance (Rolling 30 Days)">
+      <div className="admin-overview-grid">
+        <Panel title="Resolution time (last 30 days)">
           <div className="metric-highlight">
             <span className="metric-highlight__val">{averageHoursDisplay()}</span>
             <span className="metric-highlight__unit">{averageDaysSubtext()}</span>
           </div>
-
           {metrics.state === 'loading' ? (
             <div className="row-skeletons">
               <Skeleton height={18} width="80%" />
               <Skeleton height={18} width="60%" />
-              <Skeleton height={18} width="70%" />
             </div>
           ) : (
             <DetailList
               items={[
-                {
-                  label: 'Rolling window',
-                  value: `${resolutionData?.window_days ?? 30} days`,
-                },
-                {
-                  label: 'Resolved in window',
-                  value: `${resolutionData?.resolved_count ?? 0} complaints`,
-                },
-                {
-                  label: 'Median resolution time',
-                  value:
-                    resolutionData?.median_resolution_hours !== null && resolutionData?.median_resolution_hours !== undefined
-                      ? `${resolutionData.median_resolution_hours.toFixed(1)} hrs`
-                      : '—',
-                },
-                {
-                  label: 'Fastest resolution (min)',
-                  value:
-                    resolutionData?.min_resolution_hours !== null && resolutionData?.min_resolution_hours !== undefined
-                      ? `${resolutionData.min_resolution_hours.toFixed(1)} hrs`
-                      : '—',
-                },
-                {
-                  label: 'Longest resolution (max)',
-                  value:
-                    resolutionData?.max_resolution_hours !== null && resolutionData?.max_resolution_hours !== undefined
-                      ? `${resolutionData.max_resolution_hours.toFixed(1)} hrs`
-                      : '—',
-                },
+                { label: 'Rolling window', value: `${resolutionData?.window_days ?? 30} days` },
+                { label: 'Resolved in window', value: `${resolutionData?.resolved_count ?? 0} complaints` },
+                { label: 'Median', value: hrs(resolutionData?.median_resolution_hours) },
+                { label: 'Fastest', value: hrs(resolutionData?.min_resolution_hours) },
+                { label: 'Longest', value: hrs(resolutionData?.max_resolution_hours) },
               ]}
             />
           )}
-
-          {/* Definition displayed on screen as required by specification */}
           <div className="metric-definition-box" role="region" aria-label="Metric definition">
-            <p className="metric-definition-box__title">Rolling-Average Resolution Time Definition</p>
             <p className="metric-definition-box__text">
-              The rolling-average resolution time is the mean of (resolved_at − created_at), in hours, calculated across all
-              complaints resolved within the last 30 days. For complaints reopened within allowed policy windows, duration
-              is measured from initial submission to final resolution.
+              Average = mean of (resolved_at − created_at), in hours, over complaints resolved in the last 30 days. A
+              reopened complaint counts from its first submission to its final resolution.
             </p>
           </div>
         </Panel>
 
-        {/* Complaints by Department */}
-        <Panel
-          title={
-            departments.state === 'ok'
-              ? `Active departments (${departments.data.length})`
-              : 'Active departments'
-          }
-        >
+        <Panel title="Complaints by department">
           {departments.state === 'loading' || metrics.state === 'loading' ? (
             <div className="row-skeletons">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -308,11 +181,10 @@ export default function AdminDashboard() {
           ) : departments.data.length === 0 ? (
             <p className="muted-note">No active departments available.</p>
           ) : (
-            <table className="dept-table" aria-label="Department-wise complaint counts">
+            <table className="ws-table ws-table--compact" aria-label="Department-wise complaint counts">
               <thead>
                 <tr>
                   <th scope="col">Department</th>
-                  <th scope="col">Scope</th>
                   <th scope="col" style={{ textAlign: 'right' }}>
                     Complaints
                   </th>
@@ -321,15 +193,12 @@ export default function AdminDashboard() {
               <tbody>
                 {departments.data.map((d) => {
                   const deptCount =
-                    metrics.state === 'error'
-                      ? '—'
-                      : metrics.state === 'ok'
+                    metrics.state === 'ok'
                       ? metrics.data.department_counts.find((dc) => dc.department_id === d.id)?.count ?? 0
                       : '—';
                   return (
                     <tr key={d.id}>
                       <th scope="row">{d.name}</th>
-                      <td>{d.description || 'No description'}</td>
                       <td style={{ textAlign: 'right' }}>
                         <span className="dept-count-badge">{deptCount}</span>
                       </td>
@@ -340,136 +209,73 @@ export default function AdminDashboard() {
             </table>
           )}
         </Panel>
-      </div>
 
-      {/* Staff Hostel Assignments */}
-      <section className="mb-6" aria-label="Staff hostel assignments">
-        <Panel title="Staff Hostel Assignments">
-          <div className="space-y-4">
-            <p className="muted-note">
-              View staff members and manage the hostels assigned to each member.
-            </p>
-
-            {assignmentError ? (
-              <Alert tone="error">{assignmentError}</Alert>
-            ) : null}
-
-            {assignmentSuccess ? (
-              <p role="status" className="text-sm">
-                {assignmentSuccess}
-              </p>
-            ) : null}
-
-            {staff.state === 'loading' ? (
-              <div className="row-skeletons">
-                <Skeleton height={24} width="55%" />
-                <Skeleton height={18} width="80%" />
-                <Skeleton height={18} width="65%" />
+        <section className="mb-6" aria-label="Feedback rating summary">
+          <Panel title="Feedback Rating Summary">
+            {feedback.state === 'loading' ? (
+              <div className="row-skeletons" aria-label="Loading feedback metrics">
+                <Skeleton height={28} width="35%" />
+                <Skeleton height={18} width="70%" />
+                <Skeleton height={18} width="55%" />
               </div>
-            ) : staff.state === 'error' ? (
+            ) : feedback.state === 'error' ? (
               <Alert tone="error">
-                Could not load staff members: {staff.message}
+                Could not load feedback metrics: {feedback.message}
               </Alert>
-            ) : staff.data.length === 0 ? (
-              <p className="muted-note">No staff members found.</p>
-            ) : hostels.state === 'loading' ? (
-              <Skeleton height={60} width="100%" />
-            ) : hostels.state === 'error' ? (
-              <Alert tone="error">
-                Could not load hostel locations: {hostels.message}
-              </Alert>
-            ) : hostels.data.length === 0 ? (
-              <p className="muted-note">No active hostels are available.</p>
+            ) : feedback.data.count === 0 ? (
+              <p className="muted-note">No feedback ratings have been submitted yet.</p>
             ) : (
               <div className="space-y-4">
-                {staff.data.map((member) => {
-                  const selectedIds =
-                    selectedHostels[member.id] ??
-                    member.hostels.map((hostel) => hostel.id);
-
-                  return (
-                    <article
-                      key={member.id}
-                      className="panel-card"
-                      aria-label={`Hostel assignments for ${member.name}`}
-                    >
-                      <div className="mb-3">
-                        <h3>{member.name}</h3>
-                        <p className="muted-note">{member.email}</p>
-                        <p className="muted-note">
-                          Department: {member.department_name ?? 'Not assigned'}
-                        </p>
-                        <p className="muted-note">
-                          Currently assigned:{' '}
-                          {member.hostels.length > 0
-                            ? member.hostels.map((hostel) => hostel.name).join(', ')
-                            : 'No hostels'}
-                        </p>
+                <div className="metric-highlight">
+                  <span className="metric-highlight__val">
+                    {feedback.data.average_rating?.toFixed(2) ?? '—'} / 5
+                  </span>
+                  <span className="metric-highlight__unit">Average rating</span>
+                  <span className="text-sm">Based on {feedback.data.count} responses</span>
+                </div>
+                <div>
+                  <h3 className="font-medium mb-2">Rating distribution</h3>
+                  <div className="space-y-2">
+                    {[5, 4, 3, 2, 1].map((rating) => (
+                      <div key={rating} className="flex items-center gap-3">
+                        <span className="w-20">{rating} stars</span>
+                        <span className="font-medium">
+                          {feedback.data.distribution[rating] ?? 0} responses
+                        </span>
                       </div>
-
-                      <fieldset className="mb-3">
-                        <legend className="font-medium mb-2">
-                          Assign hostels
-                        </legend>
-
-                        <div className="flex flex-wrap gap-3">
-                          {hostels.data.map((hostel) => (
-                            <label
-                              key={hostel.id}
-                              className="flex items-center gap-2"
-                            >
-                              <input
-                                type="checkbox"
-                                aria-label={`Assign ${hostel.name} to ${member.name}`}
-                                checked={selectedIds.includes(hostel.id)}
-                                onChange={(event) => {
-                                  const checked = event.target.checked;
-
-                                  setSelectedHostels((previous) => {
-                                    const current =
-                                      previous[member.id] ??
-                                      member.hostels.map((item) => item.id);
-
-                                    const next = checked
-                                      ? [...current, hostel.id]
-                                      : current.filter((id) => id !== hostel.id);
-
-                                    return {
-                                      ...previous,
-                                      [member.id]: next,
-                                    };
-                                  });
-                                }}
-                              />
-                              <span>{hostel.name}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </fieldset>
-
-                      <Button
-                        onClick={() => handleSaveHostels(member)}
-                        disabled={savingStaffId !== null}
-                        loading={savingStaffId === member.id}
-                      >
-                        Save assignments
-                      </Button>
-                    </article>
-                  );
-                })}
+                    ))}
+                  </div>
+                </div>
+                {feedback.data.by_department.length > 0 ? (
+                  <div>
+                    <h3 className="font-medium mb-2">Department-wise ratings</h3>
+                    <table className="dept-table" aria-label="Department-wise feedback ratings">
+                      <thead>
+                        <tr>
+                          <th scope="col">Department</th>
+                          <th scope="col" style={{ textAlign: 'right' }}>Responses</th>
+                          <th scope="col" style={{ textAlign: 'right' }}>Average rating</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {feedback.data.by_department.map((department) => (
+                          <tr key={department.department_id}>
+                            <th scope="row">{department.department_name}</th>
+                            <td style={{ textAlign: 'right' }}>{department.count}</td>
+                            <td style={{ textAlign: 'right' }}>
+                              {department.average_rating?.toFixed(2) ?? '—'} / 5
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null}
               </div>
             )}
-          </div>
-        </Panel>
-      </section>
+          </Panel>
+        </section>
 
-      {/* Hostel Coverage Gaps (Sprint 4 - S4-22/23) */}
-      <section className="mt-8">
-        <CoverageGapsSection />
-      </section>
-
-      {/* Backend Health & Admin Profile (Sprint 1) */}
-      <div className="admin-grid">
         <Panel title="Service status">
           <DetailList
             items={[
@@ -491,16 +297,9 @@ export default function AdminDashboard() {
             </Alert>
           ) : null}
         </Panel>
-
-        <Panel title="Administrator">
-          <DetailList
-            items={[
-              { label: 'Name', value: user?.name ?? '' },
-              { label: 'Email', value: user?.email ?? '' },
-            ]}
-          />
-        </Panel>
       </div>
+
+      <CoverageGapsSection />
     </div>
   );
 }

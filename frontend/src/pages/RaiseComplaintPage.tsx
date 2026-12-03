@@ -34,14 +34,6 @@ type FieldName = "title" | "description" | "department_id" | "floor_id";
 type Errors = Partial<Record<FieldName, string>>;
 
 /** Writing guidance, shown beside the form. These are examples of phrasing, not records. */
-const EXAMPLES: { area: string; text: string }[] = [
-  { area: "Hostel", text: "Washroom tap in Hostel Block C, Room 214, has been leaking since Monday morning." },
-  { area: "IT Services", text: "Campus Wi-Fi drops every few minutes in Lab 3 of the Faculty Block, since yesterday." },
-  { area: "Library", text: "Two catalogue terminals on the first floor of the Resource Centre do not start." },
-  { area: "Mess & Cafeteria", text: "Serving counter at the mess was not cleaned before dinner on 12 October." },
-  { area: "Sports & Gymnasium", text: "The badminton court net is torn and one floodlight is not working." },
-  { area: "Campus Security", text: "Street light near the main gate parking has been off for three nights." },
-];
 
 function validate(title: string, description: string, departmentId: string, isAccommodation: boolean, floorId: number | null): Errors {
   const errors: Errors = {};
@@ -347,7 +339,7 @@ export default function RaiseComplaintPage() {
     <div>
       <PageHeader
         title="Raise a complaint"
-        description="Describe one issue per complaint. Say where it is and since when, so the department can act without asking again."
+        description="One issue per complaint. Say exactly where it is and since when."
       />
 
       <div className="raise-layout">
@@ -358,10 +350,6 @@ export default function RaiseComplaintPage() {
                 {submitError} Your text is still here.
               </Alert>
             ) : null}
-            <p className="form-legend">
-              Fields marked <span aria-hidden="true" className="field__required">*</span>
-              <span className="visually-hidden">with an asterisk</span> are required.
-            </p>
 
             <TextField
               label="Complaint title"
@@ -400,78 +388,6 @@ export default function RaiseComplaintPage() {
               disabled={submitting}
             />
 
-            {/* Keyword department suggestion */}
-            <div className="suggest-box" aria-live="polite">
-              <div className="suggest-box__head">
-                <div>
-                  <p className="suggest-box__title">Not sure which department?</p>
-                  <p className="suggest-box__text">
-                    CCMS can suggest one by matching keywords in your title and description. You make the final choice.
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon="lightbulb"
-                  onClick={requestSuggestion}
-                  loading={suggesting}
-                  disabled={!canSuggest || submitting}
-                >
-                  {suggestion && !suggestionStale ? "Suggest again" : "Suggest a department"}
-                </Button>
-              </div>
-              {!canSuggest ? (
-                <p className="suggest-box__hint">Write a title and a short description first.</p>
-              ) : null}
-
-              {suggestError ? <Alert tone="warning">{suggestError}</Alert> : null}
-
-              {suggestion && !suggestionStale ? (
-                <div className="suggestion">
-                  {topSuggestion ? (
-                    <>
-                      <p className="suggestion__line">
-                        Suggested department: <strong>{topSuggestion.department_name}</strong>
-                      </p>
-                      {topSuggestion.rationale ? <p className="suggestion__why">{topSuggestion.rationale}.</p> : null}
-                      {String(topSuggestion.department_id) === departmentId ? (
-                        <p className="suggestion__applied">
-                          <Icon name="check" size={16} /> Selected below
-                        </p>
-                      ) : (
-                        <Button size="sm" onClick={() => applyDepartment(topSuggestion.department_id)}>
-                          Use {topSuggestion.department_name}
-                        </Button>
-                      )}
-                    </>
-                  ) : tiedSuggestions.length > 0 ? (
-                    <>
-                      <p className="suggestion__line">Your description matches more than one department equally:</p>
-                      <div className="suggestion__choices">
-                        {tiedSuggestions.map((s) => (
-                          <Button
-                            key={s.department_id}
-                            size="sm"
-                            variant={String(s.department_id) === departmentId ? "primary" : "secondary"}
-                            onClick={() => applyDepartment(s.department_id)}
-                          >
-                            {s.department_name}
-                          </Button>
-                        ))}
-                      </div>
-                      <p className="suggestion__why">Pick the one responsible for the location you described.</p>
-                    </>
-                  ) : (
-                    <p className="suggestion__line">
-                      No department keywords matched. Choose the department yourself from the list below.
-                    </p>
-                  )}
-                </div>
-              ) : suggestionStale ? (
-                <p className="suggest-box__hint">You've edited the text since the last suggestion. Ask again to refresh it.</p>
-              ) : null}
-            </div>
-
             {deptState === "loading" ? (
               <div className="field">
                 <span className="field__label">Department</span>
@@ -501,9 +417,7 @@ export default function RaiseComplaintPage() {
                 onBlur={touch("department_id")}
                 error={errorFor("department_id")}
                 hint={
-                  selectedName
-                    ? departments.find((d) => String(d.id) === departmentId)?.description ?? undefined
-                    : "The department that will receive this complaint."
+                  selectedName ? departments.find((d) => String(d.id) === departmentId)?.description ?? undefined : undefined
                 }
                 required
                 disabled={submitting}
@@ -516,6 +430,58 @@ export default function RaiseComplaintPage() {
                 ))}
               </SelectField>
             )}
+
+            {/* Keyword department suggestion: advisory only, applied when the student accepts it. */}
+            {deptState === "ready" ? (
+              <div className="suggest-inline" aria-live="polite">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  icon="lightbulb"
+                  onClick={requestSuggestion}
+                  loading={suggesting}
+                  disabled={!canSuggest || submitting}
+                  title={canSuggest ? undefined : "Write a title and a short description first"}
+                >
+                  {suggestion && !suggestionStale ? "Suggest again" : "Suggest a department"}
+                </Button>
+                {suggestError ? (
+                  <span className="suggest-inline__text suggest-inline__text--warn">{suggestError}</span>
+                ) : suggestion && !suggestionStale ? (
+                  topSuggestion ? (
+                    <span className="suggest-inline__text">
+                      Suggested department: <strong>{topSuggestion.department_name}</strong>
+                      {String(topSuggestion.department_id) === departmentId ? (
+                        <span className="suggest-inline__applied"> · selected</span>
+                      ) : (
+                        <Button size="sm" variant="secondary" onClick={() => applyDepartment(topSuggestion.department_id)}>
+                          Use {topSuggestion.department_name}
+                        </Button>
+                      )}
+                    </span>
+                  ) : tiedSuggestions.length > 0 ? (
+                    <span className="suggest-inline__text">
+                      Could be:{" "}
+                      {tiedSuggestions.map((s) => (
+                        <Button
+                          key={s.department_id}
+                          size="sm"
+                          variant={String(s.department_id) === departmentId ? "primary" : "secondary"}
+                          onClick={() => applyDepartment(s.department_id)}
+                        >
+                          {s.department_name}
+                        </Button>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="suggest-inline__text">No department keywords matched. Choose the department yourself.</span>
+                  )
+                ) : suggestionStale ? (
+                  <span className="suggest-inline__text">You've edited the text since the last suggestion.</span>
+                ) : null}
+              </div>
+            ) : null}
 
             {/* Location selector for accommodation complaints (required) or general complaints (optional) */}
             {departmentId ? (
@@ -613,20 +579,6 @@ export default function RaiseComplaintPage() {
           </form>
         </Panel>
 
-        <aside className="raise-aside" aria-labelledby="examples-heading">
-          <h2 id="examples-heading" className="raise-aside__title">
-            What a clear complaint looks like
-          </h2>
-          <p className="raise-aside__text">Examples of the detail that helps a department act quickly:</p>
-          <ul className="examples">
-            {EXAMPLES.map((ex) => (
-              <li key={ex.area}>
-                <span className="examples__area">{ex.area}</span>
-                <span className="examples__text">{ex.text}</span>
-              </li>
-            ))}
-          </ul>
-        </aside>
       </div>
     </div>
   );

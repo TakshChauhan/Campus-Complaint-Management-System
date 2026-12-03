@@ -30,12 +30,27 @@ import {
   PageHeader,
   Panel,
   Skeleton,
+  StatusBadge,
 } from '../components/ui';
+import {
+  FilterBar,
+  FilterField,
+  MetaLine,
+  Pagination,
+  SearchBox,
+  StatRow,
+  Workspace,
+  formatDate,
+  formatDateTime,
+} from '../components/workspace';
+import { Link } from '../lib/router';
 
-import { firstName } from '../lib/format';
+import { ComplaintComments } from '../components/ComplaintComments';
 import { useDocumentTitle } from '../hooks/useMediaState';
 
 type ComplaintFilter = 'all' | StaffComplaintStatus;
+type SortOrder = 'newest' | 'oldest' | 'updated';
+const STAT_STATUSES: StaffComplaintStatus[] = ['submitted', 'in_progress', 'reopened', 'resolved'];
 
 const PAGE_SIZE = 20;
 
@@ -45,6 +60,7 @@ const complaintFilters: { label: string; value: ComplaintFilter }[] = [
   { label: 'In progress', value: 'in_progress' },
   { label: 'Resolved', value: 'resolved' },
   { label: 'Reopened', value: 'reopened' },
+  { label: 'Rejected', value: 'rejected' },
 ];
 
 const residenceFilters: { label: string; value: ResidenceStatus }[] = [
@@ -57,11 +73,9 @@ function readableStatus(status: string) {
   return status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** Same date style as the table and the admin views (e.g. "29 Nov, 8:10 pm"). */
 function readableDate(value: string | null | undefined) {
-  if (!value) return '—';
-
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return formatDateTime(value);
 }
 
 type ScopeState =
@@ -93,7 +107,7 @@ function queueLocation(complaint: StaffComplaintQueueItem) {
   );
 }
 
-export default function StaffDashboard() {
+export default function StaffDashboard({ view = 'complaints' }: { view?: 'complaints' | 'residences' } = {}) {
   useDocumentTitle('Staff dashboard');
 
   const { user } = useAuth();
@@ -113,6 +127,12 @@ export default function StaffDashboard() {
     status: 'loading',
   });
   const [hostelFilter, setHostelFilter] = useState<number | null>(null);
+  const [search, setSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [sort, setSort] = useState<SortOrder>('newest');
+  const [statCounts, setStatCounts] = useState<Partial<Record<StaffComplaintStatus, number>> | null>(null);
+  const [statsVersion, setStatsVersion] = useState(0);
   const [complaints, setComplaints] = useState<StaffComplaintQueueItem[]>([]);
   const [complaintTotal, setComplaintTotal] = useState<number | null>(null);
   const [complaintLoading, setComplaintLoading] = useState(true);
@@ -129,7 +149,7 @@ export default function StaffDashboard() {
   const [history, setHistory] = useState<ComplaintStatusHistoryItem[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [nextStatus, setNextStatus] =
-    useState<'in_progress' | 'resolved'>('in_progress');
+    useState<'in_progress' | 'resolved' | 'rejected'>('in_progress');
   const [complaintRemark, setComplaintRemark] = useState('');
   const [complaintSaving, setComplaintSaving] = useState(false);
   const [complaintActionMessage, setComplaintActionMessage] =
@@ -243,6 +263,10 @@ export default function StaffDashboard() {
             status:
               complaintFilter === 'all' ? undefined : complaintFilter,
             hostel_id: hostelFilter ?? undefined,
+            q: search || undefined,
+            date_from: dateFrom || undefined,
+            date_to: dateTo || undefined,
+            sort,
             limit: PAGE_SIZE,
             offset: complaintPage * PAGE_SIZE,
           },
@@ -277,7 +301,7 @@ export default function StaffDashboard() {
         }
       }
     },
-    [complaintFilter, hostelFilter, complaintPage, scopeReady, hasNoHostels],
+    [complaintFilter, hostelFilter, complaintPage, scopeReady, hasNoHostels, search, dateFrom, dateTo, sort],
   );
 
   useEffect(() => {
@@ -287,10 +311,43 @@ export default function StaffDashboard() {
     return () => controller.abort();
   }, [loadComplaints]);
 
+  // Status counts for the stat row: department totals within the staff member's
+  // scope (not narrowed by the search), one small request per status.
+  useEffect(() => {
+    if (view !== 'complaints' || !scopeReady || hasNoHostels) return;
+    const controller = new AbortController();
+    Promise.all(
+      STAT_STATUSES.map((status) =>
+        getStaffComplaintsApi({ status, limit: 1, offset: 0 }, controller.signal).then((page) => [status, page.total] as const),
+      ),
+    )
+      .then((pairs) => {
+        if (controller.signal.aborted) return;
+        setStatCounts(Object.fromEntries(pairs.map(([k, v]) => [k, v ?? 0])));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatCounts(null);
+      });
+    return () => controller.abort();
+  }, [view, scopeReady, hasNoHostels, statsVersion]);
+
+  const filtersActive =
+    complaintFilter !== 'all' || hostelFilter !== null || search !== '' || dateFrom !== '' || dateTo !== '' || sort !== 'newest';
+
+  function clearFilters() {
+    setComplaintFilter('all');
+    setHostelFilter(null);
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    setSort('newest');
+    setComplaintPage(0);
+  }
+
   // Load Sprint 3 residence queue.
   const loadResidences = useCallback(
     async (signal?: AbortSignal) => {
-      if (!isHostelStaff || !scopeReady || hasNoHostels) return;
+      if (view !== 'residences' || !isHostelStaff || !scopeReady || hasNoHostels) return;
 
       setResidenceLoading(true);
       setResidenceError(null);
@@ -316,7 +373,7 @@ export default function StaffDashboard() {
         if (!signal?.aborted) setResidenceLoading(false);
       }
     },
-    [isHostelStaff, scopeReady, hasNoHostels, residenceStatus, residencePage],
+    [view, isHostelStaff, scopeReady, hasNoHostels, residenceStatus, residencePage],
   );
 
   useEffect(() => {
@@ -376,10 +433,32 @@ export default function StaffDashboard() {
     }
   }
 
-  // Update complaint status.
+  // Update complaint status, including rejection.
   async function submitComplaintStatus() {
-    if (!complaintDetail || !complaintRemark.trim()) {
-      setComplaintActionError('Please enter a remark before updating status.');
+    if (!complaintDetail) return;
+
+    const trimmedRemark = complaintRemark.trim();
+
+    if (!trimmedRemark) {
+      setComplaintActionError(
+        nextStatus === 'rejected'
+          ? 'Please enter a reason for rejecting this complaint.'
+          : 'Please enter a remark before updating status.',
+      );
+      return;
+    }
+
+    if (trimmedRemark.length > 2000) {
+      setComplaintActionError('The remark must be 2000 characters or fewer.');
+      return;
+    }
+
+    if (
+      nextStatus === 'rejected' &&
+      !window.confirm(
+        'Are you sure you want to reject this complaint? This action cannot be undone.',
+      )
+    ) {
       return;
     }
 
@@ -391,7 +470,7 @@ export default function StaffDashboard() {
       const updated = await updateStaffComplaintStatusApi(
         complaintDetail.id,
         nextStatus,
-        complaintRemark.trim(),
+        trimmedRemark,
       );
 
       setComplaintDetail(updated);
@@ -399,7 +478,14 @@ export default function StaffDashboard() {
         updated.status === 'in_progress' ? 'resolved' : 'in_progress',
       );
       setComplaintRemark('');
-      setComplaintActionMessage('Complaint status updated successfully.');
+
+      setComplaintActionMessage(
+        nextStatus === 'rejected'
+          ? 'Complaint rejected successfully.'
+          : 'Complaint status updated successfully.',
+      );
+      setStatsVersion((v) => v + 1);
+
 
       await loadComplaints();
 
@@ -481,452 +567,108 @@ export default function StaffDashboard() {
 
   if (!user) return null;
 
-  return (
+  const departmentName =
+    department?.name ?? (user.department_id ? `Department #${user.department_id}` : 'No department assigned');
+
+  const header = (
     <div>
       <PageHeader
-        title={`Hello, ${firstName(user.name) || 'colleague'}`}
+        title={view === 'residences' ? 'Residence requests' : 'Complaints'}
         description={
           isHostelStaff && hostels.length > 0
-            ? `Complaints and residence declarations for ${joinNames(
-                hostels.map((h) => h.name),
-              )}.`
-            : 'Manage complaints and review student residence declarations.'
+            ? `Complaints and residence declarations for ${joinNames(hostels.map((h) => h.name))}.`
+            : undefined
+        }
+        actions={
+          <Button
+            size="sm"
+            variant="secondary"
+            icon="refresh"
+            disabled={hasNoHostels || (view === 'residences' ? residenceLoading : complaintLoading)}
+            onClick={() => {
+              if (view === 'residences') void loadResidences();
+              else {
+                void loadComplaints();
+                setStatsVersion((v) => v + 1);
+              }
+            }}
+          >
+            Refresh
+          </Button>
         }
       />
+      <MetaLine>
+        <span>
+          <strong>Department:</strong> {departmentName}
+        </span>
+        {isHostelStaff && scope ? (
+          <span>
+            <strong>Assigned hostels:</strong> {hostels.length > 0 ? hostels.map((h) => h.name).join(', ') : 'None assigned'}
+          </span>
+        ) : null}
+      </MetaLine>
+    </div>
+  );
 
-      {scopeState.status === 'error' && (
-        <Alert
-          tone="warning"
-          title="Couldn't load your assigned hostels"
-          action={
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => void loadScope()}
-            >
-              Try again
-            </Button>
-          }
-        >
-          {scopeState.message} Your queues still show only what you are
-          allowed to see, but the hostel filter is unavailable.
-        </Alert>
-      )}
 
-      <div className="staff-grid">
-        <Panel title="Your staff account">
-          <p>
-            <strong>Name:</strong> {user.name}
-          </p>
-          <p>
-            <strong>Email:</strong> {user.email}
-          </p>
-          <p>
-            <strong>Department:</strong>{' '}
-            {department?.name ??
-              (user.department_id
-                ? `Department #${user.department_id}`
-                : 'No department assigned')}
-          </p>
-          <p>
-            <strong>Role:</strong> {readableStatus(user.role)}
-          </p>
-          {isHostelStaff && scope && (
-            <p>
-              <strong>Assigned hostels:</strong>{' '}
-              {hostels.length > 0
-                ? hostels.map((h) => h.name).join(', ')
-                : 'None assigned'}
-            </p>
-          )}
-        </Panel>
+  const scopeAlert =
+    scopeState.status === 'error' ? (
+      <Alert
+        tone="warning"
+        title="Couldn't load your assigned hostels"
+        action={
+          <Button size="sm" variant="secondary" onClick={() => void loadScope()}>
+            Try again
+          </Button>
+        }
+      >
+        {scopeState.message} Your queues still show only what you are allowed to see, but the hostel filter is unavailable.
+      </Alert>
+    ) : null;
 
-        {/* Sprint 2: Department complaint queue */}
-        <Panel title="Department complaint queue">
-          <div className="staff-filter-row">
-            <label htmlFor="complaint-filter">Filter by status</label>
+  const noHostels = (
+    <EmptyState icon="inbox" title="No hostels assigned to you yet">
+      You are in the Hostel department, but no hostels are assigned to your account, so there are no complaints or
+      residence declarations for you to review. Ask an administrator to assign your hostels.
+    </EmptyState>
+  );
 
-            <select
-              id="complaint-filter"
-              value={complaintFilter}
-              disabled={hasNoHostels}
-              onChange={(event) => {
-                setComplaintFilter(event.target.value as ComplaintFilter);
-                setComplaintPage(0);
-              }}
-            >
-              {complaintFilters.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-
-            {isHostelStaff && hostels.length > 0 && (
-              <>
-                <label htmlFor="hostel-filter">Filter by hostel</label>
-
+  if (view === 'residences') {
+    return (
+      <div className="ws-page">
+        {header}
+        {scopeAlert}
+        {!isHostelStaff && scopeReady ? (
+          <EmptyState icon="shield" title="Residence verification is for Hostel staff">
+            Only Hostel department staff review student residence declarations.
+          </EmptyState>
+        ) : (
+          <Panel title="Residence verification queue">
+            <div className="ws-filters__row mb-4">
+              <FilterField label="Status" htmlFor="residence-status-filter">
                 <select
-                  id="hostel-filter"
-                  value={hostelFilter ?? ''}
+                  id="residence-status-filter"
+                  aria-label="Filter residence requests by status"
+                  value={residenceStatus}
+                  disabled={hasNoHostels}
                   onChange={(event) => {
-                    setHostelFilter(
-                      event.target.value ? Number(event.target.value) : null,
-                    );
-                    setComplaintPage(0);
+                    setResidenceStatus(event.target.value as ResidenceStatus);
+                    setResidencePage(0);
+                    setResidenceMessage(null);
+                    setResidenceActionError(null);
                   }}
                 >
-                  <option value="">All my hostels</option>
-                  {hostels.map((hostel) => (
-                    <option key={hostel.id} value={hostel.id}>
-                      {hostel.name}
+                  {residenceFilters.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
                     </option>
                   ))}
                 </select>
-              </>
-            )}
-
-            <Button
-              size="sm"
-              variant="secondary"
-              icon="refresh"
-              disabled={complaintLoading || hasNoHostels}
-              onClick={() => void loadComplaints()}
-            >
-              Refresh
-            </Button>
-          </div>
-
-          {hasNoHostels ? (
-            <EmptyState icon="inbox" title="No hostels assigned to you yet">
-              You are in the Hostel department, but no hostels are assigned to
-              your account, so there are no complaints or residence
-              declarations for you to review. Ask an administrator to assign
-              your hostels.
-            </EmptyState>
-          ) : complaintLoading ? (
-            <div aria-label="Loading complaints">
-              <Skeleton height={22} />
-              <Skeleton height={22} />
-              <Skeleton height={22} />
-            </div>
-          ) : complaintError ? (
-            <Alert tone="error" title="Couldn't load complaints">
-              {complaintError}
-              <div className="mt-4">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => void loadComplaints()}
-                >
-                  Try again
-                </Button>
-              </div>
-            </Alert>
-          ) : complaints.length === 0 ? (
-            <p className="muted-note">
-              No complaints found for this filter.
-            </p>
-          ) : (
-            <>
-              <p className="muted-note">
-                {complaintTotal === null
-                  ? `${complaints.length} complaint(s) loaded`
-                  : `${complaintTotal} complaint(s) found`}
-              </p>
-
-              <div className="staff-complaint-list">
-                {complaints.map((complaint) => (
-                  <button
-                    type="button"
-                    key={complaint.id}
-                    className={`staff-complaint-item ${
-                      selectedComplaintId === complaint.id ? 'is-selected' : ''
-                    }`}
-                    onClick={() => void openComplaint(complaint.id)}
-                  >
-                    <span className="staff-complaint-heading">
-                      <strong>
-                        #{complaint.id} — {complaint.title}
-                      </strong>
-                      <span
-                        className={`staff-status status-${complaint.status}`}
-                      >
-                        {readableStatus(complaint.status)}
-                      </span>
-                    </span>
-
-                    <span>{complaint.description_preview}</span>
-
-                    {isHostelStaff && (
-                      <span className="staff-complaint-location">
-                        <strong>Location:</strong> {queueLocation(complaint)}
-                      </span>
-                    )}
-
-                    <small>
-                      Submitted: {readableDate(complaint.created_at)}
-                    </small>
-
-                    {complaint.status === 'reopened' && (
-                      <strong className="staff-reopened">
-                        Reopened complaint
-                      </strong>
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {complaintTotal !== null && complaintTotal > PAGE_SIZE && (
-                <div
-                  className="staff-filter-row"
-                  aria-label="Complaint pagination"
-                >
-                  <span>
-                    Page {complaintPage + 1} of{' '}
-                    {Math.ceil(complaintTotal / PAGE_SIZE)}
-                  </span>
-
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={complaintPage === 0 || complaintLoading}
-                    onClick={() =>
-                      setComplaintPage((page) => Math.max(0, page - 1))
-                    }
-                  >
-                    Previous
-                  </Button>
-
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={
-                      complaintLoading ||
-                      (complaintPage + 1) * PAGE_SIZE >= complaintTotal
-                    }
-                    onClick={() => setComplaintPage((page) => page + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
-        </Panel>
-
-        {/* Sprint 2: Complaint details */}
-        <Panel title="Complaint details">
-          {selectedComplaintId === null ? (
-            <p className="muted-note">
-              Select a complaint from the queue to view its details.
-            </p>
-          ) : complaintDetailLoading ? (
-            <div aria-label="Loading complaint details">
-              <Skeleton height={24} />
-              <Skeleton height={24} />
-              <Skeleton height={24} />
-            </div>
-          ) : complaintDetailError ? (
-            <Alert tone="error" title="Couldn't load complaint">
-              {complaintDetailError}
-              <div className="mt-4">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => void openComplaint(selectedComplaintId)}
-                >
-                  Try again
-                </Button>
-              </div>
-            </Alert>
-          ) : complaintDetail ? (
-            <div className="staff-detail">
-              <h3>
-                #{complaintDetail.id} — {complaintDetail.title}
-              </h3>
-
-              {complaintDetail.status === 'reopened' && (
-                <Alert tone="info" title="Reopened complaint">
-                  This complaint has been reopened. Review its details before
-                  taking action.
-                </Alert>
-              )}
-
-              <p>
-                <strong>Department:</strong> {complaintDetail.department_name}
-              </p>
-              <p>
-                <strong>Status:</strong>{' '}
-                {readableStatus(complaintDetail.status)}
-              </p>
-              <p>
-                <strong>Description:</strong>
-              </p>
-              <p>{complaintDetail.description}</p>
-              <p>
-                <strong>Submitted:</strong>{' '}
-                {readableDate(complaintDetail.created_at)}
-              </p>
-              <p>
-                <strong>Last updated:</strong>{' '}
-                {readableDate(complaintDetail.updated_at)}
-              </p>
-
-              {(complaintDetail.hostel ||
-                complaintDetail.wing ||
-                complaintDetail.floor) && (
-                <p>
-                  <strong>Location:</strong>{' '}
-                  {[
-                    complaintDetail.hostel,
-                    complaintDetail.wing,
-                    complaintDetail.floor,
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
-                </p>
-              )}
-
-              <hr />
-              <h3>Status history</h3>
-
-              {historyError ? (
-                <p role="alert" className="muted-note">
-                  Couldn't load status history: {historyError}
-                </p>
-              ) : history.length === 0 ? (
-                <p className="muted-note">
-                  No status history is available.
-                </p>
-              ) : (
-                <ol className="staff-history">
-                  {history.map((event) => (
-                    <li key={event.id}>
-                      <strong>{readableStatus(event.to_status)}</strong>
-                      <small>{readableDate(event.created_at)}</small>
-                      {event.remark && <p>{event.remark}</p>}
-                    </li>
-                  ))}
-                </ol>
-              )}
-
-              <hr />
-              <h3>Update complaint status</h3>
-
-              {complaintDetail.status === 'resolved' ? (
-                <p className="muted-note">
-                  This complaint is resolved. Reopening is handled separately.
-                </p>
-              ) : (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void submitComplaintStatus();
-                  }}
-                >
-                  <label htmlFor="next-status">New status</label>
-                  <select
-                    id="next-status"
-                    value={nextStatus}
-                    onChange={(event) =>
-                      setNextStatus(
-                        event.target.value as 'in_progress' | 'resolved',
-                      )
-                    }
-                  >
-                    {complaintDetail.status === 'in_progress' ? (
-                      <option value="resolved">Resolved</option>
-                    ) : (
-                      <option value="in_progress">In progress</option>
-                    )}
-                  </select>
-
-                  <label htmlFor="complaint-remark">
-                    Remark (required)
-                  </label>
-                  <textarea
-                    id="complaint-remark"
-                    value={complaintRemark}
-                    onChange={(event) =>
-                      setComplaintRemark(event.target.value)
-                    }
-                    maxLength={2000}
-                    required
-                    rows={4}
-                    placeholder="Explain the action taken or resolution..."
-                  />
-
-                  {complaintActionError && (
-                    <Alert tone="error">{complaintActionError}</Alert>
-                  )}
-
-                  {complaintActionMessage && (
-                    <Alert tone="info">{complaintActionMessage}</Alert>
-                  )}
-
-                  <Button
-                    type="submit"
-                    disabled={complaintSaving || !complaintRemark.trim()}
-                    loading={complaintSaving}
-                  >
-                    Save status update
-                  </Button>
-                </form>
-              )}
-            </div>
-          ) : null}
-        </Panel>
-      </div>
-
-      {/* Sprint 3 S3-23: Residence verification */}
-      {isHostelStaff && (
-        <div className="staff-residence-section">
-          <Panel title="Residence verification queue">
-            <p className="muted-note">
-              Review student residence declarations. Approve correct
-              declarations or reject them with a reason.
-            </p>
-
-            <div className="staff-filter-row">
-              <label htmlFor="residence-status-filter">
-                Filter residence requests by status
-              </label>
-
-              <select
-                id="residence-status-filter"
-                value={residenceStatus}
-                disabled={hasNoHostels}
-                onChange={(event) => {
-                  setResidenceStatus(event.target.value as ResidenceStatus);
-                  setResidencePage(0);
-                  setResidenceMessage(null);
-                  setResidenceActionError(null);
-                }}
-              >
-                {residenceFilters.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="refresh"
-                disabled={residenceLoading || hasNoHostels}
-                onClick={() => void loadResidences()}
-              >
-                Refresh
-              </Button>
+              </FilterField>
             </div>
 
             {hasNoHostels ? (
-              <p className="muted-note">
-                Residence declarations appear here once a hostel is assigned
-                to you.
-              </p>
+              <p className="muted-note">Residence declarations appear here once a hostel is assigned to you.</p>
             ) : (
               <>
                 {residenceMessage && (
@@ -934,7 +676,6 @@ export default function StaffDashboard() {
                     {residenceMessage}
                   </Alert>
                 )}
-
                 {residenceActionError && (
                   <Alert tone="error" title="Could not submit decision">
                     {residenceActionError}
@@ -951,19 +692,13 @@ export default function StaffDashboard() {
                   <Alert tone="error" title="Couldn't load residence requests">
                     {residenceError}
                     <div className="mt-4">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => void loadResidences()}
-                      >
+                      <Button size="sm" variant="secondary" onClick={() => void loadResidences()}>
                         Try again
                       </Button>
                     </div>
                   </Alert>
                 ) : residences.length === 0 ? (
-                  <p className="muted-note">
-                    No residence declarations found for this status.
-                  </p>
+                  <p className="muted-note">No residence declarations found for this status.</p>
                 ) : (
                   <>
                     <p className="muted-note">
@@ -971,166 +706,450 @@ export default function StaffDashboard() {
                         ? `${residences.length} declaration(s) loaded`
                         : `${residenceTotal} declaration(s) found`}
                     </p>
-
                     <div className="staff-residence-list">
                       {residences.map((residence) => (
-                        <article
-                          className="staff-residence-item"
-                          key={residence.id}
-                        >
+                        <article className="staff-residence-item" key={residence.id}>
                           <div className="staff-residence-heading">
                             <h3>
-                              {residence.student_name || 'Student'} — Residence
-                              declaration #{residence.id}
+                              {residence.student_name || 'Student'} — Residence declaration #{residence.id}
                             </h3>
-                            <span
-                              className={`staff-status status-${residence.status}`}
-                            >
-                              {readableStatus(residence.status)}
-                            </span>
+                            <StatusBadge status={residence.status} />
                           </div>
-
-                          <p>
-                            <strong>Student ID:</strong> {residence.student_id}
-                          </p>
-                          <p>
-                            <strong>Email:</strong> {residence.student_email}
-                          </p>
-                          <p>
-                            <strong>Hostel:</strong> {residence.hostel}
-                          </p>
-                          <p>
-                            <strong>Wing:</strong> {residence.wing}
-                          </p>
-                          <p>
-                            <strong>Floor:</strong> {residence.floor}
-                          </p>
-                          <p>
-                            <strong>Submitted:</strong>{' '}
-                            {readableDate(residence.submitted_at)}
-                          </p>
-
-                          {residence.decided_at && (
-                            <p>
-                              <strong>Decision date:</strong>{' '}
-                              {readableDate(residence.decided_at)}
-                            </p>
-                          )}
-
-                          {residence.remark && (
-                            <p>
-                              <strong>Previous remark:</strong> {residence.remark}
-                            </p>
-                          )}
+                          <dl className="ws-facts">
+                            <dt>Email</dt>
+                            <dd>{residence.student_email}</dd>
+                            <dt>Residence</dt>
+                            <dd>
+                              <span>{residence.hostel}</span>, <span>{residence.wing}</span>, <span>{residence.floor}</span>
+                            </dd>
+                            <dt>Submitted</dt>
+                            <dd>{readableDate(residence.submitted_at)}</dd>
+                            {residence.decided_at ? (
+                              <>
+                                <dt>Decided</dt>
+                                <dd>{readableDate(residence.decided_at)}</dd>
+                              </>
+                            ) : null}
+                            {residence.remark ? (
+                              <>
+                                <dt>Previous remark</dt>
+                                <dd>{residence.remark}</dd>
+                              </>
+                            ) : null}
+                          </dl>
 
                           {residence.status === 'pending' ? (
-                            <>
-                              <label htmlFor={`residence-remark-${residence.id}`}>
-                                Remark
-                                {residence.status === 'pending'
-                                  ? ' (required for rejection)'
-                                  : ''}
-                              </label>
-
+                            <div className="ws-form mt-4">
+                              <label htmlFor={`residence-remark-${residence.id}`}>Remark (required for rejection)</label>
                               <textarea
                                 id={`residence-remark-${residence.id}`}
-                                rows={3}
+                                rows={2}
                                 maxLength={2000}
                                 value={residenceRemarks[residence.id] ?? ''}
                                 onChange={(event) => {
                                   const { value } = event.target;
-                                  setResidenceRemarks((prev) => ({
-                                    ...prev,
-                                    [residence.id]: value,
-                                  }));
+                                  setResidenceRemarks((prev) => ({ ...prev, [residence.id]: value }));
                                   setResidenceActionError(null);
                                 }}
-                                placeholder="Explain the reason if rejecting..."
+                                placeholder="Reason, if rejecting"
                                 disabled={residenceSavingId !== null}
                               />
-
-                              <div className="staff-filter-row">
+                              <div className="ws-filters__row">
                                 <Button
                                   size="sm"
                                   disabled={residenceSavingId !== null}
                                   loading={residenceSavingId === residence.id}
-                                  onClick={() =>
-                                    void submitResidenceDecision(
-                                      residence,
-                                      'approve',
-                                    )
-                                  }
+                                  onClick={() => void submitResidenceDecision(residence, 'approve')}
                                 >
                                   Approve residence
                                 </Button>
-
                                 <Button
                                   size="sm"
                                   variant="secondary"
                                   disabled={residenceSavingId !== null}
                                   loading={residenceSavingId === residence.id}
-                                  onClick={() =>
-                                    void submitResidenceDecision(
-                                      residence,
-                                      'reject',
-                                    )
-                                  }
+                                  onClick={() => void submitResidenceDecision(residence, 'reject')}
                                 >
                                   Reject residence
                                 </Button>
                               </div>
-                            </>
-                          ) : (
-                            <p className="muted-note">
-                              This declaration has already been{' '}
-                              {residence.status}. No further decision is available.
-                            </p>
-                          )}
+                            </div>
+                          ) : null}
                         </article>
                       ))}
                     </div>
-
-                    {residenceTotal !== null &&
-                      residenceTotal > PAGE_SIZE && (
-                        <div
-                          className="staff-filter-row"
-                          aria-label="Residence pagination"
-                        >
-                          <span>
-                            Page {residencePage + 1} of{' '}
-                            {Math.ceil(residenceTotal / PAGE_SIZE)}
-                          </span>
-
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={residencePage === 0 || residenceLoading}
-                            onClick={() =>
-                              setResidencePage((page) => Math.max(0, page - 1))
-                            }
-                          >
-                            Previous
-                          </Button>
-
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={
-                              residenceLoading ||
-                              (residencePage + 1) * PAGE_SIZE >= residenceTotal
-                            }
-                            onClick={() => setResidencePage((page) => page + 1)}
-                          >
-                            Next
-                          </Button>
-                        </div>
-                      )}
+                    {residenceTotal !== null ? (
+                      <Pagination
+                        page={residencePage}
+                        pageSize={PAGE_SIZE}
+                        total={residenceTotal}
+                        loading={residenceLoading}
+                        onPage={setResidencePage}
+                        label="Residence pagination"
+                      />
+                    ) : null}
                   </>
                 )}
               </>
             )}
           </Panel>
+        )}
+      </div>
+    );
+  }
+
+  const count = (status: StaffComplaintStatus) =>
+    statCounts === null ? <Skeleton width={28} height={24} /> : statCounts[status] ?? 0;
+
+  const list = (
+    <>
+      <div className="ws-list-head">
+        <span>
+          {complaintLoading
+            ? 'Loading…'
+            : complaintTotal === null
+            ? `${complaints.length} complaint(s) loaded`
+            : `${complaintTotal} complaint(s) found`}
+        </span>
+      </div>
+      {complaintLoading ? (
+        <div className="ws-list-body" aria-label="Loading complaints">
+          <Skeleton height={22} />
+          <Skeleton height={22} />
+          <Skeleton height={22} />
         </div>
+      ) : complaintError ? (
+        <div className="ws-list-body">
+          <Alert tone="error" title="Couldn't load complaints">
+            {complaintError}
+            <div className="mt-4">
+              <Button size="sm" variant="secondary" onClick={() => void loadComplaints()}>
+                Try again
+              </Button>
+            </div>
+          </Alert>
+        </div>
+      ) : complaints.length === 0 ? (
+        <div className="ws-list-body">
+          <EmptyState icon="search" title={filtersActive ? 'No matching complaints' : 'No complaints yet'}>
+            {filtersActive ? 'No complaints found for this filter.' : 'New complaints for your department will appear here.'}
+          </EmptyState>
+        </div>
+      ) : (
+        <table className="ws-table" aria-label="Department complaints">
+          <thead>
+            <tr>
+              <th scope="col">Complaint</th>
+              <th scope="col">Status</th>
+              <th scope="col">Submitted</th>
+            </tr>
+          </thead>
+          <tbody>
+            {complaints.map((complaint) => (
+              <tr key={complaint.id} className={selectedComplaintId === complaint.id ? 'is-selected' : undefined}>
+                <td>
+                  <button type="button" className="ws-row-btn" onClick={() => void openComplaint(complaint.id)}>
+                    <span className="ws-ref">#{complaint.id}</span> — {complaint.title}
+                    <span className="ws-row-sub">{complaint.description_preview}</span>
+                    {isHostelStaff && (
+                      <span className="ws-row-sub">
+                        <strong>Location:</strong> {queueLocation(complaint)}
+                      </span>
+                    )}
+                  </button>
+                </td>
+                <td data-label="Status">
+                  <StatusBadge status={complaint.status} />
+                  {complaint.escalated_at && <span className="hmc-tag hmc-tag--escalated">Escalated by HMC</span>}
+                </td>
+                <td data-label="Submitted" className="ws-nowrap ws-muted">
+                  {formatDate(complaint.created_at)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {complaintTotal !== null ? (
+        <Pagination
+          page={complaintPage}
+          pageSize={PAGE_SIZE}
+          total={complaintTotal}
+          loading={complaintLoading}
+          onPage={setComplaintPage}
+          label="Complaint pagination"
+        />
+      ) : null}
+    </>
+  );
+
+  const detail =
+    selectedComplaintId === null ? (
+      <p className="ws-empty-detail">Select a complaint to see its details, history and actions.</p>
+    ) : complaintDetailLoading ? (
+      <div aria-label="Loading complaint details">
+        <Skeleton height={24} />
+        <Skeleton height={24} />
+        <Skeleton height={24} />
+      </div>
+    ) : complaintDetailError ? (
+      <Alert tone="error" title="Couldn't load complaint">
+        {complaintDetailError}
+        <div className="mt-4">
+          <Button size="sm" variant="secondary" onClick={() => void openComplaint(selectedComplaintId)}>
+            Try again
+          </Button>
+        </div>
+      </Alert>
+    ) : complaintDetail ? (
+      <div className="staff-detail">
+        <h3 className="ws-detail__title">
+          #{complaintDetail.id} — {complaintDetail.title}
+        </h3>
+        <div className="ws-detail__badges">
+          <StatusBadge status={complaintDetail.status} />
+        </div>
+        {complaintDetail.escalated_at && (
+          <Alert tone="info" title={`Escalated by HMC${complaintDetail.hmc_group_label ? ` (${complaintDetail.hmc_group_label})` : ''}`}>
+            {complaintDetail.escalation_reason ?? 'The HMC member could not resolve this complaint.'}
+          </Alert>
+        )}
+        {complaintDetail.status === 'reopened' && (
+          <Alert tone="info" title="Reopened complaint">
+            The student reopened this complaint. Review it before taking action.
+          </Alert>
+        )}
+        <p className="ws-detail__desc">{complaintDetail.description}</p>
+        <dl className="ws-facts">
+          <dt>Department</dt>
+          <dd>{complaintDetail.department_name}</dd>
+          {complaintDetail.hostel || complaintDetail.wing || complaintDetail.floor ? (
+            <>
+              <dt>Location</dt>
+              <dd>{[complaintDetail.hostel, complaintDetail.wing, complaintDetail.floor].filter(Boolean).join(', ')}</dd>
+            </>
+          ) : null}
+          <dt>Submitted</dt>
+          <dd>{readableDate(complaintDetail.created_at)}</dd>
+          <dt>Last updated</dt>
+          <dd>{readableDate(complaintDetail.updated_at)}</dd>
+        </dl>
+
+        <section className="ws-detail__section">
+          <h3>Update complaint status</h3>
+          {complaintDetail.status === 'resolved' ? (
+            <p className="muted-note">
+              This complaint is resolved. The student can reopen it within 7 days.
+            </p>
+          ) : complaintDetail.status === 'rejected' ? (
+            <Alert tone="error" title="Complaint rejected">
+              This complaint has been rejected. Rejected complaints cannot be reopened or updated further.
+            </Alert>
+          ) : (
+            <form
+              className="ws-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitComplaintStatus();
+              }}
+            >
+              <label htmlFor="next-status">New status</label>
+              <select
+                id="next-status"
+                value={nextStatus}
+                onChange={(event) =>
+                  setNextStatus(event.target.value as 'in_progress' | 'resolved' | 'rejected')
+                }
+              >
+                {complaintDetail.status === 'in_progress' ? (
+                  <option value="resolved">Resolved</option>
+                ) : (
+                  <option value="in_progress">In progress</option>
+                )}
+                <option value="rejected">Rejected</option>
+              </select>
+              <label htmlFor="complaint-remark">
+                {nextStatus === 'rejected' ? 'Reason for rejection (required)' : 'Remark (required)'}
+              </label>
+              <textarea
+                id="complaint-remark"
+                value={complaintRemark}
+                onChange={(event) => setComplaintRemark(event.target.value)}
+                maxLength={2000}
+                required
+                rows={3}
+                placeholder={
+                  nextStatus === 'rejected'
+                    ? 'Explain why this complaint is being rejected...'
+                    : 'What was done, or what happens next'
+                }
+              />
+              <p className="muted-note">{complaintRemark.trim().length}/2000 characters</p>
+              {complaintActionError && <Alert tone="error">{complaintActionError}</Alert>}
+              {complaintActionMessage && <Alert tone="info">{complaintActionMessage}</Alert>}
+              <div>
+                <Button
+                  type="submit"
+                  disabled={complaintSaving || !complaintRemark.trim()}
+                  loading={complaintSaving}
+                >
+                  {nextStatus === 'rejected' ? 'Reject complaint' : 'Save status update'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </section>
+
+        <section className="ws-detail__section">
+          <h3>Status history</h3>
+          {historyError ? (
+            <p role="alert" className="muted-note">
+              Couldn't load status history: {historyError}
+            </p>
+          ) : history.length === 0 ? (
+            <p className="muted-note">No status history is available.</p>
+          ) : (
+            <ol className="ws-timeline">
+              {history.map((event) => (
+                <li key={event.id}>
+                  <strong>{readableStatus(event.to_status)}</strong>
+                  <small>{readableDate(event.created_at)}</small>
+                  {event.remark && (
+                    <p>
+                      <strong>
+                        {event.to_status === 'rejected' ? 'Reason for rejection: ' : 'Remark: '}
+                      </strong>
+                      {event.remark}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section className="ws-detail__section">
+          {/* Sprint 5 S5-06: keyed so switching complaints starts a fresh thread. */}
+          <ComplaintComments
+            key={complaintDetail.id}
+            complaintId={complaintDetail.id}
+            audience="staff"
+            headingLevel={3}
+          />
+        </section>
+      </div>
+    ) : null;
+
+  return (
+    <div className="ws-page">
+      {header}
+      {scopeAlert}
+      {hasNoHostels ? (
+        noHostels
+      ) : (
+        <>
+          <StatRow
+            label="Complaints by status"
+            stats={[
+              { label: 'Submitted', value: count('submitted'), tone: 'submitted' },
+              { label: 'In progress', value: count('in_progress'), tone: 'in_progress' },
+              { label: 'Reopened', value: count('reopened'), tone: 'reopened' },
+              { label: 'Resolved', value: count('resolved'), tone: 'resolved' },
+            ]}
+          />
+          <FilterBar
+            canClear={filtersActive}
+            onClear={clearFilters}
+            search={
+              <SearchBox
+                label="Search complaints"
+                placeholder="Search by reference, title, description or location"
+                value={search}
+                onSearch={(next) => {
+                  setSearch(next);
+                  setComplaintPage(0);
+                }}
+              />
+            }
+          >
+            <FilterField label="Status" htmlFor="complaint-filter">
+              <select
+                id="complaint-filter"
+                aria-label="Filter by status"
+                value={complaintFilter}
+                onChange={(event) => {
+                  setComplaintFilter(event.target.value as ComplaintFilter);
+                  setComplaintPage(0);
+                }}
+              >
+                {complaintFilters.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </FilterField>
+            {isHostelStaff && hostels.length > 0 && (
+              <FilterField label="Hostel" htmlFor="hostel-filter">
+                <select
+                  id="hostel-filter"
+                  aria-label="Filter by hostel"
+                  value={hostelFilter ?? ''}
+                  onChange={(event) => {
+                    setHostelFilter(event.target.value ? Number(event.target.value) : null);
+                    setComplaintPage(0);
+                  }}
+                >
+                  <option value="">All my hostels</option>
+                  {hostels.map((hostel) => (
+                    <option key={hostel.id} value={hostel.id}>
+                      {hostel.name}
+                    </option>
+                  ))}
+                </select>
+              </FilterField>
+            )}
+            <FilterField label="From" htmlFor="complaint-date-from">
+              <input
+                id="complaint-date-from"
+                type="date"
+                value={dateFrom}
+                max={dateTo || undefined}
+                onChange={(event) => {
+                  setDateFrom(event.target.value);
+                  setComplaintPage(0);
+                }}
+              />
+            </FilterField>
+            <FilterField label="To" htmlFor="complaint-date-to">
+              <input
+                id="complaint-date-to"
+                type="date"
+                value={dateTo}
+                min={dateFrom || undefined}
+                onChange={(event) => {
+                  setDateTo(event.target.value);
+                  setComplaintPage(0);
+                }}
+              />
+            </FilterField>
+            <FilterField label="Sort" htmlFor="complaint-sort">
+              <select
+                id="complaint-sort"
+                value={sort}
+                onChange={(event) => {
+                  setSort(event.target.value as SortOrder);
+                  setComplaintPage(0);
+                }}
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="updated">Recently updated</option>
+              </select>
+            </FilterField>
+          </FilterBar>
+          <Workspace list={list} detail={detail} />
+        </>
       )}
     </div>
   );

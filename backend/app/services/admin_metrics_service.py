@@ -8,11 +8,10 @@ from sqlalchemy.orm import Session
 from app.models.complaint import Complaint
 from app.models.department import Department
 from app.services.complaint_lifecycle_service import calculate_rolling_resolution_metrics
+from app.models.complaint_feedback import ComplaintFeedback
 
-
-COMPLAINT_LIFECYCLE_STATUSES = ("submitted", "in_progress", "resolved", "reopened")
+COMPLAINT_LIFECYCLE_STATUSES = ("submitted", "in_progress", "resolved", "reopened", "rejected")
 DEFAULT_ADMIN_METRICS_WINDOW_DAYS = 30
-
 
 def get_admin_metrics_summary(db: Session) -> Dict[str, Any]:
     """Build the dashboard summary from all complaints and active departments.
@@ -67,4 +66,60 @@ def get_admin_metrics_summary(db: Session) -> Dict[str, Any]:
         "status_counts": status_counts,
         "department_counts": department_counts,
         "resolution_metrics": resolution_metrics,
+    }
+
+def get_feedback_metrics(db: Session) -> Dict[str, Any]:
+    """Build all feedback metrics from one consistent database statement."""
+
+    rows = (
+        db.query(
+            ComplaintFeedback.rating,
+            Department.id.label("department_id"),
+            Department.name.label("department_name"),
+            func.count(ComplaintFeedback.id).over().label("overall_count"),
+            func.avg(ComplaintFeedback.rating).over().label("overall_average"),
+            func.count(ComplaintFeedback.id)
+            .over(partition_by=Department.id)
+            .label("department_count"),
+            func.avg(ComplaintFeedback.rating)
+            .over(partition_by=Department.id)
+            .label("department_average"),
+        )
+        .join(Complaint, ComplaintFeedback.complaint_id == Complaint.id)
+        .join(Department, Complaint.department_id == Department.id)
+        .order_by(
+            Department.name.asc(),
+            Department.id.asc(),
+            ComplaintFeedback.id.asc(),
+        )
+        .all()
+    )
+
+    distribution = {rating: 0 for rating in range(1, 6)}
+    departments = {}
+
+    if not rows:
+        return {
+            "count": 0,
+            "average_rating": None,
+            "distribution": distribution,
+            "by_department": [],
+        }
+
+    for row in rows:
+        distribution[int(row.rating)] += 1
+
+        if row.department_id not in departments:
+            departments[row.department_id] = {
+                "department_id": row.department_id,
+                "department_name": row.department_name,
+                "count": int(row.department_count),
+                "average_rating": round(float(row.department_average), 2),
+            }
+
+    return {
+        "count": int(rows[0].overall_count),
+        "average_rating": round(float(rows[0].overall_average), 2),
+        "distribution": distribution,
+        "by_department": list(departments.values()),
     }

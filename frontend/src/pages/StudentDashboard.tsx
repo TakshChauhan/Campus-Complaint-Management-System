@@ -56,7 +56,6 @@ export default function StudentDashboard() {
           <h1 id="welcome-heading" className="hero__title">
             Welcome back{name ? `, ${name}` : ''}
           </h1>
-          <p className="hero__text">Manage and track your campus complaints in one place.</p>
           <div className="hero__actions">
             <ButtonLink to="/complaints/new" icon="plus">
               Raise new complaint
@@ -82,7 +81,6 @@ export default function StudentDashboard() {
           ) : (
             <p className="stat-panel__unavailable">{error ? 'Unavailable right now' : 'Not available'}</p>
           )}
-          <p className="stat-panel__note">Every complaint stays in your history with the reference shown when you submitted it.</p>
         </Panel>
 
         <Panel
