@@ -1,128 +1,108 @@
 # Contributing to CCMS
 
-CCMS is a team project. Keep contributions **small, reviewable, tested where applicable, and attributable to the person who made them**. Team members with collaborator access can create branches in this repository without forking it.
+CCMS was developed as a B.Tech Software Engineering project (IT314) at DAU, Autumn 2026. The academic evaluation is complete. New contributions should focus on confirmed defects, security, reliability, documentation and agreed improvements.
 
-This guide describes the **current Sprint 2 workflow**. The Sprint 1 integration branches remain part of the project history, but are **not the default base for new work**.
+Keep changes small, reviewable, tested and attributable to their authors. Historical sprint branches and reports remain part of the academic record.
 
-## 1. Get started
+## 1. Getting started
 
-Clone once, or update an existing clone:
+Read the [README](README.md) for local setup and the [documentation index](docs/README.md) for the system design and API. Use your own GitHub account and Git identity.
 
 ```bash
 git clone https://github.com/TakshChauhan/Campus-Complaint-Management-System.git
 cd Campus-Complaint-Management-System
-git fetch origin
-```
-
-If the repository is already cloned, skip `git clone` and `cd` into that existing folder instead.
-
-Set your own Git identity in your local clone:
-
-```bash
 git config user.name "Your Name"
 git config user.email "your-github-email@example.com"
 ```
 
-Use your own GitHub account and credentials, never a teammate's.
+If you already have a clone, use that directory instead. Collaborators can create branches directly in the repository; external contributors can fork it.
 
-## 2. Branch from the right place (Sprint 2)
+## 2. Branch from the latest main
 
-**For new Sprint 2 tasks, branch from the latest `origin/main` unless the team lead explicitly specifies a different, up-to-date integration branch.** Do not start new work from the historical `backend-v2/integration`, `frontend-v2/integration`, or `ml-v2/integration` branches by default.
+Use the current integrated `main`, not an old sprint or feature branch. Make sure your working tree is clean before starting.
 
 ```bash
 git fetch origin
-git switch -c sprint-2/your-name-short-task origin/main
+git switch main
+git pull --ff-only origin main
+git switch -c fix/short-description
 ```
 
-Choose a descriptive and unique branch name, for example:
+Use a descriptive name such as `fix/complaint-status-validation`, `feat/approved-feature`, `perf/measured-bottleneck`, `test/session-regression` or `docs/update-user-manual`.
 
-- `sprint-2/backend-yourname-status-history`
-- `sprint-2/frontend-yourname-staff-queue`
-- `sprint-2/ml-yourname-evaluation`
-- `docs/sprint2-api-contract`
+Coordinate overlapping work with the maintainers. If a change depends on an unmerged PR, record that dependency instead of assuming it is already on main. Discuss larger changes before implementing them.
 
-These are **examples**, not fixed branch names. Avoid making unrelated changes on another member's feature branch. If a task depends on an unmerged PR, coordinate with its owner and explicitly record that dependency; do not assume the work already exists in `main`.
+## 3. Follow the architecture and API contract
 
-## 3. Use the current API contract
+- Backend: FastAPI routers, Pydantic schemas, services, SQLAlchemy models and repositories. Keep business rules and access control on the server; frontend guards do not replace authorization.
+- Frontend: React and TypeScript. Reuse existing UI components and typed API functions in `frontend/src/api/`. Preserve account-switch isolation, cancellation and loading/error states.
+- API: use the [current contract](docs/API_CONTRACT.md), [routes](backend/app/api/v1/endpoints/) and [schemas](backend/app/schemas/). The API prefix is `/api/v1`. Update backend, frontend types and documentation together when a contract changes.
+- Data: use Alembic for schema changes and maintain compatibility with existing records. Review the [HMC group policy](docs/HMC_GROUP_POLICY.md) before changing hostel routing, feeds or scope.
+- Performance: establish a reproducible baseline before optimizing. Report the workload, environment and before/after measurements; do not equate a smaller bundle with faster backend startup.
 
-Before implementing or integrating API-dependent UI, review:
+## 4. Test the change
 
-- [Sprint 2 API contract](docs/API_CONTRACT.md) — routes, methods, payloads, response schemas, roles, and implementation status.
-- [Backend API routes](backend/app/api/v1/endpoints/) and [schemas](backend/app/schemas/) — actual behavior in the checked-out branch.
-- [Frontend API client](frontend/src/api/) — client methods and types.
+Install dependencies and use the local setup from the README.
 
-**The URL prefix remains `/api/v1`**; the sprint number does not change it to `/api/v2`.
+Backend, from `backend/` with the virtual environment activated:
 
-The contract distinguishes routes merged into `main` from candidate or blocked Sprint 2 routes. **Do not treat unmerged or `501 Not Implemented` endpoints as available**. Coordinate request/response changes across frontend, backend, and documentation. If a PR changes an endpoint, update the contract in the same PR or explicitly track the follow-up.
+```bash
+python -m pytest -q
+```
 
-FastAPI's `/docs` and `/openapi.json` can be used when API docs are enabled locally. They describe the **running code on that branch**, not necessarily every proposed feature.
+Frontend, from `frontend/`:
 
-## 4. Commit only related changes
+```bash
+npm ci
+npm test -- --run
+npm run build
+```
+
+The production build includes TypeScript checking; passing Vitest alone is not sufficient.
+
+For database and transaction changes, also run the relevant PostgreSQL checks with a disposable database. See the [backend CI workflow](.github/workflows/backend-ci.yml) for the migration flow and PostgreSQL test configuration. Never point tests at production Supabase.
+
+For user-facing changes, use the [Playwright GUI](e2e/README.md) and [session regression](e2e/session/README.md) instructions as appropriate. Check affected roles, mobile layouts, loading and retry states. Changes to authentication or access rules need both allowed-access and denied-access cases. Race-condition fixes should include a reproducible regression on PostgreSQL.
+
+For documentation-only changes, check links, commands, rendered Markdown and `git diff --check`. State which checks were actually run; do not claim results from a different commit as new evidence.
+
+## 5. Commit and open a pull request
 
 ```bash
 git status
 git add path/to/changed-file
 git diff --cached --check
 git diff --cached --stat
-git commit -m "docs: describe Sprint 2 workflow"
+git commit -m "fix: describe the actual change"
+git push -u origin HEAD
 ```
 
-Useful prefixes include `feat:`, `fix:`, `test:`, `docs:`, and `chore:`. Describe what actually changed. Review staged files before committing; avoid blindly staging unrelated files with `git add .`.
+Use descriptive commit prefixes such as `fix:`, `feat:`, `perf:`, `test:`, `docs:` or `chore:`. Review the staged diff and acknowledge reused or adapted work. Preserve authorship and the academic contribution history.
 
-If code was imported or adapted from shared work, acknowledge its origin instead of claiming it as newly authored.
+Open a PR targeting `main`. Include:
 
-## 5. Test before requesting review
+- Problem, scope and implementation summary.
+- Reproduction steps for bugs and relevant regression tests.
+- Actual test/build results and any checks not run.
+- API, migration, configuration and deployment impact.
+- Screenshots for UI changes, using non-sensitive test data.
 
-Run relevant checks for the files changed. From `backend/` (after installing the project dependencies in your local environment):
+Request maintainer review. Address feedback on the same branch. Merge only after relevant CI checks and review requirements pass. For frontend changes, check the Vercel preview build when available. Do not bypass failing checks or force-push shared branches without authorization.
 
-```bash
-python -m pytest -q
-```
+## 6. Protect data and report security issues
 
-From `frontend/`:
+Never commit real `.env` files, credentials, OAuth secrets, private keys, session tokens, complaint records or personal data. Use example configuration files and disposable accounts. Keep dependency caches, virtual environments, build output and `node_modules` out of Git.
 
-```bash
-npm ci
-npm test
-npm run build
-```
+Do not run destructive SQL, seed demo accounts, test rate-limit bypasses or execute load tests against live services without explicit authorization. Report suspected vulnerabilities privately to a maintainer; avoid posting exploit details, credentials or personal data in public issues. Review the [account recovery remediation guide](docs/security/CCMS-09-preregistration-takeover.md) for the existing verification security incident.
 
-For schema or migration changes, also check Alembic migration behavior **against a local or explicitly approved test database**, not a teammate's Supabase instance. Test authorization, department scoping, status transitions, history, and response shapes when those areas change.
+## 7. Deployment and release
 
-For ML, datasets, and diagrams, document their origin, validation/evaluation results (where applicable), and privacy checks. Never upload confidential complaint records or personal data without approval.
+A merged PR and successful CI do not prove that a new version is deployed. Confirm the intended commit in Render and Vercel, keep API contracts compatible, and check the backend health and readiness endpoints. Verify deployed security headers, authentication and affected workflows.
 
-For documentation-only changes, check Markdown, links, examples, and `git diff --check`. Do not claim application tests were run if they were not.
+For deployment-related changes, document configuration requirements and rollback considerations. Back up the database before authorized schema changes and follow an approved migration plan. Do not tag a release or claim live verification until the relevant release checks are recorded.
 
-If a test cannot run, state why in the PR.
+See the [maintenance record and release checklist](docs/maintenance/2026-12-08.md).
 
-## 6. Open a pull request
+## 8. Project history
 
-```bash
-git push -u origin sprint-2/your-name-short-task
-```
-
-On GitHub, open a PR with **base: `main`** and **compare: your feature branch**, unless a different target was explicitly agreed for that task.
-
-In the PR description, explain:
-
-- What changed, why it was needed, and which module it affects.
-- Tests or manual checks performed, including their results and limitations.
-- Dependencies on unmerged PRs or decisions still pending.
-- Any changes to APIs, database schema, frontend types, or documentation.
-- Whether code was newly implemented or imported/adapted from earlier shared work.
-
-Request a teammate's review. Address feedback on the **same branch**, and do not merge until relevant checks pass and any blockers or dependencies are resolved. Prefer a merge strategy consistent with team policy; never rewrite authorship to manipulate contributor history.
-
-## 7. Keep the repository and data safe
-
-Never commit `.env` files, API keys, OAuth secrets, access tokens, passwords, database connection secrets, virtual environments, `node_modules`, caches, generated builds, or private datasets. Use safe example files such as `.env.example` for configuration documentation.
-
-Do not run migrations, destructive SQL, resets, or demo seeding on a shared Supabase database without explicit authorization. Do not add secrets to frontend code or PR screenshots.
-
-Ask before force-pushing, rewriting shared history, deleting branches used by others, or making destructive changes. Keep `main` usable for the team.
-
-## 8. Sprint 1 history
-
-The old `backend-v2/integration`, `frontend-v2/integration`, and `ml-v2/integration` branches were used to assemble **Sprint 1**. They can still be consulted for historical context, but Sprint 2 contributors should normally work from the updated `main` and use individual feature branches and reviewable PRs.
-
-If the team later adopts a shared Sprint 2 integration branch, update this guide to document that decision rather than silently switching PR bases.
+The original Sprint 1–5 plans, integration branches, UML diagrams and academic evidence are retained for reference. They do not override the current code or this contribution guide. See [sprint planning](docs/sprint-planning/) and the [pull request history](../../pulls?q=is%3Apr).
