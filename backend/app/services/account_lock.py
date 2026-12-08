@@ -1,6 +1,6 @@
 """Per-account row lock shared by every flow that checks or changes a password.
 
-Email verification, password-reset links, password reset and password change
+Email verification, verification resend, password-reset links, password reset and password change
 all call lock_account() before touching token rows. They therefore run one at a
 time per account and always lock `users` before any token table, so two of
 them can never deadlock. populate_existing() replaces any copy of the user
