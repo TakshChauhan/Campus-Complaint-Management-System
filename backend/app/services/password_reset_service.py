@@ -108,6 +108,25 @@ def dispatch_password_reset_email_background(
 VOIDED_EXPIRY = datetime(2000, 1, 1, tzinfo=timezone.utc)
 
 
+def _lock_account(db: Session, user_id: int) -> Optional[User]:
+    """Lock the user's row and reload it from the database.
+
+    Every path that issues, consumes or voids reset links, or changes the
+    password, takes this lock first. That makes them run one at a time per
+    account, and always locks `users` before `password_reset_tokens`, so two
+    of them can never deadlock. populate_existing() replaces any copy loaded
+    earlier in the request (for example by get_current_user) with the stored row.
+    No-op on SQLite, which serialises writes anyway.
+    """
+    return (
+        db.query(User)
+        .filter(User.id == user_id)
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+
+
 def _void_outstanding_tokens(db: Session, user_id: int, now: datetime, keep_id: int | None = None) -> None:
     """Expire every unused, unexpired reset link of this user (except keep_id)."""
     query = db.query(PasswordResetToken).filter(
@@ -152,6 +171,13 @@ def request_password_reset(
         _ = hash_token(dummy_raw)
         _ = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == "0" * 64).first()
         logger.info("Password reset requested for unknown or inactive email")
+        return
+
+    # One request at a time per account: a second request waits here and then
+    # voids the link the first one stored, so only the newest link stays valid.
+    user = _lock_account(db, user.id)
+    if not user or not user.is_active:
+        db.rollback()
         return
 
     now = datetime.now(timezone.utc)
@@ -215,6 +241,17 @@ def reset_password_with_token(db: Session, raw_token: str, new_password: str) ->
             detail="This password reset token has expired.",
         )
 
+    # Lock the account before consuming the link (same lock order as change
+    # password). A concurrent reset or change for this account finishes first;
+    # if it voided this link, the conditional UPDATE below matches nothing.
+    user = _lock_account(db, token_record.user_id)
+    if not user or not user.is_active:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User account associated with this token is invalid or deactivated.",
+        )
+
     # Atomically mark this token as consumed to prevent concurrent race conditions
     stmt = (
         update(PasswordResetToken)
@@ -239,14 +276,6 @@ def reset_password_with_token(db: Session, raw_token: str, new_password: str) ->
             detail="This password reset link is no longer valid. Request a new one.",
         )
 
-    user = db.query(User).filter(User.id == token_record.user_id).first()
-    if not user or not user.is_active:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User account associated with this token is invalid or deactivated.",
-        )
-
     # Update password using existing bcrypt hash utility
     user.password_hash = get_password_hash(new_password)
     user.email_verified = True
@@ -268,6 +297,18 @@ def change_current_user_password(
 
     Verifies current password and ensures new password differs.
     """
+    # Check the current password against the stored row, not the copy loaded
+    # when the request was authenticated: a password reset may have committed
+    # since then, and this change must not overwrite it.
+    locked = _lock_account(db, user.id)
+    if locked is None or not locked.is_active:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Incorrect current password.",
+        )
+    user = locked
+
     if user.password_hash is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
