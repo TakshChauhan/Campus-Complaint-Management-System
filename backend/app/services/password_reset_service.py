@@ -100,6 +100,26 @@ def dispatch_password_reset_email_background(
     logger.error("All %d delivery attempts failed for password reset email (%s)", max_retries, user_ref)
 
 
+# A voided reset link gets this fixed past expiry instead of "now". With "now",
+# a link replaced a moment after another request had checked it would still
+# look valid to that request (its own "now" was earlier). This value is earlier
+# than any request's "now", so the consuming UPDATE below always rejects it.
+# Session revocation reads only used_at, so this does not affect sign-out.
+VOIDED_EXPIRY = datetime(2000, 1, 1, tzinfo=timezone.utc)
+
+
+def _void_outstanding_tokens(db: Session, user_id: int, now: datetime, keep_id: int | None = None) -> None:
+    """Expire every unused, unexpired reset link of this user (except keep_id)."""
+    query = db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user_id,
+        PasswordResetToken.used_at.is_(None),
+        PasswordResetToken.expires_at > now,
+    )
+    if keep_id is not None:
+        query = query.filter(PasswordResetToken.id != keep_id)
+    query.update({"expires_at": VOIDED_EXPIRY}, synchronize_session=False)
+
+
 def request_password_reset(
     db: Session,
     email: str,
@@ -138,11 +158,7 @@ def request_password_reset(
 
     # Invalidate prior unused tokens for this user by expiring them.
     # Note: used_at is kept None so requesting a new link does NOT invalidate active login sessions.
-    db.query(PasswordResetToken).filter(
-        PasswordResetToken.user_id == user.id,
-        PasswordResetToken.used_at.is_(None),
-        PasswordResetToken.expires_at > now,
-    ).update({"expires_at": now}, synchronize_session=False)
+    _void_outstanding_tokens(db, user.id, now)
 
     # Generate single-use secure random token and store its SHA-256 hash
     raw_token = secrets.token_urlsafe(32)
@@ -205,16 +221,22 @@ def reset_password_with_token(db: Session, raw_token: str, new_password: str) ->
         .where(
             PasswordResetToken.id == token_record.id,
             PasswordResetToken.used_at.is_(None),
+            # Re-check expiry atomically: the link may have been replaced
+            # (voided) after the checks above.
+            PasswordResetToken.expires_at > now,
         )
         .values(used_at=now)
+        # The database decides; do not re-evaluate the condition in Python.
+        .execution_options(synchronize_session=False)
     )
     result = db.execute(stmt)
 
     if result.rowcount != 1:
+        # Used or replaced by a newer link in the meantime.
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This password reset token has already been used.",
+            detail="This password reset link is no longer valid. Request a new one.",
         )
 
     user = db.query(User).filter(User.id == token_record.user_id).first()
@@ -230,12 +252,7 @@ def reset_password_with_token(db: Session, raw_token: str, new_password: str) ->
     user.email_verified = True
 
     # Invalidate any other outstanding reset tokens for this user by expiring them
-    db.query(PasswordResetToken).filter(
-        PasswordResetToken.user_id == user.id,
-        PasswordResetToken.id != token_record.id,
-        PasswordResetToken.used_at.is_(None),
-        PasswordResetToken.expires_at > now,
-    ).update({"expires_at": now}, synchronize_session=False)
+    _void_outstanding_tokens(db, user.id, now, keep_id=token_record.id)
 
     db.commit()
     logger.info("Password successfully reset for user ID %s", user.id)
@@ -273,11 +290,7 @@ def change_current_user_password(
 
     # Invalidate any outstanding reset tokens by expiring them
     now = datetime.now(timezone.utc)
-    db.query(PasswordResetToken).filter(
-        PasswordResetToken.user_id == user.id,
-        PasswordResetToken.used_at.is_(None),
-        PasswordResetToken.expires_at > now,
-    ).update({"expires_at": now}, synchronize_session=False)
+    _void_outstanding_tokens(db, user.id, now)
 
     # Record session revocation record for password change
     revocation_record = PasswordResetToken(
