@@ -8,18 +8,19 @@ We built CCMS to bring this process into one platform where students can raise a
 
 ## Current progress
 
-**Sprint 5 is in progress (3 December 2026).** The features below reflect the integrated source code on `main` as of commit `1a443d6`. Work that is still open in pull requests or proposed patches is listed separately below and is not claimed as shipped on `main`.
+**Academic evaluation completed; post-viva stabilization (8 December 2026).** The features below reflect the integrated source code at `faf9f6b`. Maintenance PRs #182–194 are merged. The application is awaiting final deployed-environment verification, not a certified production release. See the [maintenance changelog and release checklist](docs/maintenance/2026-12-08.md).
 
-- **Student:** Register using an allowed university email (`dau.ac.in` / `daiict.ac.in`), verify the account, log in with per-tab session isolation, edit profile display name (`PATCH /api/v1/users/me`), raise complaints, get department and duplicate suggestions, track status history, reopen resolved complaints when eligible, declare hostel residence and browse permitted public feeds.
+- **Student:** Register using an allowed university email (`dau.ac.in` / `daiict.ac.in`), verify the account, log in with synchronized browser sessions, edit profile display name (`PATCH /api/v1/users/me`), raise complaints, get department and duplicate suggestions, track status history, reopen resolved complaints when eligible, declare hostel residence and browse permitted public feeds.
 - **Staff:** View and search complaints in the assigned department (`GET /api/v1/staff/complaints`), update complaint status with remarks, view complaint details and edit own profile name. Hostel staff can handle complaints and verify residence declarations within their assigned hostels.
+- **HMC:** View complaints assigned to the member's HMC groups, update eligible complaint statuses and manually escalate to Hostel staff with a reason.
 - **Admin:** View complaint counts and resolution metrics, search complaints across departments (`GET /api/v1/admin/complaints`), manage staff–hostel assignments and identify hostels that have open complaints but no assigned staff.
 
 ### Features we have implemented
 
 | Feature | Description |
 | --- | --- |
-| Authentication | Email verification, password-based login, JWT authentication, per-tab `sessionStorage` session isolation (`#138`), Gmail API delivery option (`#127`) and optional Google Sign-In |
-| Complaint lifecycle | Submitted, in progress, resolved and reopened states with validated transitions and status history |
+| Authentication | Password-confirmed email verification, password login and recovery, JWT authentication, synchronized cross-tab sessions, configurable email delivery and optional Google Sign-In |
+| Complaint lifecycle | Submitted, in progress, resolved, reopened and rejected states with validated transitions and status history |
 | Department suggestion | Keyword-based recommendation; the student makes the final choice |
 | Duplicate detection | TF-IDF and cosine similarity to suggest similar existing complaints before submission |
 | Hostel locations | Structured hostel, wing and floor information, with student residence verification |
@@ -32,7 +33,9 @@ We built CCMS to bring this process into one platform where students can raise a
 | HMC complaint handling | Hostel complaints go first to the HMC member of their wing pair (committee account); HMC resolves or escalates to Hostel staff |
 | Staff sign-up | Staff and HMC members create their own account on the Staff tab of the sign-up page with a code from the admin; HMC members pick hostel, wing pair and floor |
 | Profile editing | `PATCH /api/v1/users/me` changes only the user's own name |
-| Session isolation | Each browser tab keeps its own account; cross-tab sign-in, sign-out and expiry are handled safely (CCMS-01/02) |
+| Session isolation | One current account per browser profile; each tab binds requests to its adopted token and synchronizes sign-in, sign-out and expiry (CCMS-01/02) |
+| Comments and feedback | Private student/staff complaint comments, owner feedback on resolved complaints and admin rating metrics |
+| Password recovery | Single-use email reset links, password change and per-account concurrency protection |
 
 A student can still submit a complaint even if a duplicate suggestion is shown. The system does not automatically merge complaints or treat a similarity score as proof that two issues are the same.
 
@@ -48,23 +51,15 @@ A student can still submit a complaint even if a duplicate suggestion is shown. 
 
 Some planned tasks were completed in later sprints. See the [sprint planning documents](docs/sprint-planning/) for detailed backlogs, delivered work and review notes.
 
-### Sprint 5 work under review
+### Final integration and maintenance
 
-The following features and deliverables are currently in open pull requests or proposed patches and are **not yet merged into `main`**:
+Sprint 5 features include complaint comments, resolution feedback, password recovery, HMC routing, Staff/HMC self-signup and the updated dashboard layouts. Academic sprint records remain in the repository as historical evidence.
 
-- Complaint comments: backend [#115](../../pull/115) and frontend [#123](../../pull/123).
-- Resolution feedback: student feedback UI and frontend API client are present on `main`; backend endpoint integration still needs verification. Admin rating summary remains open in [#116](../../pull/116).
-- Forgot, reset and change password: [#117](../../pull/117).
-- Complaint rejection backend (`S5-03`): [#144](../../pull/144) is merged; frontend UI is tracked separately.
-- Frontend workspace layout, profile editing and search integration (`Patch 03`): [#140](../../pull/140).
-- Privacy & 9-role regression tests (`S5-07`): [#146](../../pull/146).
-- System and object design diagrams: [#109](../../pull/109).
-- User manual updates: [#118](../../pull/118) and [#125](../../pull/125).
-- Playwright GUI tests, final coverage/mutation/UAT reports and demo script: [#121](../../pull/121), [#124](../../pull/124), [#122](../../pull/122), [#141](../../pull/141), [#142](../../pull/142), [#143](../../pull/143) and [#145](../../pull/145).
+Post-viva maintenance addressed complaint integrity, account takeover, IP-based rate limiting, password and verification concurrency, login startup handling, sticky headers, signup loading, route-based code splitting, duplicate dashboard requests and read deadlines.
 
-The database schema for comments, feedback and password reset tokens was added in [#110](../../pull/110). Having these tables does not mean the complete user-facing features are available yet.
+The student hostel feed shows only the student's own **HMC group** (wing pair on their floor) instead of the whole hostel. See [HMC group policy](docs/HMC_GROUP_POLICY.md).
 
-Final release change: the student hostel feed now shows only the student's own **HMC group** (wing pair on their floor) instead of the whole hostel. See [`docs/HMC_GROUP_POLICY.md`](docs/HMC_GROUP_POLICY.md).
+For per-PR evidence and remaining checks, see the [maintenance record](docs/maintenance/2026-12-08.md).
 
 ## Technology stack
 
@@ -84,7 +79,7 @@ Final release change: the student hostel feed now shows only the student's own *
 ## How the system works
 
 ```text
-Student / Staff / Admin
+Student / Staff / HMC / Admin
           |
           v
     React frontend
@@ -222,16 +217,17 @@ npm test -- --run
 npm run build
 ```
 
-Verified CI results on `main` (`d7e3f47` / `70da29b`):
-- **Backend (`pytest -q`, SQLite):** 938 passed, 8 skipped (the 8 skips are PostgreSQL-only migration and concurrency checks), plus `pip-audit` with zero known vulnerabilities.
-- **Backend PostgreSQL (`python scripts/test_migration_flow.py` + `pytest -k postgresql`):** 20 passed, including all 5 S4-08 concurrency tests (0 skipped).
-- **Frontend (`npm test -- --run` & `npm run build`):** 19 test files / 211 tests passed, with TypeScript check (`tsc`) and Vite production build succeeding.
+### Latest maintenance verification
 
-Our integrated tests cover authentication, complaint lifecycle, access control, public feed privacy, hostel assignments, profile name updates and complaint search. Sprint 5 privacy, GUI, coverage, mutation, load and feature PR suites are tracked under review in their respective pull requests.
+PR #193 Backend CI and PR #194 Frontend CI passed. Frontend CI also passed on the integrated commit `faf9f6b`. The backend push workflow for `de14bd6` was still running at the documentation checkpoint; consult [GitHub Actions](../../actions) for the final result.
+
+The earlier security and performance PRs contain reported test totals and measurements; see the [maintenance record](docs/maintenance/2026-12-08.md). These historical counts are not a new full-suite run on the integrated revision.
+
+Automated checks cover authentication, complaint lifecycle, role and hostel access, public feed privacy, comments, feedback, password and verification races, and frontend loading behaviour. PostgreSQL concurrency tests require a disposable PostgreSQL database; never point them at Supabase production.
 
 ## Screenshots
 
-Reference UI screenshots for the integrated Sprint 4 baseline are documented in the [user manual](docs/user-manual.md) (`docs/user-manual/images/`), including [sign-in](docs/user-manual/images/01-sign-in.jpg), [student dashboard](docs/user-manual/images/02-student-dashboard.jpg), [staff dashboard](docs/user-manual/images/09-staff-dashboard.jpg) and [admin dashboard](docs/user-manual/images/14-admin-dashboard.jpg). Updated Sprint 5 screenshots are tracked alongside the manual updates in [#118](../../pull/118) and [#125](../../pull/125).
+Reference UI screenshots for the integrated Sprint 4 baseline are documented in the [user manual](docs/user-manual.md) (`docs/user-manual/images/`), including [sign-in](docs/user-manual/images/01-sign-in.jpg), [student dashboard](docs/user-manual/images/02-student-dashboard.jpg), [staff dashboard](docs/user-manual/images/09-staff-dashboard.jpg) and [admin dashboard](docs/user-manual/images/14-admin-dashboard.jpg). Screenshots are historical references and may not reflect every post-viva UI change.
 
 Browser tests (Playwright, on a disposable local SQLite stack that never touches Render or Supabase):
 
@@ -240,21 +236,26 @@ cd e2e/session && npm ci && npx playwright test                                 
 E2E_TOKEN_MINUTES=1 npx playwright test tests/expiry.spec.ts                             # token expiry (about 1.5 min)
 ```
 
-The GUI suite from #121 and the load tests from #122 arrive with those PRs. The results of our run on this tree are in [`verification/`](verification/).
+The repository also contains Playwright GUI tests in `e2e/` and load-test tooling in `perf/`. Run these only against disposable local or authorized staging environments. Prior evidence in [`verification/`](verification/) is historical; it does not establish the results of the latest deployed revision.
 
 ## Deployment
 
 We are using Vercel for the frontend, Render for the backend and Supabase for PostgreSQL.
 
-- [Frontend deployment](https://campus-complaint-management-system-gamma.vercel.app/login) (verified HTTP `200` on 2 December 2026)
-- [Staging API health](https://ccms-staging-api.onrender.com/health) & [readiness check](https://ccms-staging-api.onrender.com/health/ready) (verified HTTP `200`, `"database": "operational"` on 2 December 2026 after Render wake-up)
+- [Reported live frontend](https://campus-complaint-management-system-ashen.vercel.app/login)
+- [Earlier staging frontend](https://campus-complaint-management-system-gamma.vercel.app/login)
+- [Staging API health](https://ccms-staging-api.onrender.com/health) and [readiness](https://ccms-staging-api.onrender.com/health/ready)
 
-These are staging deployment links; the live instance may lag behind open Sprint 5 pull requests until final integration and release tagging.
+These URLs are recorded deployment references, not a fresh availability or commit verification. Check the Render and Vercel deployment dashboards against the intended release revision. Coordinate the frontend and backend deployment because email verification now requires both token and password.
+
+Do not treat a green CI run as confirmation that the correct version is deployed.
 
 ## Known limitations
 
 - **Staging cold starts:** Render's free-tier staging service may take 30–60 seconds to respond to the first request after idle periods.
-- **Unmerged Sprint 5 features:** Complaint comments, admin rating summary, password recovery and updated UI layouts remain under review. Student feedback UI and frontend API client are present on `main`; backend endpoint integration still needs verification. The complaint rejection backend is merged; its frontend UI is tracked separately.
+- **Deployment and browser verification:** Real-account workflows, Safari/mobile compatibility, production latency and the trusted proxy boundary still require environment-specific verification.
+- **Historical account security:** Accounts potentially affected before CCMS-09 need review and owner-led recovery; see the [remediation guide](docs/security/CCMS-09-preregistration-takeover.md).
+- **Rate limiting and request deadlines:** Rate limits are process-local. Default GET deadlines and authentication deadlines are 75 seconds; this is a failure bound, not a latency target. Mutation requests are not automatically replayed.
 - **ML and recommendation bounds:** Department suggestion uses deterministic keyword matching (not a trained classifier), and TF-IDF duplicate detection (`0.375` threshold) is strictly advisory and may miss lexically dissimilar duplicates.
 - **External delivery providers:** Real verification emails and Google Sign-In require valid runtime environment credentials (`RESEND_API_KEY` or Gmail OAuth tokens, and Google OAuth client secrets).
 
@@ -266,6 +267,8 @@ These are staging deployment links; the live instance may lag behind open Sprint
 - [API contract](docs/API_CONTRACT.md)
 - [HMC group visibility policy](docs/HMC_GROUP_POLICY.md)
 - [User manual](docs/user-manual.md)
+- [Post-viva maintenance and release checklist](docs/maintenance/2026-12-08.md)
+- [CCMS-09 security remediation](docs/security/CCMS-09-preregistration-takeover.md)
 - [ML evaluation](ml/README.md)
 - [Contribution and Git workflow](CONTRIBUTING.md)
 
@@ -275,11 +278,11 @@ We divided work across backend, frontend, database, ML, testing and documentatio
 
 Our initial Sprint 1 contributions are recorded in PRs [#9](../../pull/9), [#11](../../pull/11), [#12](../../pull/12), [#14](../../pull/14), [#15](../../pull/15), [#16](../../pull/16), [#17](../../pull/17), [#18](../../pull/18) and [#20](../../pull/20). The integration PRs are [#19](../../pull/19), [#21](../../pull/21), [#23](../../pull/23) and [#24](../../pull/24). Later contributions and task handovers are recorded in the sprint documents and the [pull request history](../../pulls?q=is%3Apr).
 
-We use GitHub for version control and code reviews, and Slack for team communication. Individual contributions for the final evaluation will be based on the actual work delivered and supporting evidence, not just the original task assignments.
+We use GitHub for version control and code reviews, and Slack for team communication. Individual contributions for the academic evaluation are documented in the original sprint records and supporting evidence.
 
 ## Pending work and future scope
 
-Our immediate focus is to complete Sprint 5 integration, testing, final design documents and deployment verification.
+Our immediate focus is final deployment verification, authorized end-to-end testing and closing the maintenance release checklist. Further changes should address demonstrated defects rather than speculative optimizations.
 
 Possible future improvements include linking related complaints into common incidents, prioritising issues based on impact and waiting time, recurring-problem detection and proactive notifications. These are proposed features, not part of the currently integrated application.
 

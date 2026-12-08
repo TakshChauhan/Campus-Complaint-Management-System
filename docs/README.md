@@ -1,6 +1,6 @@
 # CCMS Documentation
 
-This folder brings together the API handoff material and Software Engineering diagrams used during our first sprint. It is meant to help teammates understand both **what the code currently does** and **what the wider system is intended to become**.
+This folder brings together the API handoff material, academic sprint records, Software Engineering diagrams and post-viva maintenance evidence. It is meant to help teammates understand both **what the code currently does** and **what the wider system is intended to become**.
 
 ## Where to look
 
@@ -8,6 +8,8 @@ This folder brings together the API handoff material and Software Engineering di
 | --- | --- |
 | [`user-manual.md`](user-manual.md) | How students, staff and administrators use the app, with screenshots |
 | [`API_CONTRACT.md`](API_CONTRACT.md) | HTTP routes, payload shapes, authentication and error responses |
+| [`maintenance/2026-12-08.md`](maintenance/2026-12-08.md) | Integrated maintenance changes, evidence and final release checklist |
+| [`security/CCMS-09-preregistration-takeover.md`](security/CCMS-09-preregistration-takeover.md) | Account recovery and historical security remediation |
 | [`FRONTEND_HANDOFF.md`](FRONTEND_HANDOFF.md) | Instructions for connecting the React UI to FastAPI |
 | [`architecture/design.md`](architecture/design.md) | v1.0 system design and object design (package) diagrams, layering and design patterns (S5-28) |
 | [`architecture/uml/`](architecture/uml/) | Class, use-case, activity and sequence diagrams from the design team |
