@@ -1,131 +1,111 @@
 # Campus Complaint Management System (CCMS)
 
-CCMS is our B.Tech Software Engineering course project (IT314) at DAU (formerly DA-IICT).
+A full-stack campus grievance management portal developed for Dhirubhai Ambani University (DAU, formerly DA-IICT) as part of IT314 — Software Engineering, Autumn 2026.
 
-On campus, students often report issues such as Wi-Fi problems, water supply, hostel maintenance and library facilities through different channels. It becomes difficult to know whom to contact, whether someone has already reported the issue and what its current status is.
+CCMS gives students a single place to report and track campus issues, helps staff and Hostel Management Committee (HMC) members resolve complaints within their assigned scope, and gives administrators an overview of complaint resolution and hostel coverage.
 
-We built CCMS to bring this process into one platform where students can raise and track complaints, staff can work on issues within their department, and administrators can monitor the overall complaint resolution process.
+[Open CCMS](https://campus-complaint-management-system-ashen.vercel.app/) · [User manual](docs/user-manual.md) · [API contract](docs/API_CONTRACT.md) · [Maintenance record](docs/maintenance/2026-12-08.md)
 
-## Current progress
+[![Backend CI](https://github.com/TakshChauhan/Campus-Complaint-Management-System/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/TakshChauhan/Campus-Complaint-Management-System/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/TakshChauhan/Campus-Complaint-Management-System/actions/workflows/frontend-ci.yml/badge.svg?branch=main)](https://github.com/TakshChauhan/Campus-Complaint-Management-System/actions/workflows/frontend-ci.yml)
 
-**Academic evaluation completed; post-viva stabilization (8 December 2026).** The features below reflect the integrated source code at `faf9f6b`. Maintenance PRs #182–194 are merged. The application is awaiting final deployed-environment verification, not a certified production release. See the [maintenance changelog and release checklist](docs/maintenance/2026-12-08.md).
+**Project status:** Academic evaluation completed; post-viva maintenance integrated through PR #196 (9 December 2026, IST). The application is deployed on Vercel and Render with Supabase PostgreSQL. Final real-account, browser and deployment security verification is tracked separately from the automated tests.
 
-- **Student:** Register using an allowed university email (`dau.ac.in` / `daiict.ac.in`), verify the account, log in with synchronized browser sessions, edit profile display name (`PATCH /api/v1/users/me`), raise complaints, get department and duplicate suggestions, track status history, reopen resolved complaints when eligible, declare hostel residence and browse permitted public feeds.
-- **Staff:** View and search complaints in the assigned department (`GET /api/v1/staff/complaints`), update complaint status with remarks, view complaint details and edit own profile name. Hostel staff can handle complaints and verify residence declarations within their assigned hostels.
-- **HMC:** View complaints assigned to the member's HMC groups, update eligible complaint statuses and manually escalate to Hostel staff with a reason.
-- **Admin:** View complaint counts and resolution metrics, search complaints across departments (`GET /api/v1/admin/complaints`), manage staff–hostel assignments and identify hostels that have open complaints but no assigned staff.
+## Features
 
-### Features we have implemented
+| Student | Staff | HMC | Administrator |
+| --- | --- | --- | --- |
+| University email registration and verification | Department-scoped complaint queue | Group-scoped complaint queue | Complaint search across departments |
+| Raise and track complaints | Search and filter complaints | Update eligible complaint statuses | Status and resolution-time analytics |
+| Similar complaint and department suggestions | Status updates with remarks | Escalate to Hostel staff with a reason | Feedback rating summary |
+| Private complaints and permitted campus feeds | Complaint comments | Group membership linked to hostel wing pair and floor | Staff–hostel assignments and HMC membership management |
+| Residence declaration, eligible reopening and resolution feedback | Hostel-scoped residence verification | View assigned complaints, including private ones | Signup codes and hostel coverage gaps |
 
-| Feature | Description |
-| --- | --- |
-| Authentication | Password-confirmed email verification, password login and recovery, JWT authentication, synchronized cross-tab sessions, configurable email delivery and optional Google Sign-In |
-| Complaint lifecycle | Submitted, in progress, resolved, reopened and rejected states with validated transitions and status history |
-| Department suggestion | Keyword-based recommendation; the student makes the final choice |
-| Duplicate detection | TF-IDF and cosine similarity to suggest similar existing complaints before submission |
-| Hostel locations | Structured hostel, wing and floor information, with student residence verification |
-| Privacy and access control | Role-based and hostel-scoped permissions, private complaints and controlled public feed visibility |
-| Campus feed | Browse published complaints with department, status and location-related filters as permitted |
-| Profile & search | Authenticated self-only name editing (`PATCH /api/v1/users/me`) and staff/admin complaint search (`#139`) |
-| Admin dashboard | Complaint statistics, resolution metrics, staff–hostel assignments and coverage gaps |
-| Complaint search | Server-side search and filters for staff (scoped to department and hostels) and admins (all complaints) |
-| HMC group feed | A verified resident sees hostel complaints only from their own HMC group (wing pair on their floor) |
-| HMC complaint handling | Hostel complaints go first to the HMC member of their wing pair (committee account); HMC resolves or escalates to Hostel staff |
-| Staff sign-up | Staff and HMC members create their own account on the Staff tab of the sign-up page with a code from the admin; HMC members pick hostel, wing pair and floor |
-| Profile editing | `PATCH /api/v1/users/me` changes only the user's own name |
-| Session isolation | One current account per browser profile; each tab binds requests to its adopted token and synchronizes sign-in, sign-out and expiry (CCMS-01/02) |
-| Comments and feedback | Private student/staff complaint comments, owner feedback on resolved complaints and admin rating metrics |
-| Password recovery | Single-use email reset links, password change and per-account concurrency protection |
+### Shared capabilities
 
-A student can still submit a complaint even if a duplicate suggestion is shown. The system does not automatically merge complaints or treat a similarity score as proof that two issues are the same.
+- Password login, password-confirmed email verification, email recovery, password change and optional Google Sign-In/account linking.
+- Role-based authorization enforced by the API, scoped complaint access and synchronized browser sessions (one account per browser profile).
+- Validated complaint status transitions, status history and eligibility checks for deletion and reopening.
+- Staff/HMC self-registration using administrator-issued signup codes.
+- Route-level code splitting, stable dashboard scrolling, login startup guidance, request deadlines and retry controls.
+- Frontend security headers, deployment commit visibility and PostgreSQL transaction protection for critical operations.
 
-## Sprint-wise development
+Hostel complaints route to the appropriate HMC group when an eligible active member is available; otherwise they go to Hostel staff. HMC can resolve or manually escalate eligible complaints. Hostel feed visibility is restricted to a verified resident's own HMC group. See the [HMC group policy](docs/HMC_GROUP_POLICY.md).
 
-| Sprint | Main work |
-| --- | --- |
-| Sprint 1 | Project requirements, user stories, initial UML diagrams, database setup, authentication and student complaint submission |
-| Sprint 2 | Email verification, staff complaint handling, status history, reopening rules and the foundation for duplicate detection and analytics |
-| Sprint 3 | Hostel location hierarchy, residence verification, hostel-aware public feeds and duplicate matching; remaining Sprint 2 work was also integrated |
-| Sprint 4 | Hostel-scoped staff access, staff assignment, admin coverage gaps, feed improvements, duplicate detector evaluation and user documentation |
-| Sprint 5 | Database migrations for comments, feedback and password resets, deployment preparation, integration, testing and final documentation |
+## Architecture
 
-Some planned tasks were completed in later sprints. See the [sprint planning documents](docs/sprint-planning/) for detailed backlogs, delivered work and review notes.
+CCMS is a layered backend with a separately deployed single-page frontend. The business rules and authorization checks live on the server; the frontend route guards provide navigation convenience rather than an independent security boundary.
 
-### Final integration and maintenance
+```mermaid
+flowchart TD
+    U["Student / Staff / HMC / Admin"] --> F["React + TypeScript · Vercel"]
+    F -->|"HTTPS / JSON / JWT"| A["FastAPI routers · Render"]
+    A --> D["Validation and authorization"]
+    D --> S["Business services"]
+    S --> R["SQLAlchemy models and repositories"]
+    R --> P[("PostgreSQL · Supabase")]
+    S --> M["TF-IDF / cosine similarity"]
+    S --> E["Email delivery"]
+    S --> G["Google OAuth"]
+    C["Alembic migrations"] --> P
+```
 
-Sprint 5 features include complaint comments, resolution feedback, password recovery, HMC routing, Staff/HMC self-signup and the updated dashboard layouts. Academic sprint records remain in the repository as historical evidence.
+The duplicate detector runs inside the backend, not as a separate ML service. PostgreSQL is used in hosted environments; SQLite is supported for local development. See the [architecture documents](docs/architecture/) for the original academic design and UML diagrams, which may predate maintenance changes.
 
-Post-viva maintenance addressed complaint integrity, account takeover, IP-based rate limiting, password and verification concurrency, login startup handling, sticky headers, signup loading, route-based code splitting, duplicate dashboard requests and read deadlines.
+### Technology stack
 
-The student hostel feed shows only the student's own **HMC group** (wing pair on their floor) instead of the whole hostel. See [HMC group policy](docs/HMC_GROUP_POLICY.md).
-
-For per-PR evidence and remaining checks, see the [maintenance record](docs/maintenance/2026-12-08.md).
-
-## Technology stack
-
-| Part | Technology |
+| Layer | Technologies |
 | --- | --- |
 | Frontend | React, TypeScript, Vite, CSS |
 | Backend | Python, FastAPI, Pydantic |
-| Database | PostgreSQL (Supabase), SQLite for local development |
-| ORM and migrations | SQLAlchemy, Alembic, Psycopg 3 |
+| Database | PostgreSQL, Supabase, SQLite |
+| Persistence | SQLAlchemy, Alembic, Psycopg 3 |
 | Authentication | JWT, bcrypt, Google OAuth 2.0 / OpenID Connect |
-| Email | Resend, Gmail API, or SMTP |
-| Text similarity | scikit-learn, TF-IDF, cosine similarity |
-| Testing | pytest, Vitest, React Testing Library |
-| Deployment | Vercel (frontend), Render (backend), Supabase (database) |
-| Version control and CI | GitHub, GitHub Actions |
+| Email | Resend, Gmail API or SMTP |
+| Similarity | scikit-learn, TF-IDF, cosine similarity |
+| Testing | pytest, Vitest, React Testing Library, Playwright |
+| Hosting and CI | Vercel, Render, Supabase, GitHub Actions |
 
-## How the system works
+## Complaint handling and duplicate detection
 
-```text
-Student / Staff / HMC / Admin
-          |
-          v
-    React frontend
-          | HTTP / JSON
-          v
-     FastAPI backend
-          |
-    Services and access checks
-          |
-    SQLAlchemy / PostgreSQL
-```
+The standard lifecycle is Submitted → In progress → Resolved. Eligible resolved complaints can be reopened by their owner within seven days, up to two times. Rejection is terminal. The service validates transitions and writes status history atomically.
 
-The frontend communicates with the backend through REST APIs. The backend handles validation, authentication, permissions, complaint processing and database access. Email delivery and Google authentication are handled through their respective services.
+Department suggestions use a keyword-based heuristic. Duplicate detection compares complaint titles and descriptions using TF-IDF and cosine similarity (threshold `0.375`), with candidate selection constrained by the student's access permissions. Suggestions are advisory: students may still submit a new complaint. The system does not automatically merge complaints or guarantee that different descriptions of the same issue will match.
 
-## Duplicate detection
+See [ML evaluation and limitations](ml/README.md).
 
-We use TF-IDF to represent complaint titles and descriptions as vectors and cosine similarity to find related complaints. The current threshold is `0.375`. The candidate complaints are filtered according to the student's access permissions before matching.
+## Screenshots
 
-We evaluated the approach on labelled complaint pairs and a separate hold-out dataset. The method has limitations, especially when the same issue is described using very different words. Our department suggestion is keyword-based, not a trained classification model.
+The following are reference screenshots from the academic project. They may not reflect every maintenance UI change.
 
-See the [ML documentation](ml/README.md) for the dataset, evaluation method, results and limitations.
+| Sign in | Student dashboard |
+| --- | --- |
+| ![Sign-in page](docs/user-manual/images/01-sign-in.jpg) | ![Student dashboard](docs/user-manual/images/02-student-dashboard.jpg) |
+| **Staff dashboard** | **Admin dashboard** |
+| ![Staff dashboard](docs/user-manual/images/09-staff-dashboard.jpg) | ![Admin dashboard](docs/user-manual/images/14-admin-dashboard.jpg) |
+
+More workflows are documented in the [user manual](docs/user-manual.md).
 
 ## Repository structure
 
 ```text
 Campus-Complaint-Management-System/
-├── backend/           API, services, database models, migrations and tests
-├── frontend/          React application, API clients and tests
-├── ml/                Complaint datasets and evaluation scripts
-├── docs/              API contract, sprint details, UML and user manual
-├── Documents/         Requirements, stakeholder analysis and user stories
-├── .github/workflows/ CI and deployment recording
-├── CONTRIBUTING.md
-└── README.md
+├── backend/          FastAPI, services, models, Alembic and pytest
+├── frontend/         React pages, layouts, API clients and Vitest
+├── ml/               Datasets, similarity evaluation and scripts
+├── e2e/              Playwright browser and session tests
+├── perf/             Load-test tooling
+├── docs/             API contract, architecture, QA and maintenance
+├── Documents/        Requirements, user stories and course deliverables
+├── .github/workflows/ GitHub Actions and deployment recording
+└── CONTRIBUTING.md
 ```
 
-## Running locally
+## Getting started
 
 ### Prerequisites
 
-- Python 3.12
-- Node.js 20.19+ (`Node.js 22` in GitHub Frontend CI) and npm
-- Git
-- PostgreSQL is optional for local development; the example backend configuration uses SQLite.
-
-Clone the repository:
+Python 3.12, Node.js 20.19+ (Node 22 in CI), npm and Git. PostgreSQL is optional for local development.
 
 ```bash
 git clone https://github.com/TakshChauhan/Campus-Complaint-Management-System.git
@@ -142,9 +122,9 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-On Windows PowerShell, use `py -3.12 -m venv .venv`, `.\.venv\Scripts\Activate.ps1` and `Copy-Item .env.example .env` instead.
+On Windows PowerShell use `py -3.12 -m venv .venv`, `.\.venv\Scripts\Activate.ps1` and `Copy-Item .env.example .env`.
 
-Review `backend/.env` before starting. The default email provider requires configuration. For real email verification, configure Resend (`RESEND_API_KEY`) with a verified sending domain, Gmail API (`GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`), or SMTP. For local email testing, SMTP with Mailpit is an option. Keep Google Sign-In disabled unless the OAuth credentials and callback URL are configured.
+Review the local `.env` before starting. The default database is SQLite. Set up an actual email sender for verification/recovery testing (Resend with a verified sender, Gmail API, or SMTP such as local Mailpit). Keep Google sign-in disabled unless OAuth credentials and callback URLs are configured. See [backend configuration](backend/.env.example).
 
 ```bash
 python -m alembic upgrade head
@@ -152,24 +132,20 @@ python -m app.scripts.seed_departments
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-To provision staff, administrator, or verified student accounts without manual DB edits, use the idempotent provisioning CLI (merged in [#114](../../pull/114), reading `CCMS_NEW_USER_PASSWORD` or prompting interactively). For local development only, the optional `python -m app.scripts.seed_dev_users` command creates demo accounts when `ALLOW_DEMO_SEEDING=true`. Never enable demo seeding in production.
+To initialize the local hostel hierarchy and HMC groups:
 
 ```bash
-python -m app.scripts.create_staff_user --help
+python scripts/import_hostel_structure.py app/scripts/data/dau_hostels.csv --apply
+python scripts/init_hmc_groups.py --apply
 ```
 
-Hostel structure and HMC groups (needed for residences and the hostel feed). Both commands are dry runs unless you add `--apply`:
+Both commands default to a dry run without `--apply`. Confirm the hostel import when prompted. The HMC initializer does not overwrite existing mappings or verify student residences.
 
-```bash
-python scripts/import_hostel_structure.py app/scripts/data/dau_hostels.csv --apply   # type APPLY when asked
-python scripts/init_hmc_groups.py --apply                                            # 23 groups, 46 wing-floor mappings
-```
-
-`init_hmc_groups.py` never overwrites an existing mapping and never verifies residences. Staff and HMC members can sign up themselves: the admin generates a code on **Staff & Hostel Management → Staff sign-up codes** and shares it; people choose the **Staff** tab on the sign-up page. HMC members pick hostel, wing pair and floor and are linked to that wing pair at once; Hostel staff get their hostels from the admin. Accounts can still be created with `python -m app.scripts.create_staff_user` (see `docs/HMC_GROUP_POLICY.md` §7 and `docs/API_CONTRACT.md` §7.24). See [`docs/HMC_GROUP_POLICY.md`](docs/HMC_GROUP_POLICY.md) for the visibility rule and the deployment steps.
+For authorized local account provisioning, run `python -m app.scripts.create_staff_user --help`. Optional demo seeding (`python -m app.scripts.seed_dev_users`) requires `ALLOW_DEMO_SEEDING=true` and must never be enabled in production.
 
 ### 2. Frontend
 
-Open another terminal from the repository root:
+In another terminal from the repository root:
 
 ```bash
 cd frontend
@@ -178,7 +154,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Check that `frontend/.env` contains:
+Example local frontend environment:
 
 ```dotenv
 VITE_API_BASE_URL=http://localhost:8000
@@ -186,106 +162,85 @@ VITE_GOOGLE_AUTH_ENABLED=false
 VITE_ALLOWED_EMAIL_DOMAINS=dau.ac.in,daiict.ac.in
 ```
 
-Make sure the frontend origin is included in the backend's `CORS_ORIGINS`.
+Ensure the frontend origin is included in the backend's `CORS_ORIGINS`.
 
-| Service | Local URL |
+| Service | URL |
 | --- | --- |
 | Frontend | http://localhost:5173 |
 | Backend | http://localhost:8000 |
 | API documentation | http://localhost:8000/docs |
-| Health check | http://localhost:8000/health |
+| Liveness | http://localhost:8000/health |
 | Database readiness | http://localhost:8000/health/ready |
 
-Never commit real `.env` files, API keys, OAuth secrets or database credentials.
+Never commit real environment files, credentials, access tokens or personal data.
 
-## Testing
+## Testing and quality
 
-Backend tests:
+The final maintenance PR [#196](../../pull/196), head `7695deb`, passed the following automated checks:
+
+| Check | Result |
+| --- | --- |
+| [Backend test suite and dependency audit](../../actions/runs/48163049424) | 1,280 passed, 26 skipped; no known vulnerabilities reported by pip-audit |
+| [PostgreSQL migration and race-condition suite](../../actions/runs/48163049424) | Migration flow passed; 38 selected tests passed |
+| [Frontend tests and production build](../../actions/runs/48163049457) | 362 tests in 32 files passed; TypeScript and Vite build passed |
+
+The backend skips include tests that need PostgreSQL; the separate PostgreSQL job uses a disposable database. These are results of the specified CI runs, not live application test results. See [Actions](../../actions) for current status.
+
+Run the local suites:
 
 ```bash
+# From the repository root
 cd backend
 source .venv/bin/activate
 python -m pytest -q
-```
 
-Frontend tests and build:
-
-```bash
+# In another terminal from the repository root
 cd frontend
 npm ci
 npm test -- --run
 npm run build
 ```
 
-### Latest maintenance verification
-
-PR #193 Backend CI and PR #194 Frontend CI passed. Frontend CI also passed on the integrated commit `faf9f6b`. The backend push workflow for `de14bd6` was still running at the documentation checkpoint; consult [GitHub Actions](../../actions) for the final result.
-
-The earlier security and performance PRs contain reported test totals and measurements; see the [maintenance record](docs/maintenance/2026-12-08.md). These historical counts are not a new full-suite run on the integrated revision.
-
-Automated checks cover authentication, complaint lifecycle, role and hostel access, public feed privacy, comments, feedback, password and verification races, and frontend loading behaviour. PostgreSQL concurrency tests require a disposable PostgreSQL database; never point them at Supabase production.
-
-## Screenshots
-
-Reference UI screenshots for the integrated Sprint 4 baseline are documented in the [user manual](docs/user-manual.md) (`docs/user-manual/images/`), including [sign-in](docs/user-manual/images/01-sign-in.jpg), [student dashboard](docs/user-manual/images/02-student-dashboard.jpg), [staff dashboard](docs/user-manual/images/09-staff-dashboard.jpg) and [admin dashboard](docs/user-manual/images/14-admin-dashboard.jpg). Screenshots are historical references and may not reflect every post-viva UI change.
-
-Browser tests (Playwright, on a disposable local SQLite stack that never touches Render or Supabase):
-
-```bash
-cd e2e/session && npm ci && npx playwright test                                         # session isolation, search, profile, sidebar, HMC feed, responsive
-E2E_TOKEN_MINUTES=1 npx playwright test tests/expiry.spec.ts                             # token expiry (about 1.5 min)
-```
-
-The repository also contains Playwright GUI tests in `e2e/` and load-test tooling in `perf/`. Run these only against disposable local or authorized staging environments. Prior evidence in [`verification/`](verification/) is historical; it does not establish the results of the latest deployed revision.
+For browser tests and load testing, follow [GUI tests](e2e/README.md), [session tests](e2e/session/README.md) and [performance tests](perf/README.md). Use a disposable database or authorized staging instance, never production accounts or production data.
 
 ## Deployment
 
-We are using Vercel for the frontend, Render for the backend and Supabase for PostgreSQL.
+| Component | Service |
+| --- | --- |
+| Frontend | [Vercel application](https://campus-complaint-management-system-ashen.vercel.app/) |
+| Backend | [Render health](https://ccms-staging-api.onrender.com/health) · [Readiness](https://ccms-staging-api.onrender.com/health/ready) |
+| Database | Supabase PostgreSQL |
 
-- [Reported live frontend](https://campus-complaint-management-system-ashen.vercel.app/login)
-- [Earlier staging frontend](https://campus-complaint-management-system-gamma.vercel.app/login)
-- [Staging API health](https://ccms-staging-api.onrender.com/health) and [readiness](https://ccms-staging-api.onrender.com/health/ready)
+The backend applies Alembic migrations at startup. `/health` reports database status and the deployed Git commit when Render supplies it. Keep the frontend and backend API versions compatible. The frontend Content Security Policy allows requests to the recorded API origin; update it if the API host changes.
 
-These URLs are recorded deployment references, not a fresh availability or commit verification. Check the Render and Vercel deployment dashboards against the intended release revision. Coordinate the frontend and backend deployment because email verification now requires both token and password. The backend health response reports the Render Git commit when available. Vercel's CSP permits the recorded staging API origin; update the policy if the API origin changes and verify Google OAuth after deploying.
+Post-viva changes include security and concurrency fixes, signup-query optimization, route splitting and request deduplication. The initial JavaScript bundle decreased from 340.10 kB to 191.83 kB in the build comparison reported by [#191](../../pull/191). See the [maintenance record](docs/maintenance/2026-12-08.md) for measurement scope and release checks.
 
-Do not treat a green CI run as confirmation that the correct version is deployed.
+## Limitations and future scope
 
-## Known limitations
+- Render cold starts and external email/OAuth availability depend on hosting and provider configuration. The 75-second request deadline is a failure bound, not a latency guarantee.
+- Duplicate and department suggestions are advisory; they do not replace human judgment.
+- Rate limiting is process-local. The deployed proxy boundary, headers, real-account workflows and Safari/mobile behaviour require environment-specific verification.
+- Historical accounts potentially affected before the email-verification security fix require owner-led review and recovery; see the [remediation guide](docs/security/CCMS-09-preregistration-takeover.md).
+- Potential extensions include moderation tooling, expanded residence administration, hostel-wise analytics, related-complaint grouping and proactive notifications. These are not claimed as implemented.
 
-- **Staging cold starts:** Render's free-tier staging service may take 30–60 seconds to respond to the first request after idle periods.
-- **Deployment and browser verification:** Real-account workflows, Safari/mobile compatibility, production latency and the trusted proxy boundary still require environment-specific verification.
-- **Historical account security:** Accounts potentially affected before CCMS-09 need review and owner-led recovery; see the [remediation guide](docs/security/CCMS-09-preregistration-takeover.md).
-- **Rate limiting and request deadlines:** Rate limits are process-local. Default GET deadlines and authentication deadlines are 75 seconds; this is a failure bound, not a latency target. Mutation requests are not automatically replayed.
-- **ML and recommendation bounds:** Department suggestion uses deterministic keyword matching (not a trained classifier), and TF-IDF duplicate detection (`0.375` threshold) is strictly advisory and may miss lexically dissimilar duplicates.
-- **External delivery providers:** Real verification emails and Google Sign-In require valid runtime environment credentials (`RESEND_API_KEY` or Gmail OAuth tokens, and Google OAuth client secrets).
+## Documentation
 
-## Project documents
-
-- [Requirements, epics, stakeholder analysis and user stories](Documents/)
-- [UML diagrams](docs/architecture/uml/)
-- [Sprint 2](docs/sprint-planning/sprint2.md), [Sprint 3](docs/sprint-planning/sprint3.md) and [Sprint 4](docs/sprint-planning/sprint4.md)
-- [API contract](docs/API_CONTRACT.md)
-- [HMC group visibility policy](docs/HMC_GROUP_POLICY.md)
-- [User manual](docs/user-manual.md)
-- [Post-viva maintenance and release checklist](docs/maintenance/2026-12-08.md)
-- [CCMS-09 security remediation](docs/security/CCMS-09-preregistration-takeover.md)
-- [ML evaluation](ml/README.md)
-- [Contribution and Git workflow](CONTRIBUTING.md)
+| Resource | Link |
+| --- | --- |
+| Requirements, stakeholders and user stories | [Documents](Documents/) |
+| Sprint development records | [Sprint planning](docs/sprint-planning/) |
+| System design, package design and UML | [Architecture](docs/architecture/) |
+| REST API specification | [API contract](docs/API_CONTRACT.md) |
+| Hostel/HMC policy | [HMC group policy](docs/HMC_GROUP_POLICY.md) |
+| Application walkthrough | [User manual](docs/user-manual.md) |
+| Similarity evaluation | [ML documentation](ml/README.md) |
+| Post-viva changes and release verification | [Maintenance record](docs/maintenance/2026-12-08.md) |
+| Git workflow and contribution guidelines | [Contributing](CONTRIBUTING.md) |
 
 ## Team and contributions
 
-We divided work across backend, frontend, database, ML, testing and documentation. Team members develop on separate branches and submit pull requests for review and integration.
-
-Our initial Sprint 1 contributions are recorded in PRs [#9](../../pull/9), [#11](../../pull/11), [#12](../../pull/12), [#14](../../pull/14), [#15](../../pull/15), [#16](../../pull/16), [#17](../../pull/17), [#18](../../pull/18) and [#20](../../pull/20). The integration PRs are [#19](../../pull/19), [#21](../../pull/21), [#23](../../pull/23) and [#24](../../pull/24). Later contributions and task handovers are recorded in the sprint documents and the [pull request history](../../pulls?q=is%3Apr).
-
-We use GitHub for version control and code reviews, and Slack for team communication. Individual contributions for the academic evaluation are documented in the original sprint records and supporting evidence.
-
-## Pending work and future scope
-
-Our immediate focus is final deployment verification, authorized end-to-end testing and closing the maintenance release checklist. Further changes should address demonstrated defects rather than speculative optimizations.
-
-Possible future improvements include linking related complaints into common incidents, prioritising issues based on impact and waiting time, recurring-problem detection and proactive notifications. These are proposed features, not part of the currently integrated application.
+Developed collaboratively as a B.Tech Software Engineering project at DAU. The team divided work across backend, frontend, database, machine learning, testing and documentation. Contributions and reviews are recorded in the [GitHub pull request history](../../pulls?q=is%3Apr) and original [sprint records](docs/sprint-planning/), rather than inferred from the current file ownership.
 
 ---
 
-Developed as part of IT314 – Software Engineering, DAU, Autumn 2026.
+IT314 — Software Engineering · DAU · Autumn 2026
