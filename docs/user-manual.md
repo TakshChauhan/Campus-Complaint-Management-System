@@ -37,8 +37,8 @@ Your name, initials, and role sit in the account block at the bottom of the left
 
 1. Open the app and choose **Create a student account** on the sign-in page.
 2. Enter your name, your university email (it must end in `@dau.ac.in`) and a password.
-3. Open the verification link sent to your email. You can sign in only after verifying.
-4. If the email did not arrive, use **Resend verification email** on the sign-in page.
+3. Open the verification link sent to your email, enter the password you chose when registering, and submit the form. Opening the link alone does not activate the account.
+4. If the email did not arrive or the link expired, use **Resend verification email** on the sign-in page. If you did not register the account or do not know the registration password, use **Forgot password? / Reset password** on the sign-in page. Only follow a reset link sent to your own inbox.
 
 Staff and administrator accounts are not self-registered. The CCMS team creates them.
 
@@ -248,7 +248,7 @@ Residence declarations are **Pending**, **Verified** or **Rejected**.
 
 | Problem | What to do |
 | --- | --- |
-| Cannot sign in after registering | Open the verification link in your email first, or use **Resend verification email** |
+| Cannot sign in after registering | Open the verification link and submit your registration password, or request a fresh email. If the account was registered by someone else, recover it through **Reset password** on the sign-in page. |
 | "Use your university email" when registering | Register with your `@dau.ac.in` address |
 | No wing or floor options when raising a Hostel complaint | Pick the hostel building first, then the wing |
 | Cannot reopen a resolved complaint | Reopening is allowed only within 7 days of resolution and at most twice |
