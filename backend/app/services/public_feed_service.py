@@ -81,7 +81,10 @@ def coded_error(status_code: int, code: str, message: str) -> HTTPException:
 
 def valid_hmc_group(db: Session, group: HMCGroup | None) -> bool:
     """One or two active floors, in distinct wings of the group's active hostel, at one floor level."""
-    if group is None or not group.is_active or get_active_hostel(db, group.hostel_id) is None:
+    if group is None or not group.is_active:
+        return False
+    hostel = get_active_hostel(db, group.hostel_id)
+    if hostel is None:
         return False
     rows = (
         db.query(HostelFloor, HostelWing)
@@ -90,6 +93,19 @@ def valid_hmc_group(db: Session, group: HMCGroup | None) -> bool:
         .filter(HMCGroupFloor.hmc_group_id == group.id)
         .all()
     )
+    return valid_hmc_group_from_rows(group, hostel, rows)
+
+
+def valid_hmc_group_from_rows(
+    group: HMCGroup, hostel: Hostel, rows: list[tuple[HostelFloor, HostelWing]]
+) -> bool:
+    """Validate a group from all its mapped floor/wing rows, without querying the database.
+
+    Callers must supply every mapped row, including inactive rows, so a partially
+    invalid group cannot appear valid after filtering.
+    """
+    if not group.is_active or not hostel.is_active or hostel.id != group.hostel_id:
+        return False
     if not (
         1 <= len(rows) <= 2
         and len({wing.id for _, wing in rows}) == len(rows)
@@ -103,8 +119,7 @@ def valid_hmc_group(db: Session, group: HMCGroup | None) -> bool:
         return False
     # The DAU hostels have fixed wing pairs: a group there must be exactly one
     # canonical pair (e.g. NHM L-R, never L-M). Other hostels keep the 1-2 wing rule.
-    hostel = db.get(Hostel, group.hostel_id)
-    canonical = is_canonical_pair(hostel.code if hostel else "", {wing.code for _, wing in rows})
+    canonical = is_canonical_pair(hostel.code, {wing.code for _, wing in rows})
     return canonical is not False
 
 

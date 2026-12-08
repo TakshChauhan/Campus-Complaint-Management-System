@@ -39,6 +39,7 @@ from app.schemas.staff_signup import (
 )
 from app.services.hmc_pairs import wing_letter
 from app.services.hmc_service import HMC_ROLE, valid_hmc_group
+from app.services.public_feed_service import valid_hmc_group_from_rows
 
 ACCOUNT_TYPES = ("staff", "hmc")
 # No 0/O, 1/I/L: easy to read out loud. 12 characters ~ 59 bits.
@@ -122,11 +123,12 @@ def signup_options(db: Session) -> StaffSignupOptions:
         )
         groups: dict[int, dict] = {}
         for group, wing, floor, hostel in rows:
-            g = groups.setdefault(group.id, {"group": group, "hostel": hostel, "wings": set(), "floor": floor})
+            g = groups.setdefault(group.id, {"group": group, "hostel": hostel, "wings": set(), "floor": floor, "rows": []})
             g["wings"].add(wing_letter(wing.name, wing.code))
+            g["rows"].append((floor, wing))
         by_hostel: dict[int, dict] = {}
         for g in groups.values():
-            if not valid_hmc_group(db, g["group"]):
+            if not valid_hmc_group_from_rows(g["group"], g["hostel"], g["rows"]):
                 continue
             hostel = g["hostel"]
             h = by_hostel.setdefault(hostel.id, {"hostel": hostel, "pairs": {}})
