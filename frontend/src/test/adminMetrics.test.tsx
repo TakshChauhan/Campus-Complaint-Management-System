@@ -296,7 +296,7 @@ it('retries failed complaint metrics from the inline alert and shows deployed co
       : { body: mockMetrics },
   });
   renderAt('/admin');
-  const retry = await screen.findByRole('button', { name: 'Retry metrics', exact: true });
+  const retry = await screen.findByRole('button', { name: /^Retry metrics$/ });
   await userEvent.setup().click(retry);
   expect(await within(screen.getByTestId('stat-total')).findByText('42')).toBeInTheDocument();
   expect(await screen.findByText('a'.repeat(40))).toBeInTheDocument();
