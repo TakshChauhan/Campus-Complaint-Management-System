@@ -10,7 +10,8 @@ from app.schemas.user import UserSafeResponse
 def test_safe_profile_exposes_only_password_availability(password_hash, expected):
     user = User(
         id=1, name="Test Student", email="test@dau.ac.in", role="student",
-        is_active=True, email_verified=True, password_hash=password_hash,
+        is_active=True, email_verified=True, email_verification_required=True,
+        password_hash=password_hash,
         created_at=datetime.now(timezone.utc),
     )
     data = UserSafeResponse.model_validate(user).model_dump()
