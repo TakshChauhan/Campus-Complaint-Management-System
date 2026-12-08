@@ -29,6 +29,7 @@ export default function AdminDashboard() {
   const [metrics, setMetrics] = useState<Load<AdminMetricsSummary>>({ state: 'loading' });
   const [feedback, setFeedback] = useState<Load<FeedbackMetricsResponse>>({ state: 'loading' });
 
+  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const activeLoad = useRef<AbortController | null>(null);
   const load = useCallback(() => {
     activeLoad.current?.abort();
@@ -212,7 +213,7 @@ export default function AdminDashboard() {
           )}
         </Panel>
 
-        <section className="mb-6" aria-label="Feedback rating summary">
+        <section className="admin-feedback-summary" aria-label="Feedback rating summary">
           <Panel title="Feedback Rating Summary">
             {feedback.state === 'loading' ? (
               <div className="row-skeletons" aria-label="Loading feedback metrics">
@@ -278,31 +279,56 @@ export default function AdminDashboard() {
           </Panel>
         </section>
 
-        <Panel title="Service status">
-          <DetailList
-            items={[
-              { label: 'API', value: apiValue },
-              { label: 'Database', value: dbValue },
-              { label: 'Version', value: health.state === 'ok' ? health.data.version : '—' },
-              { label: 'Deployed commit', value: health.state === 'ok' ? health.data.commit ?? 'Unknown' : '—' },
-              { label: 'Environment', value: health.state === 'ok' ? health.data.environment : '—' },
-              {
-                label: 'Last checked',
-                value: checkedAt
-                  ? checkedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
-                  : '—',
-              },
-            ]}
-          />
-          {health.state === 'error' ? (
-            <Alert tone="error" className="mt-4">
-              The health endpoint did not respond: {health.message}
-            </Alert>
-          ) : null}
-        </Panel>
       </div>
 
       <CoverageGapsSection />
+
+      <Panel title="Service status" className="admin-service-status">
+        <DetailList
+          items={[
+            { label: 'API', value: apiValue },
+            { label: 'Database', value: dbValue },
+            {
+              label: 'Last checked',
+              value: checkedAt
+                ? checkedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+                : '—',
+            },
+          ]}
+        />
+        {health.state === 'error' ? (
+          <Alert tone="error" className="mt-4">
+            The health endpoint did not respond: {health.message}
+          </Alert>
+        ) : null}
+        <div className="admin-service-status__technical">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={showTechnicalDetails}
+            aria-controls="admin-service-technical-details"
+            onClick={() => setShowTechnicalDetails((visible) => !visible)}
+          >
+            {showTechnicalDetails ? 'Hide technical details' : 'Technical details'}
+          </Button>
+          <div id="admin-service-technical-details" hidden={!showTechnicalDetails}>
+            {showTechnicalDetails ? (
+              <DetailList
+                items={[
+                  { label: 'Version', value: health.state === 'ok' ? health.data.version : '—' },
+                  { label: 'Environment', value: health.state === 'ok' ? health.data.environment : '—' },
+                  {
+                    label: 'Deployed commit',
+                    value: health.state === 'ok' && health.data.commit
+                      ? <code className="admin-service-status__commit">{health.data.commit}</code>
+                      : health.state === 'ok' ? 'Unknown' : '—',
+                  },
+                ]}
+              />
+            ) : null}
+          </div>
+        </div>
+      </Panel>
     </div>
   );
 }

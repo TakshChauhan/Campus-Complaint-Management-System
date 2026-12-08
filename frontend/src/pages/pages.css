@@ -2062,6 +2062,23 @@
   font-weight: 600;
 }
 
+/* Keep system diagnostics secondary to the complaint overview. */
+.admin-feedback-summary {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.admin-service-status__technical {
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.admin-service-status__commit {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* Admin overview: two columns of compact panels. */
 .admin-overview-grid {
   display: grid;
