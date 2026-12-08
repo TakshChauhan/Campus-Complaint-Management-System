@@ -12,8 +12,10 @@ Comments are append-only (no edit or delete) and are allowed in every status.
 """
 
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.models.complaint import Complaint
 from app.models.complaint_comment import ComplaintComment
 from app.models.user import User
 from app.schemas.comment import CommentOut
@@ -72,7 +74,16 @@ def _list(
 def _create(db: Session, author: User, complaint_id: int, body: str) -> CommentOut:
     comment = ComplaintComment(complaint_id=complaint_id, author_id=author.id, body=body)
     db.add(comment)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # The owner deleted the complaint after the access check above (the
+        # delete held the row lock, so this insert failed its foreign key).
+        # Answer like any other missing complaint instead of a 500.
+        if db.get(Complaint, complaint_id) is None:
+            raise _not_found() from None
+        raise
     db.refresh(comment)
     return _to_out(comment, author)
 
