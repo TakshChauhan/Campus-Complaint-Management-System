@@ -113,6 +113,7 @@ jobs:
           tests/test_sprint3_residence_concurrency.py
           tests/test_postgresql_complaint_delete_races.py
           tests/test_postgresql_concurrency.py
+          tests/test_postgresql_password_races.py
           -k postgresql
           --junitxml=postgresql-tests.xml
 
