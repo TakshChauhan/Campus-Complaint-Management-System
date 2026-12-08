@@ -376,9 +376,15 @@ def complaint_delete_deadline(complaint: Complaint) -> Optional[datetime]:
     """When the owner can still delete, the deadline; otherwise None.
 
     Deletion is allowed only while the complaint is still 'submitted' (nobody
-    has acted on it) and within COMPLAINT_DELETE_WINDOW_MINUTES of creation.
+    has acted on it), has not been escalated by HMC (escalation keeps the
+    status but is handling) and is within COMPLAINT_DELETE_WINDOW_MINUTES of
+    creation.
     """
-    if complaint.status != DELETABLE_STATUS or complaint.created_at is None:
+    if (
+        complaint.status != DELETABLE_STATUS
+        or complaint.escalated_at is not None
+        or complaint.created_at is None
+    ):
         return None
     deadline = _as_utc(complaint.created_at) + timedelta(
         minutes=settings.COMPLAINT_DELETE_WINDOW_MINUTES
@@ -410,6 +416,11 @@ def delete_my_complaint(db: Session, student_id: int, complaint_id: int) -> None
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="This complaint is already being handled, so it can no longer be deleted.",
+        )
+    if complaint.escalated_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This complaint has been escalated to Hostel staff, so it can no longer be deleted.",
         )
     if complaint_delete_deadline(complaint) is None:
         raise HTTPException(
