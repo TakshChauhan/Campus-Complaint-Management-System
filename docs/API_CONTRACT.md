@@ -57,7 +57,7 @@ This document was prepared by reading the route, schema and service code on `mai
 | MAIN | GET | `/api/v1/auth/google/status` | Authenticated user | Linked status; `200` |
 | MAIN | GET | `/api/v1/users/me` | Any authenticated role | Current safe profile; `200` |
 | FINAL | PATCH | `/api/v1/users/me` | Any authenticated role | Change own `name` only; `200` / `422` (7.21) |
-| FINAL | GET | `/api/v1/auth/staff-signup/options` | Public | Departments and hostel → wing pair → floor choices for the Staff sign-up tab; only kinds the admin has opened; `200` (7.24) |
+| FINAL | GET | `/api/v1/auth/staff-signup/options` | Public | Departments and hostel → wing pair → floor choices for the Staff sign-up tab; only kinds the admin has opened; `200` / `429` (7.24) |
 | FINAL | POST | `/api/v1/auth/register/staff` | Public + admin's code | Department staff or HMC member account; signs in at once; `201` / `403` / `409` / `422` / `429` (7.24) |
 | FINAL | GET | `/api/v1/admin/signup-codes` | Admin | Whether staff and HMC sign-up are on; `200` (7.24) |
 | FINAL | POST | `/api/v1/admin/signup-codes/{staff\|hmc}/generate` | Admin | New code, shown once; the old one stops working; `200` (7.24) |
@@ -80,6 +80,7 @@ This document was prepared by reading the route, schema and service code on `mai
 | MAIN | POST | `/api/v1/complaints` | Student | Create complaint; `201` |
 | MAIN | GET | `/api/v1/complaints/mine` | Student | Search/filter own complaints; `200` |
 | MAIN | GET | `/api/v1/complaints/{complaint_id}` | Student (owner only) | Detailed own complaint; `200` |
+| MAIN | DELETE | `/api/v1/complaints/{complaint_id}` | Student (owner only) | Delete an eligible complaint within the allowed window, before HMC escalation. `204` / `404` / `409` (6.3.1) |
 | MAIN | POST | `/api/v1/complaints/{complaint_id}/reopen` | Student (owner only) | Reopen a resolved complaint; `200` |
 | MAIN | GET | `/api/v1/complaints/{complaint_id}/history` | Student owner / same-department staff / admin | Status event array; `200` |
 | MAIN | GET | `/api/v1/staff/complaints` | Staff with assigned department | Department queue; `200` |
@@ -370,6 +371,16 @@ The total count is **after filters but before pagination**. `date_from > date_to
 ### 6.3 `GET /api/v1/complaints/{complaint_id}` — [MAIN]
 
 Student owner only; returns `ComplaintDetail`. A complaint owned by another student (or nonexistent ID) returns `404`. Non-students get `403`.
+
+The owner detail includes `delete_deadline`. Hide Delete when it is `null`. The server checks eligibility again when it receives a deletion request.
+
+#### 6.3.1 `DELETE /api/v1/complaints/{complaint_id}` — [MAIN]
+
+Only the owner can delete a complaint. It must still be `submitted`, have no HMC escalation and be within `COMPLAINT_DELETE_WINDOW_MINUTES` of creation (default 60 minutes). Routing to HMC alone does not prevent deletion.
+
+- `204 No Content` on success.
+- `401` for missing or invalid credentials, `403` for a non-student and `404` for a missing complaint or another student's complaint.
+- `409 Conflict` if the window has closed, the status has changed or HMC has escalated the complaint to Hostel staff. Escalation can leave the status as `submitted`. The complaint and its history remain intact.
 
 ### 6.4 `POST /api/v1/complaints/duplicate-suggestions` — [MAIN]
 
@@ -1238,7 +1249,8 @@ Resets the user's password using the single-use token received in the password r
 **Token rules:**
 - Tokens are cryptographically secure, single-use, and valid for 30 minutes from generation.
 - The raw token is sent only in the email link; the database stores only the SHA-256 hash.
-- Upon successful password reset, the used token is marked `used_at = now()`, and all other outstanding (unused/unexpired) reset tokens for that user are expired (`expires_at = now()`).
+- Issuing a replacement link expires previous outstanding links. The server checks expiry and unused status together in the update that consumes a link. A link replaced before that update fails with `400` and leaves the password unchanged.
+- A successful reset marks the token as used and expires all other outstanding reset links for the account.
 - All active login sessions (JWT bearer tokens) issued prior to the password reset or password change are immediately invalidated (`401 Unauthorized` on subsequent requests). Simply requesting additional password reset links does not invalidate existing login sessions.
 - Google-only accounts (users registered via Google OAuth who initially have no local password) can set a local password through this reset flow; their existing Google identity link (`UserExternalIdentity`) is preserved so both Google and password logins remain enabled.
 - New passwords must be at least 8 characters, at most 72 UTF-8 bytes, and cannot be purely whitespace.
@@ -1257,7 +1269,7 @@ Resets the user's password using the single-use token received in the password r
 }
 ```
 **Errors:**
-- `400 Bad Request`: Invalid, expired, or previously used token (`"Invalid or expired password reset token."`).
+- `400 Bad Request`: Invalid, expired, replaced or previously used reset token.
 - `422 Unprocessable Entity`: Password validation error (less than 8 chars, exceeds 72 bytes, or all whitespace).
 - `429 Too Many Requests`: Rate limit exceeded.
 
@@ -1363,7 +1375,10 @@ Agreed with the team on 2 December 2026. The sign-up page has a **Student / Staf
 - Generating again replaces the old code. `disable` deletes it, and that sign-up is then closed.
 - Codes are checked case-insensitively; spaces and dashes are ignored.
 
-**`GET /auth/staff-signup/options`** (public, rate-limited like the other auth routes):
+**`GET /auth/staff-signup/options`** is public. Each server process allows 60 requests per IP address in a rolling 60-second window. Excess requests return `429 Too Many Requests` with a `Retry-After` header in seconds. Loading options does not consume the login limit.
+
+A successful request returns `200 OK` with the following fields.
+
 ```ts
 { staff_signup_open: boolean; hmc_signup_open: boolean;
   departments: { id: number; name: string }[];                     // empty while staff sign-up is off

@@ -93,6 +93,15 @@ recovery_rate_limiter = InMemoryRateLimiter(
     max_tracked_ips=10000,
 )
 
+# Dedicated limiter for the public staff/HMC sign-up options (read-only metadata).
+# Kept apart from auth_rate_limiter so that loading the sign-up form, e.g. many
+# users behind one campus IP, never uses up the login bucket.
+signup_options_rate_limiter = InMemoryRateLimiter(
+    requests_limit=60,
+    window_seconds=60,
+    max_tracked_ips=10000,
+)
+
 
 class EmailRateLimiter:
     """

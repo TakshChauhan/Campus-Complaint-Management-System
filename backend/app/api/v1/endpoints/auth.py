@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.core.rate_limit import auth_rate_limiter, recovery_rate_limiter
+from app.core.rate_limit import auth_rate_limiter, recovery_rate_limiter, signup_options_rate_limiter
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.models.user import User
@@ -84,7 +84,7 @@ def register(
     description="Public. Active departments (only while staff sign-up is on) and hostel → wing pair → floor choices with their HMC group (only while HMC sign-up is on).",
 )
 def staff_signup_options(request: Request, db: Session = Depends(get_db)) -> StaffSignupOptions:
-    auth_rate_limiter.check(request)
+    signup_options_rate_limiter.check(request)
     return signup_options(db)
 
 

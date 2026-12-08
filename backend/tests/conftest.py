@@ -76,8 +76,9 @@ def db() -> Generator[Session, None, None]:
 @pytest.fixture
 def client(db: Session) -> Generator[TestClient, None, None]:
     """TestClient configured with overridden database session."""
-    from app.core.rate_limit import auth_rate_limiter
+    from app.core.rate_limit import auth_rate_limiter, signup_options_rate_limiter
     auth_rate_limiter.reset()
+    signup_options_rate_limiter.reset()
 
     def override_get_db():
         try:
@@ -90,6 +91,7 @@ def client(db: Session) -> Generator[TestClient, None, None]:
         yield test_client
     app.dependency_overrides.clear()
     auth_rate_limiter.reset()
+    signup_options_rate_limiter.reset()
 
 
 @pytest.fixture
