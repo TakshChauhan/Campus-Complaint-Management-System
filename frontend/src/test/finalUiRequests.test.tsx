@@ -211,7 +211,7 @@ describe('UI polish', () => {
     expect(classes.every(Boolean)).toBe(true);
   });
 
-  it('page header shows the title only and turns compact on scroll', () => {
+  it('page header shows the title only and sets the shadow class on scroll', () => {
     const { container } = render(<PageHeader title="My complaints" />);
     const header = container.querySelector('header.page-header')!;
     expect(header.querySelector('p')).toBeNull();

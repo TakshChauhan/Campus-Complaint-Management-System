@@ -508,7 +508,7 @@
   border-top: 0;
   border-radius: 0 0 var(--radius-panel) var(--radius-panel);
   box-shadow: var(--shadow-panel);
-  transition: padding 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  transition: box-shadow 180ms var(--ease-out);
 }
 
 /* Gold accent under the title */
@@ -516,7 +516,6 @@
   position: relative;
   font-size: var(--text-xl);
   padding-bottom: var(--space-2);
-  transition: font-size 180ms var(--ease-out);
 }
 
 .page-header__title::after {
@@ -531,14 +530,9 @@
 }
 
 .page-header--scrolled {
-  padding-top: var(--space-3);
-  padding-bottom: var(--space-3);
   box-shadow: var(--shadow-raised);
 }
 
-.page-header--scrolled .page-header__title {
-  font-size: var(--text-lg);
-}
 
 .page-header__actions {
   display: flex;

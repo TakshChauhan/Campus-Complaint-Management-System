@@ -566,7 +566,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     department?.name ?? (user.department_id ? `Department #${user.department_id}` : 'No department assigned');
 
   const header = (
-    <div>
+    <>
       <PageHeader
         title={view === 'residences' ? 'Residence requests' : 'Complaints'}
         actions={
@@ -597,7 +597,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
           </span>
         ) : null}
       </MetaLine>
-    </div>
+    </>
   );
 
 
