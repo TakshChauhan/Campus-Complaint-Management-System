@@ -134,6 +134,16 @@ class VerifyEmailRequest(BaseModel):
         description="Single-use opaque email verification token",
         examples=["k9Z_exampleTokenString-43chars"]
     )
+    password: str = Field(
+        ...,
+        min_length=1,
+        max_length=100,
+        description=(
+            "The password chosen at registration. Proves that the inbox owner is "
+            "the person who registered (CCMS-09). A wrong or missing password "
+            "does not consume the token."
+        ),
+    )
 
     model_config = ConfigDict(extra="forbid")
 

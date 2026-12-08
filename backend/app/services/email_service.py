@@ -14,6 +14,15 @@ logger = logging.getLogger("ccms.email_service")
 RESEND_API_URL = "https://api.resend.com/emails"
 
 
+
+# CCMS-09: verification also asks for the registration password. Tell students
+# up front, and tell anyone who did not register how to secure their address.
+VERIFY_PASSWORD_NOTE = (
+    "When the page opens, enter the password you chose when you registered. "
+    "If you did not register, someone may have used your address: use "
+    "Forgot password on the CCMS sign-in page to secure it."
+)
+
 class EmailDeliveryError(Exception):
     """Raised when email delivery fails via the configured provider."""
     pass
@@ -58,6 +67,7 @@ class ResendEmailSender(EmailSender):
                     Verify Email Address
                 </a>
             </div>
+            <p>{VERIFY_PASSWORD_NOTE}</p>
             <p style="font-size: 0.85rem; color: #6b7280;">This verification link will expire in {settings.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES} minutes and can only be used once.</p>
             <p style="font-size: 0.85rem; color: #6b7280;">If you did not register for a CCMS account, please disregard this email.</p>
         </div>
@@ -67,6 +77,7 @@ class ResendEmailSender(EmailSender):
             f"Thank you for registering your student account on CCMS.\n"
             f"Please verify your email address by opening the following link in your browser:\n\n"
             f"{verification_url}\n\n"
+            f"{VERIFY_PASSWORD_NOTE}\n\n"
             f"This link expires in {settings.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES} minutes and can only be used once.\n"
         )
 
@@ -179,6 +190,7 @@ class GmailApiEmailSender(EmailSender):
         msg.set_content(
             f"Hello {name},\n\n"
             f"Verify your CCMS account:\n{url}\n\n"
+            f"{VERIFY_PASSWORD_NOTE}\n\n"
             f"This link expires in "
             f"{settings.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES} minutes."
         )
@@ -188,6 +200,7 @@ class GmailApiEmailSender(EmailSender):
             f"<p>Hello {escape(name)},</p>"
             f'<p><a href="{escape(url, quote=True)}">'
             f"Verify Email Address</a></p>"
+            f"<p>{escape(VERIFY_PASSWORD_NOTE)}</p>"
             f"<p>This link expires in "
             f"{settings.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES} minutes.</p>",
             subtype="html"
@@ -353,11 +366,13 @@ class SmtpEmailSender(EmailSender):
         text_content = (
             f"Hello {safe_name},\n\n"
             f"Please verify your CCMS account by opening:\n{verification_url}\n\n"
+            f"{VERIFY_PASSWORD_NOTE}\n\n"
             f"Link expires in {settings.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES} minutes."
         )
         html_content = (
             f"<p>Hello {safe_name},</p>"
             f"<p>Please <a href='{verification_url}'>click here to verify your CCMS account</a>.</p>"
+            f"<p>{VERIFY_PASSWORD_NOTE}</p>"
             f"<p>This link expires in {settings.EMAIL_VERIFICATION_TOKEN_TTL_MINUTES} minutes.</p>"
         )
 
