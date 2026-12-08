@@ -251,13 +251,18 @@ export interface ApiResult<T> {
   status: number;
 }
 
+export const READ_TIMEOUT_MS = 75_000;
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
-  if (!options.timeoutMs) return sendRequest<T>(path, options);
+  // Bound reads even when the caller does not provide its own deadline.
+  // Leave mutations unchanged: aborting a write cannot undo a server commit.
+  const timeoutMs = options.timeoutMs ?? ((options.method ?? 'GET') === 'GET' ? READ_TIMEOUT_MS : 0);
+  if (!timeoutMs) return sendRequest<T>(path, options);
 
   // Keep the deadline active through response body consumption.
   const controller = new AbortController();
   const cancel = () => controller.abort();
-  const timer = setTimeout(cancel, options.timeoutMs);
+  const timer = setTimeout(cancel, timeoutMs);
   if (options.signal?.aborted) cancel();
   else options.signal?.addEventListener('abort', cancel);
   try {
@@ -315,7 +320,7 @@ async function sendRequest<T>(path: string, options: RequestOptions): Promise<Ap
     data = isJson ? await response.json() : await response.text();
   } catch (error) {
     if (signal?.aborted) throw error;
-    if (response.ok && options.timeoutMs) {
+    if (response.ok && options.timeoutMs && response.status !== 204 && response.status !== 205) {
       throw new ApiClientError(0, 'The response was incomplete. Please try again.');
     }
     data = null;
