@@ -79,6 +79,7 @@ describe('verification links', () => {
     });
     const user = userEvent.setup();
     visit('/resend-verification');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     await user.type(screen.getByLabelText(/university email/i), 'student@dau.ac.in');
     await user.click(screen.getByRole('button', { name: /send verification email/i }));
     await waitFor(() => expect(mock.callsTo('POST /api/v1/auth/resend-verification')).toHaveLength(1));

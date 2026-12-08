@@ -39,6 +39,7 @@ describe('S5-25: Forgot Password, Reset Password and Change Password', () => {
 
       const user = userEvent.setup();
       visit('/forgot-password');
+      await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
 
       expect(screen.getByRole('heading', { name: /forgot password/i })).toBeInTheDocument();
       await user.type(screen.getByLabelText(/university email/i), 'aarav.patel@dau.ac.in');
@@ -56,6 +57,7 @@ describe('S5-25: Forgot Password, Reset Password and Change Password', () => {
       const mock = mockApi({});
       const user = userEvent.setup();
       visit('/forgot-password');
+      await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
 
       await user.type(screen.getByLabelText(/university email/i), 'not-an-email');
       await user.click(screen.getByRole('button', { name: /send reset link/i }));
@@ -74,6 +76,7 @@ describe('S5-25: Forgot Password, Reset Password and Change Password', () => {
 
       const user = userEvent.setup();
       visit('/forgot-password');
+      await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
 
       await user.type(screen.getByLabelText(/university email/i), 'rate.limited@dau.ac.in');
       await user.click(screen.getByRole('button', { name: /send reset link/i }));
