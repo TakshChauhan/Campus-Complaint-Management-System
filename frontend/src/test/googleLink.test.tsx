@@ -31,6 +31,7 @@ describe('Login page centering', () => {
   it('applies auth-layout--centered on the registration page', async () => {
     mockApi({});
     const { container } = renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     const layout = container.querySelector('.auth-layout');
     expect(layout).toHaveClass('auth-layout--centered');
   });

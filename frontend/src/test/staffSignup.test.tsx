@@ -52,6 +52,7 @@ describe('sign-up page tabs', () => {
   it('shows the student form by default and the staff form on the Staff tab', async () => {
     mockApi({ 'GET /api/v1/auth/staff-signup/options': () => ({ body: OPTIONS }) });
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     expect(screen.getByRole('tab', { name: 'Student' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { name: 'Create an account' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/sign-up code/i)).not.toBeInTheDocument();
@@ -76,6 +77,7 @@ describe('sign-up page tabs', () => {
       }),
     });
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     await openStaffTab();
     expect(await screen.findByText(/staff sign-up is closed right now/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
@@ -92,6 +94,7 @@ describe('staff sign-up form', () => {
       }),
     });
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     const user = await openStaffTab();
     await fillAccount(user, 'warden.new@dau.ac.in');
     await user.selectOptions(screen.getByLabelText(/^department/i, { selector: 'select' }), 'Hostel');
@@ -116,6 +119,7 @@ describe('staff sign-up form', () => {
       'POST /api/v1/auth/register/staff': () => ({ status: 201, body: makeUser({ role: 'hmc' }) }),
     });
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     const user = await openStaffTab();
     await user.click(screen.getByRole('radio', { name: 'HMC member' }));
     expect(screen.queryByLabelText(/^department/i, { selector: 'select' })).not.toBeInTheDocument();
@@ -143,6 +147,7 @@ describe('staff sign-up form', () => {
       }),
     });
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     const user = await openStaffTab();
     await user.click(screen.getByRole('radio', { name: 'HMC member' }));
     await user.selectOptions(screen.getByLabelText(/^hostel/i), 'Old Hostel for Men');
@@ -157,6 +162,7 @@ describe('staff sign-up form', () => {
   it('validates before calling the API', async () => {
     const api = mockApi({ 'GET /api/v1/auth/staff-signup/options': () => ({ body: OPTIONS }) });
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     const user = await openStaffTab();
     await user.click(screen.getByRole('button', { name: /create account/i }));
     expect(screen.getByText(/choose your department/i)).toBeInTheDocument();
@@ -172,6 +178,7 @@ describe('staff sign-up form', () => {
       'POST /api/v1/auth/register/staff': () => ({ status, body: { detail: 'nope' } }),
     });
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     const user = await openStaffTab();
     await fillAccount(user, 'it.new@dau.ac.in');
     await user.selectOptions(screen.getByLabelText(/^department/i, { selector: 'select' }), 'IT Services');
@@ -192,6 +199,7 @@ describe('staff sign-up form', () => {
       'GET /api/v1/auth/staff-signup/options': () => ({ body: { ...OPTIONS, staff_signup_open: false, departments: [] } }),
     });
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     await openStaffTab();
     expect(screen.getByRole('radio', { name: 'Department staff' })).toBeDisabled();
     expect(screen.getByRole('radio', { name: 'HMC member' })).toBeChecked();

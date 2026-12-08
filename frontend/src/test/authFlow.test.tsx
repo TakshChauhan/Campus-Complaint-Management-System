@@ -22,6 +22,7 @@ describe('registration', () => {
     });
     const user = userEvent.setup();
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
 
     await user.type(screen.getByLabelText(/full name/i), 'New Student');
     await user.type(screen.getByLabelText(/university email/i), '202499999@dau.ac.in');
@@ -45,6 +46,7 @@ describe('registration', () => {
     const api = mockApi({});
     const user = userEvent.setup();
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     await user.type(screen.getByLabelText(/university email/i), 'someone@gmail.com');
     await user.type(screen.getByLabelText(/^password/i, { selector: 'input' }), 'short');
     await user.type(screen.getByLabelText(/confirm password/i), 'different');
@@ -61,6 +63,7 @@ describe('registration', () => {
     mockApi({ 'POST /api/v1/auth/register': () => ({ status: 409, body: { detail: 'exists' } }) });
     const user = userEvent.setup();
     renderAt('/register');
+    await screen.findByRole('heading', { level: 1 }); // page is code-split: wait for it
     await user.type(screen.getByLabelText(/full name/i), 'New Student');
     await user.type(screen.getByLabelText(/university email/i), '202499999@dau.ac.in');
     await user.type(screen.getByLabelText(/^password/i, { selector: 'input' }), 'CampusPass123');

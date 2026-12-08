@@ -1,25 +1,30 @@
 import { homePathForRole, AuthProvider, useAuth } from './context/AuthContext';
 import { matchPath, Navigate, RouterProvider, useLocation } from './lib/router';
+import { Suspense } from 'react';
 import { PublicOnly, RequireAuth, SessionLoading } from './routes/guards';
+import { lazyPage, RouteErrorBoundary, RouteLoading } from './routes/lazyRoutes';
+// Sign-in and not-found stay in the initial bundle; every other page is
+// downloaded the first time it is shown (inside its route guard).
 import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import VerifyEmailPage from './pages/VerifyEmailPage';
-import ResendVerificationPage from './pages/ResendVerificationPage';
-import StudentDashboard from './pages/StudentDashboard';
-import RaiseComplaintPage from './pages/RaiseComplaintPage';
-import MyComplaintsPage from './pages/MyComplaintsPage';
-import ComplaintDetailPage from './pages/ComplaintDetailPage';
-import ProfilePage from './pages/ProfilePage';
-import StaffDashboard from './pages/StaffDashboard';
-import AdminDashboard from './pages/AdminDashboard';
-import AdminComplaintsPage from './pages/AdminComplaintsPage';
-import AdminStaffPage from './pages/AdminStaffPage';
-import CampusFeedPage from './pages/CampusFeedPage';
-import HmcDashboard from './pages/HmcDashboard';
-import HmcMembersPage from './pages/HmcMembersPage';
 import NotFoundPage from './pages/NotFoundPage';
+
+const RegisterPage = lazyPage(() => import('./pages/RegisterPage'));
+const ForgotPasswordPage = lazyPage(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazyPage(() => import('./pages/ResetPasswordPage'));
+const VerifyEmailPage = lazyPage(() => import('./pages/VerifyEmailPage'));
+const ResendVerificationPage = lazyPage(() => import('./pages/ResendVerificationPage'));
+const StudentDashboard = lazyPage(() => import('./pages/StudentDashboard'));
+const RaiseComplaintPage = lazyPage(() => import('./pages/RaiseComplaintPage'));
+const MyComplaintsPage = lazyPage(() => import('./pages/MyComplaintsPage'));
+const ComplaintDetailPage = lazyPage(() => import('./pages/ComplaintDetailPage'));
+const ProfilePage = lazyPage(() => import('./pages/ProfilePage'));
+const StaffDashboard = lazyPage(() => import('./pages/StaffDashboard'));
+const AdminDashboard = lazyPage(() => import('./pages/AdminDashboard'));
+const AdminComplaintsPage = lazyPage(() => import('./pages/AdminComplaintsPage'));
+const AdminStaffPage = lazyPage(() => import('./pages/AdminStaffPage'));
+const CampusFeedPage = lazyPage(() => import('./pages/CampusFeedPage'));
+const HmcDashboard = lazyPage(() => import('./pages/HmcDashboard'));
+const HmcMembersPage = lazyPage(() => import('./pages/HmcMembersPage'));
 
 /**
  * Route table.
@@ -30,7 +35,7 @@ import NotFoundPage from './pages/NotFoundPage';
  *   /admin, /admin/complaints, /admin/staff   admins
  *   /profile                     any signed-in user
  */
-export function AppRoutes() {
+function RouteElement() {
   const { pathname } = useLocation();
   const { status, user } = useAuth();
 
@@ -64,6 +69,17 @@ export function AppRoutes() {
   if (pathname === '/admin/staff') return <RequireAuth roles={['admin']}><AdminStaffPage /></RequireAuth>;
 
   return <NotFoundPage />;
+}
+
+export function AppRoutes() {
+  const { pathname } = useLocation();
+  return (
+    <RouteErrorBoundary pathname={pathname}>
+      <Suspense fallback={<RouteLoading />}>
+        <RouteElement />
+      </Suspense>
+    </RouteErrorBoundary>
+  );
 }
 
 export default function App() {
