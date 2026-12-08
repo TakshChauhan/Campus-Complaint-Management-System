@@ -285,3 +285,20 @@ describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
     expect(within(errorRows[2]).queryByText('0')).not.toBeInTheDocument();
   });
 });
+
+it('retries failed complaint metrics from the inline alert and shows deployed commit', async () => {
+  let calls = 0;
+  mockApi({
+    ...baseAdmin,
+    'GET /health': () => ({ body: { status: 'healthy', project: 'CCMS', version: '1.0.0', environment: 'staging', database: 'operational', commit: 'a'.repeat(40) } }),
+    'GET /api/v1/admin/metrics/summary': () => ++calls === 1
+      ? { status: 503, body: { detail: 'Unavailable' } }
+      : { body: mockMetrics },
+  });
+  renderAt('/admin');
+  const retry = await screen.findByRole('button', { name: /^Retry metrics$/ });
+  await userEvent.setup().click(retry);
+  expect(await within(screen.getByTestId('stat-total')).findByText('42')).toBeInTheDocument();
+  expect(await screen.findByText('a'.repeat(40))).toBeInTheDocument();
+  expect(calls).toBe(2);
+});

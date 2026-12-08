@@ -253,3 +253,24 @@ describe('S5-25: Forgot Password, Reset Password and Change Password', () => {
     });
   });
 });
+
+it('offers email recovery instead of an impossible change-password form for Google-only accounts', async () => {
+  const mock = mockApi({
+    'GET /api/v1/users/me': () => ({ body: makeUser({ google_linked: true, has_password: false }) }),
+    'GET /api/v1/users/me/residence': () => ({ status: 404, body: null }),
+  });
+  renderAuthenticated('/profile');
+  expect(await screen.findByText(/you do not have a local password/i)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/^current password/i)).not.toBeInTheDocument();
+  expect(screen.getByText(/sign out and choose forgot password/i)).toBeInTheDocument();
+  expect(mock.callsTo('POST /api/v1/users/me/change-password')).toHaveLength(0);
+});
+
+it('retains change password for accounts with both Google and a local password', async () => {
+  mockApi({
+    'GET /api/v1/users/me': () => ({ body: makeUser({ google_linked: true, has_password: true }) }),
+    'GET /api/v1/users/me/residence': () => ({ status: 404, body: null }),
+  });
+  renderAuthenticated('/profile');
+  expect(await screen.findByLabelText(/^current password/i)).toBeInTheDocument();
+});

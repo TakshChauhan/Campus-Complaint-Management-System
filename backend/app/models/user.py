@@ -57,6 +57,11 @@ class User(Base):
     created_hostel_assignments = relationship("StaffHostelAssignment", back_populates="assigned_by", foreign_keys="StaffHostelAssignment.assigned_by_id", passive_deletes="all")
 
     @property
+    def has_password(self) -> bool:
+        """Whether the account has a local password, without exposing its hash."""
+        return self.password_hash is not None
+
+    @property
     def google_linked(self) -> bool:
         """Returns True if user has an active Google external identity link."""
         if not self.external_identities:
