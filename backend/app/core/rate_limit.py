@@ -1,6 +1,7 @@
 import time
 from typing import Dict, List, Optional
 from threading import Lock
+from app.core.client_ip import client_ip
 from fastapi import HTTPException, Request, status
 
 class InMemoryRateLimiter:
@@ -12,10 +13,11 @@ class InMemoryRateLimiter:
        process memory. In multi-worker deployments (e.g. Uvicorn with multiple workers)
        or across multiple server instances, each process maintains its own independent
        counter. Distributed rate-limiting across clusters requires an external store (e.g. Redis).
-    2. REVERSE PROXY IP HANDLING: Uses request.client.host directly to avoid blind trust
-       in spoofed X-Forwarded-For headers. If deployed behind a trusted reverse proxy,
-       the reverse proxy should either enforce rate limiting at the edge (recommended)
-       or properly overwrite the client address.
+    2. REVERSE PROXY IP HANDLING: Keys on app.core.client_ip.client_ip(), which uses
+       only the X-Forwarded-For entries added by our own proxies (TRUSTED_PROXY_HOPS,
+       1 on Render). request.client.host is NOT used: uvicorn runs with
+       --forwarded-allow-ips='*', so it holds the left-most, client-controlled
+       entry (CCMS-25).
     """
 
     def __init__(
@@ -38,7 +40,7 @@ class InMemoryRateLimiter:
         if not self.enabled:
             return
 
-        client_host = request.client.host if request.client else "unknown"
+        client_host = client_ip(request)
         now = time.time()
         window_start = now - self.window_seconds
 
