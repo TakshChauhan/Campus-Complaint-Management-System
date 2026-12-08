@@ -196,7 +196,7 @@ export default function HmcDashboard() {
       : groups.map((g) => `${g.hostel_name} — ${hmcGroupText(g)}`).join('; ');
 
   const header = (
-    <div>
+    <>
       <PageHeader
         title="HMC Complaints"
         actions={
@@ -206,7 +206,7 @@ export default function HmcDashboard() {
         }
       />
       {groupLine && <MetaLine>{groupLine}</MetaLine>}
-    </div>
+    </>
   );
 
   if (groupsError) {

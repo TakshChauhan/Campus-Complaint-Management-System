@@ -390,9 +390,7 @@ export function EmptyState({
 }
 
 /**
- * Page title band. It sticks to the top while the page scrolls and turns
- * compact (smaller title, soft shadow) once content passes under it, so the
- * title stays visibly separate from the rest of the page.
+ * Keep the sticky title band the same size while scrolling. Only the shadow changes.
  */
 export function PageHeader({ title, actions }: { title: string; actions?: React.ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
