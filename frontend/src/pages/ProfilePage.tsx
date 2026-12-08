@@ -167,7 +167,7 @@ export default function ProfilePage() {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passwordBusy) return;
+    if (passwordBusy || user.has_password === false) return;
     setPasswordSuccess(null);
     setPasswordError(null);
 
@@ -450,7 +450,7 @@ export default function ProfilePage() {
                 <span className="account-linking-title">Google Account</span>
                 <span className="account-linking-desc">
                   {user.google_linked
-                    ? `Connected (${user.email}). You can sign in using either Google or your password.`
+                    ? `Connected (${user.email}). ${user.has_password === false ? 'You can sign in using Google.' : 'You can sign in using either Google or your password.'}`
                     : 'Connect your verified university Google account to sign in with either your password or Google.'}
                 </span>
               </div>
@@ -478,6 +478,11 @@ export default function ProfilePage() {
         ) : null}
       </Panel>
 
+      {user.has_password === false ? (
+        <Panel title="Password">
+          <p>You do not have a local password. Continue signing in with Google. To set a password, sign out and choose Forgot password on the sign-in page. The reset link will be sent to your university email.</p>
+        </Panel>
+      ) : (
       <Panel title="Change Password">
         <p style={{ color: 'var(--ink-muted)', fontSize: 'var(--text-sm)', marginBottom: 'var(--space-4)' }}>
           Update your account password. You will need to enter your current password to confirm the change.
@@ -536,6 +541,7 @@ export default function ProfilePage() {
           </div>
         </form>
       </Panel>
+      )}
     </div>
   );
 }

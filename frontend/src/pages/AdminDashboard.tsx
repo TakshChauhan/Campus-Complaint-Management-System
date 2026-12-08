@@ -1,4 +1,4 @@
-﻿import React, { ReactNode, useCallback, useEffect, useState } from 'react';
+﻿import React, { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { getHealthApi, getReadinessApi } from '../api/system';
 import { getDepartmentsApi } from '../api/departments';
 import { getAdminMetricsSummaryApi, getFeedbackMetricsApi } from '../api/admin';
@@ -29,7 +29,12 @@ export default function AdminDashboard() {
   const [metrics, setMetrics] = useState<Load<AdminMetricsSummary>>({ state: 'loading' });
   const [feedback, setFeedback] = useState<Load<FeedbackMetricsResponse>>({ state: 'loading' });
 
-  const load = useCallback((signal?: AbortSignal) => {
+  const activeLoad = useRef<AbortController | null>(null);
+  const load = useCallback(() => {
+    activeLoad.current?.abort();
+    const controller = new AbortController();
+    activeLoad.current = controller;
+    const signal = controller.signal;
     setHealth({ state: 'loading' });
     setReady({ state: 'loading' });
     setDepartments({ state: 'loading' });
@@ -38,7 +43,7 @@ export default function AdminDashboard() {
 
     const settle = <T,>(p: Promise<T>, set: (v: Load<T>) => void) =>
       p
-        .then((data) => set({ state: 'ok', data, checkedAt: new Date() }))
+        .then((data) => { if (!signal.aborted) set({ state: 'ok', data, checkedAt: new Date() }); })
         .catch((err) => {
           if (!signal?.aborted) set({ state: 'error', message: errorMessage(err) });
         });
@@ -51,9 +56,8 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    load(controller.signal);
-    return () => controller.abort();
+    load();
+    return () => activeLoad.current?.abort();
   }, [load]);
 
   const apiValue =
@@ -127,7 +131,7 @@ export default function AdminDashboard() {
         }
       />
 
-      {metrics.state === 'error' ? <Alert tone="error">Could not load complaint metrics: {metrics.message}</Alert> : null}
+      {metrics.state === 'error' ? <Alert tone="error" action={<Button size="sm" variant="secondary" onClick={load}>Retry metrics</Button>}>Could not load complaint metrics: {metrics.message}</Alert> : null}
 
       <StatRow
         label="Complaint statistics by status"
@@ -217,7 +221,7 @@ export default function AdminDashboard() {
                 <Skeleton height={18} width="55%" />
               </div>
             ) : feedback.state === 'error' ? (
-              <Alert tone="error">
+              <Alert tone="error" action={<Button size="sm" variant="secondary" onClick={load}>Retry feedback metrics</Button>}>
                 Could not load feedback metrics: {feedback.message}
               </Alert>
             ) : feedback.data.count === 0 ? (
@@ -280,6 +284,7 @@ export default function AdminDashboard() {
               { label: 'API', value: apiValue },
               { label: 'Database', value: dbValue },
               { label: 'Version', value: health.state === 'ok' ? health.data.version : '—' },
+              { label: 'Deployed commit', value: health.state === 'ok' ? health.data.commit ?? 'Unknown' : '—' },
               { label: 'Environment', value: health.state === 'ok' ? health.data.environment : '—' },
               {
                 label: 'Last checked',

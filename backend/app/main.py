@@ -1,4 +1,6 @@
 import logging
+import os
+import re
 from typing import Any, Dict
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -74,7 +76,7 @@ async def add_api_security_headers(request: Request, call_next):
 
     # For sensitive authentication and profile endpoints, disable client/intermediate caching
     path = request.url.path
-    if path.startswith(f"{settings.API_V1_STR}/auth") or path == f"{settings.API_V1_STR}/users/me":
+    if path.startswith(f"{settings.API_V1_STR}/auth") or path in (f"{settings.API_V1_STR}/users/me", "/health"):
         response.headers["Cache-Control"] = "no-store"
 
     return response
@@ -129,6 +131,12 @@ def _database_reachable() -> bool:
         return False
 
 
+def _deployment_commit() -> str | None:
+    """Expose only a valid Git SHA from Render's built-in deployment metadata."""
+    value = os.getenv("RENDER_GIT_COMMIT", "").strip()
+    return value.lower() if re.fullmatch(r"[0-9a-fA-F]{40}", value) else None
+
+
 # Liveness / health endpoint (always HTTP 200 so a slow DB does not restart the container)
 @app.get(
     "/health",
@@ -143,6 +151,7 @@ def health_check() -> Dict[str, Any]:
         "status": "healthy" if db_status == "operational" else "degraded",
         "project": settings.PROJECT_NAME,
         "version": settings.VERSION,
+        "commit": _deployment_commit(),
         "environment": settings.ENVIRONMENT,
         "database": db_status,
     }

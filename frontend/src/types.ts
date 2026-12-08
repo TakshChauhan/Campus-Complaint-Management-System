@@ -16,6 +16,7 @@ export interface UserSafeResponse {
   email_verified_at: string | null;
   email_verification_required?: boolean;
   google_linked?: boolean;
+  has_password?: boolean | null;
   message?: string | null;
   department_id: number | null;
   created_at: string;
@@ -245,6 +246,7 @@ export interface HealthResponse {
   status: string;
   project: string;
   version: string;
+  commit?: string | null;
   environment: string;
   database: string;
 }

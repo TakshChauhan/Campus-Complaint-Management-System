@@ -1581,3 +1581,8 @@ interface FeedbackMetricsResponse {
 - All summary values are calculated from one database query.
 
 **Errors:** `401 Unauthorized`; `403 Forbidden`.
+
+### Deployment and profile compatibility notes
+
+- `GET /health` includes `commit` (the 40-character Render Git SHA, or null if unavailable), and is not cached. Health remains HTTP 200 even if database connectivity is degraded.
+- Safe user profile responses include `has_password` (boolean for stored accounts; null if unknown). It indicates local password availability, never the password hash. Older clients may ignore the field. Google-only users can set a password via the existing email recovery flow.

@@ -57,3 +57,18 @@ def test_api_security_headers_present(client, student_headers):
     assert user_res.headers.get("referrer-policy") == "no-referrer"
     assert "no-store" in user_res.headers.get("cache-control", "")
 
+
+def test_health_reports_deployed_commit_without_caching(client, monkeypatch):
+    sha = "a" * 40
+    monkeypatch.setenv("RENDER_GIT_COMMIT", sha)
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["commit"] == sha
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_health_omits_invalid_or_unavailable_commit(client, monkeypatch):
+    monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
+    assert client.get("/health").json()["commit"] is None
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "invalid")
+    assert client.get("/health").json()["commit"] is None

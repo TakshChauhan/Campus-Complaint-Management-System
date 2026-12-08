@@ -246,7 +246,7 @@ We are using Vercel for the frontend, Render for the backend and Supabase for Po
 - [Earlier staging frontend](https://campus-complaint-management-system-gamma.vercel.app/login)
 - [Staging API health](https://ccms-staging-api.onrender.com/health) and [readiness](https://ccms-staging-api.onrender.com/health/ready)
 
-These URLs are recorded deployment references, not a fresh availability or commit verification. Check the Render and Vercel deployment dashboards against the intended release revision. Coordinate the frontend and backend deployment because email verification now requires both token and password.
+These URLs are recorded deployment references, not a fresh availability or commit verification. Check the Render and Vercel deployment dashboards against the intended release revision. Coordinate the frontend and backend deployment because email verification now requires both token and password. The backend health response reports the Render Git commit when available. Vercel's CSP permits the recorded staging API origin; update the policy if the API origin changes and verify Google OAuth after deploying.
 
 Do not treat a green CI run as confirmation that the correct version is deployed.
 
