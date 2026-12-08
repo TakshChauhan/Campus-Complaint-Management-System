@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '../lib/router';
 import { ApiClientError, errorMessage, fieldFromLoc } from '../api/client';
 import {
-  getStaffSignupOptionsApi,
   registerStaffApi,
   StaffSignupAccountType,
   StaffSignupOptions,
@@ -48,9 +47,10 @@ function validate(values: Values, kind: StaffSignupAccountType): Errors {
  * their hostels from the admin later). HMC members choose hostel, wing pair and floor.
  * The admin's code for that kind of account replaces email verification.
  */
-export function StaffSignupForm() {
+export function StaffSignupForm({ loadOptions }: { loadOptions: () => Promise<StaffSignupOptions> }) {
   const navigate = useNavigate();
   const [options, setOptions] = useState<StaffSignupOptions | null>(null);
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [kind, setKind] = useState<StaffSignupAccountType>('staff');
   const [values, setValues] = useState<Values>(EMPTY);
@@ -62,16 +62,17 @@ export function StaffSignupForm() {
   const inFlight = useRef(false);
 
   useEffect(() => {
-    let alive = true;
-    getStaffSignupOptionsApi()
+    let active = true;
+    loadOptions()
       .then((o) => {
-        if (!alive) return;
+        if (!active) return;
+        if (!o) throw new Error("Could not read sign-up options. Please retry.");
         setOptions(o);
         if (!o.staff_signup_open && o.hmc_signup_open) setKind('hmc');
       })
-      .catch((err) => alive && setLoadError(errorMessage(err, 'Could not load the sign-up form. Try again.')));
-    return () => { alive = false; };
-  }, []);
+      .catch((err) => active && setLoadError(errorMessage(err, 'Could not load the sign-up form. Try again.')));
+    return () => { active = false; };
+  }, [loadOptions, optionsAttempt]);
 
   const hostel = useMemo(
     () => options?.hostels.find((h) => String(h.hostel_id) === values.hostel) ?? null,
@@ -104,7 +105,7 @@ export function StaffSignupForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (inFlight.current) return;
+    if (inFlight.current || !options) return;
     setSubmitted(true);
     setFormError(null);
     if (Object.keys(clientErrors).length > 0) return;
@@ -151,15 +152,19 @@ export function StaffSignupForm() {
     </>
   );
 
-  if (loadError) return <>{heading}<Alert tone="error">{loadError}</Alert></>;
-  if (!options) return <>{heading}<p className="auth-lede" role="status">Loading…</p></>;
-  if (!options.staff_signup_open && !options.hmc_signup_open) {
+  if (options && !options.staff_signup_open && !options.hmc_signup_open) {
     return <>{heading}<Alert tone="info">Staff sign-up is closed right now. Ask the admin to open it.</Alert></>;
   }
 
   return (
     <>
       {heading}
+      {loadError ? (
+        <Alert tone="error" action={<Button type="button" onClick={() => {
+          setLoadError(null);
+          setOptionsAttempt((attempt) => attempt + 1);
+        }}>Retry</Button>}>{loadError}</Alert>
+      ) : !options ? <p className="auth-lede" role="status">Loading sign-up options…</p> : null}
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         {formError ? <Alert tone="error">{formError}</Alert> : null}
 
@@ -172,7 +177,7 @@ export function StaffSignupForm() {
               value="staff"
               checked={kind === 'staff'}
               onChange={() => chooseKind('staff')}
-              disabled={!options.staff_signup_open}
+              disabled={!options?.staff_signup_open}
             />
             Department staff
           </label>
@@ -183,7 +188,7 @@ export function StaffSignupForm() {
               value="hmc"
               checked={kind === 'hmc'}
               onChange={() => chooseKind('hmc')}
-              disabled={!options.hmc_signup_open}
+              disabled={!options?.hmc_signup_open}
             />
             HMC member
           </label>
@@ -249,10 +254,10 @@ export function StaffSignupForm() {
             error={visibleError('department')}
             hint={selectedDepartment?.name === 'Hostel' ? 'The admin assigns your hostel after you sign up.' : undefined}
             required
-            disabled={submitting}
+            disabled={submitting || !options}
           >
             <option value="">Choose a department</option>
-            {options.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            {options?.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </SelectField>
         ) : (
           <>
@@ -267,7 +272,7 @@ export function StaffSignupForm() {
               disabled={submitting}
             >
               <option value="">Choose a hostel</option>
-              {options.hostels.map((h) => <option key={h.hostel_id} value={h.hostel_id}>{h.hostel_name}</option>)}
+              {options?.hostels.map((h) => <option key={h.hostel_id} value={h.hostel_id}>{h.hostel_name}</option>)}
             </SelectField>
             <SelectField
               label="Wing pair"
@@ -313,7 +318,7 @@ export function StaffSignupForm() {
           disabled={submitting}
         />
 
-        <Button type="submit" block loading={submitting}>
+        <Button type="submit" block loading={submitting} disabled={!options || submitting}>
           {submitting ? 'Creating account…' : 'Create account'}
         </Button>
       </form>

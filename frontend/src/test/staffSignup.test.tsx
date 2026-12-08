@@ -37,7 +37,7 @@ async function openStaffTab() {
   const user = userEvent.setup();
   await user.click(screen.getByRole('tab', { name: 'Staff / HMC' }));
   // Wait until the sign-up options have loaded (form or "closed" notice).
-  await waitFor(() => expect(screen.queryByText('Loading…')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('Loading sign-up options…')).not.toBeInTheDocument());
   return user;
 }
 
@@ -242,4 +242,65 @@ describe('admin sign-up codes', () => {
     expect(within(panel).queryByLabelText('Department staff sign-up code')).not.toBeInTheDocument();
     expect(api.callsTo('POST /api/v1/admin/signup-codes/staff/disable')).toHaveLength(1);
   });
+});
+
+it('keeps account details when retrying failed sign-up options', async () => {
+  let requests = 0;
+  mockApi({
+    'GET /api/v1/auth/staff-signup/options': () => {
+      requests += 1;
+      return requests === 1 ? { status: 503, body: { detail: 'Unavailable' } } : { body: OPTIONS };
+    },
+  });
+
+  renderAt('/register?as=staff');
+  const user = userEvent.setup();
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  const name = screen.getByLabelText(/full name/i);
+  await user.type(name, 'New Person');
+  expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+
+  await user.click(retry);
+  await screen.findByRole('option', { name: 'IT Services' });
+  expect(name).toHaveValue('New Person');
+  expect(screen.getByRole('button', { name: 'Create account' })).toBeEnabled();
+  expect(requests).toBe(2);
+});
+
+it('shares a pending lookup across tabs and rechecks availability after it settles', async () => {
+  const { fetchMock } = mockApi({
+    'GET /api/v1/auth/staff-signup/options': () => ({
+      body: { ...OPTIONS, staff_signup_open: false, hmc_signup_open: false },
+    }),
+  });
+  let resolve!: (response: Response) => void;
+  fetchMock.mockImplementationOnce(() => new Promise<Response>(done => { resolve = done; }));
+  const user = userEvent.setup();
+  const view = renderAt('/register?as=staff');
+  const switchTab = (name: string) => user.click(screen.getByRole('tab', { name }));
+  await switchTab('Student');
+  await switchTab('Staff / HMC');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+  await user.type(screen.getByLabelText(/full name/i), 'Test Person');
+  resolve(new Response(JSON.stringify(OPTIONS), { headers: { 'content-type': 'application/json' } }));
+  await screen.findByRole('option', { name: 'IT Services' });
+  expect(screen.getByLabelText(/full name/i)).toHaveValue('Test Person');
+  await switchTab('Student');
+  await switchTab('Staff / HMC');
+  expect(await screen.findByText(/sign-up is closed/i)).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  view.unmount();
+});
+
+it('cancels a pending options request when leaving registration', () => {
+  const { fetchMock } = mockApi({});
+  fetchMock.mockImplementationOnce((_, init) => new Promise<Response>((_, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('Stopped', 'AbortError')));
+  }));
+  const view = renderAt('/register?as=staff');
+  const signal = fetchMock.mock.calls[0][1]?.signal;
+  expect(signal?.aborted).toBe(false);
+  view.unmount();
+  expect(signal?.aborted).toBe(true);
 });

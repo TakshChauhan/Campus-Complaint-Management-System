@@ -180,8 +180,8 @@ export interface StaffRegisterPayload extends RegisterPayload {
 }
 
 /** GET /auth/staff-signup/options — public; lists only what the admin has opened. */
-export function getStaffSignupOptionsApi(): Promise<StaffSignupOptions> {
-  return apiFetch<StaffSignupOptions>('/auth/staff-signup/options', { auth: false });
+export function getStaffSignupOptionsApi(signal?: AbortSignal): Promise<StaffSignupOptions> {
+  return apiFetch<StaffSignupOptions>('/auth/staff-signup/options', { auth: false, signal });
 }
 
 /** POST /auth/register/staff — no session is created; the person signs in afterwards. */
