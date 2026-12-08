@@ -1,5 +1,6 @@
 
 import { apiFetch, apiRequest } from './client';
+import { shareInFlight } from './inflight';
 
 export type StaffComplaintStatus =
   | 'submitted'
@@ -238,8 +239,16 @@ export interface StaffHostelScope {
   hostels: StaffScopeHostel[];
 }
 
+/**
+ * The sidebar and the staff dashboard both need this on mount; concurrent
+ * calls share one request (never cached, never shared across accounts).
+ */
 export function getMyHostelScopeApi(
   signal?: AbortSignal,
 ): Promise<StaffHostelScope> {
-  return apiFetch<StaffHostelScope>('/staff/me/hostels', { signal });
+  return shareInFlight(
+    'staff/me/hostels',
+    (shared) => apiFetch<StaffHostelScope>('/staff/me/hostels', { signal: shared }),
+    signal,
+  );
 }
