@@ -256,6 +256,15 @@ Observations:
 - **TO CONFIRM on staging:** whether Render's edge overwrites or sanitises a client-supplied header. This was not tested against staging.
 - **Fix options:** read the right-most `X-Forwarded-For` entry (the one the platform proxy adds) when building the limiter key, or set `--forwarded-allow-ips` to the proxy's address range. Either needs a check on staging.
 
+**F-1 status: fixed in code (CCMS-25), staging check still pending.**
+
+- All limiters now key on `app/core/client_ip.py::client_ip()`, which takes the entry `TRUSTED_PROXY_HOPS` places from the **right** of `X-Forwarded-For`. That entry is added by our own proxy, so a client cannot choose it. `request.client.host` is no longer used.
+- `TRUSTED_PROXY_HOPS` defaults to `1` when `RENDER=true` (Render always sets it) and to `0` elsewhere. With `0`, `X-Forwarded-For` is ignored and the TCP peer is used.
+- Trust boundary: Render's proxy appends the address it saw to `X-Forwarded-For` and keeps any client-supplied entries (reported by Render users in the Render community forum; not in Render's official docs). That makes exactly one trusted hop. `--proxy-headers --forwarded-allow-ips='*'` stays in `Procfile`/`Dockerfile` because `X-Forwarded-Proto` is still needed for the `https` scheme; only the client address is now taken from our helper.
+- Local re-run with the production flags and `RENDER=true`, a different forged value each time followed by the appended "real" address: **15 × `401`, then 5 × `429`** (was 20 × `401`).
+- **Deployment:** no change is required on Render. Setting `TRUSTED_PROXY_HOPS=1` in the Render environment makes the choice explicit. For a local run without a proxy, leave it unset (or `0`). If a CDN or another proxy is ever put in front of Render, raise it by one per extra proxy.
+- **TO CONFIRM on staging (not production):** from one machine, send about 20 failed logins with a different `X-Forwarded-For` value each time; expect `429` after 15. If two different real users are ever limited together, Render is adding more than one entry: check the header and adjust `TRUSTED_PROXY_HOPS`.
+
 **F-5 (Low):** `backend/Dockerfile` has no `USER` directive, so the container runs as root. This matters if Render builds from the Dockerfile.
 
 **F-8 (Info):** the localhost-origin and HTTPS-redirect-URI checks in `validate_security` run only when `ENVIRONMENT == "production"`. A staging service named anything else gets the general checks (secret, DEBUG, wildcard CORS, TLS) but not those two. The `/health` check in 3.3 shows which value staging uses.
