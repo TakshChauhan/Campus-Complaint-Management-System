@@ -135,12 +135,12 @@ describe('Sprint 3 staff queue hostel filter and location', () => {
   it('shows each complaint location, or a dash when there is none', async () => {
     setup(hostelStaff);
 
-    const withLocation = await screen.findByRole('button', { name: /#31/ });
+    const withLocation = await screen.findByRole('button', { name: /CMP-31\b/ });
     expect(within(withLocation).getByText('Location:').parentElement).toHaveTextContent(
       'Location: Hostel A, East Wing, Second Floor',
     );
 
-    const withoutLocation = screen.getByRole('button', { name: /#32/ });
+    const withoutLocation = screen.getByRole('button', { name: /CMP-32\b/ });
     expect(within(withoutLocation).getByText('Location:').parentElement).toHaveTextContent(
       'Location: —',
     );
@@ -150,7 +150,7 @@ describe('Sprint 3 staff queue hostel filter and location', () => {
     const api = setup(itStaff);
 
     expect(await screen.findByText('IT Services')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /#31/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /CMP-31\b/ })).toBeInTheDocument();
 
     expect(screen.queryByLabelText('Filter by hostel')).not.toBeInTheDocument();
     expect(screen.queryByText('Location:')).not.toBeInTheDocument();

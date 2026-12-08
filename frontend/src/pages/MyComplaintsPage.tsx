@@ -97,6 +97,7 @@ export default function MyComplaintsPage() {
   return (
     <div>
       <PageHeader
+        eyebrow="Student"
         title="My complaints"
         actions={
           <ButtonLink to="/complaints/new" icon="plus">

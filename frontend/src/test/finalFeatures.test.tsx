@@ -202,12 +202,12 @@ describe('staff complaint search', () => {
     );
     renderAt('/staff', tokenFor(21));
     const user = userEvent.setup();
-    expect(await screen.findByRole('button', { name: /#8/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /CMP-8\b/ })).toBeInTheDocument();
 
     await user.type(screen.getByRole('searchbox', { name: 'Search complaints' }), 'router{Enter}');
     await waitFor(() => expect(last(queueCalls(api)).url.searchParams.get('q')).toBe('router'));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /#8/ })).not.toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /#7/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /CMP-8\b/ })).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /CMP-7\b/ })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'submitted');
     await user.selectOptions(screen.getByLabelText('Sort'), 'oldest');
@@ -228,7 +228,7 @@ describe('staff complaint search', () => {
     const api = staffApi((req) => (req.url.searchParams.has('date_from') ? [] : [queueItem(7, 'Router down')]));
     renderAt('/staff', tokenFor(21));
     const user = userEvent.setup();
-    await screen.findByRole('button', { name: /#7/ });
+    await screen.findByRole('button', { name: /CMP-7\b/ });
     await user.type(screen.getByLabelText('From'), '2026-11-01');
     await waitFor(() => expect(last(queueCalls(api)).url.searchParams.get('date_from')).toBe('2026-11-01'));
     expect(await screen.findByText('No matching complaints')).toBeInTheDocument();
@@ -241,13 +241,13 @@ describe('staff complaint search', () => {
     USERS['22'] = makeUser({ id: 22, name: 'Neha Joshi', email: 'neha@dau.ac.in', role: 'staff', department_id: 3 });
     renderAt('/staff', tokenFor(21));
     const user = userEvent.setup();
-    await screen.findByRole('button', { name: /#7/ });
+    await screen.findByRole('button', { name: /CMP-7\b/ });
     await user.type(screen.getByRole('searchbox', { name: 'Search complaints' }), 'router{Enter}');
     await waitFor(() => expect(last(queueCalls(api)).url.searchParams.get('q')).toBe('router'));
 
     act(() => otherTabWrites(tokenFor(22, 1)));
     await waitFor(() => expect(shellName()).toBe('Neha Joshi'));
-    expect(await screen.findByRole('button', { name: /#9/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /CMP-9\b/ })).toBeInTheDocument();
     expect(screen.queryByText(/staff A/)).not.toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Search complaints' })).toHaveValue('');
     const afterSwitch = queueCalls(api).filter((c) => bearerSub(c) === '22');
@@ -294,7 +294,7 @@ describe('admin complaints', () => {
     });
     renderAt('/admin/complaints', tokenFor(31));
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: /#5/ }));
+    await user.click(await screen.findByRole('button', { name: /CMP-5\b/ }));
     const detail = await screen.findByRole('complementary', { name: 'Selected complaint' });
     expect(await within(detail).findByText('Full text')).toBeInTheDocument();
     expect(within(detail).getByText('(aarav@dau.ac.in)')).toBeInTheDocument();

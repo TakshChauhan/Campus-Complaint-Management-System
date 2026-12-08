@@ -392,7 +392,19 @@ export function EmptyState({
 /**
  * Keep the sticky title band the same size while scrolling. Only the shadow changes.
  */
-export function PageHeader({ title, actions }: { title: string; actions?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  actions,
+  eyebrow,
+  description,
+}: {
+  title: string;
+  actions?: React.ReactNode;
+  /** Short section label above the title, e.g. "Staff workspace". */
+  eyebrow?: string;
+  /** One line of context under the title. */
+  description?: React.ReactNode;
+}) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -404,7 +416,11 @@ export function PageHeader({ title, actions }: { title: string; actions?: React.
 
   return (
     <header className={['page-header', scrolled && 'page-header--scrolled'].filter(Boolean).join(' ')}>
-      <h1 className="page-header__title">{title}</h1>
+      <div className="page-header__text">
+        {eyebrow ? <p className="page-header__eyebrow">{eyebrow}</p> : null}
+        <h1 className="page-header__title">{title}</h1>
+        {description ? <p className="page-header__description">{description}</p> : null}
+      </div>
       {actions ? <div className="page-header__actions">{actions}</div> : null}
     </header>
   );

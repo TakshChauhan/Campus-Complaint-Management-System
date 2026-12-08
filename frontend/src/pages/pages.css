@@ -102,12 +102,12 @@
 }
 
 .hero__actions .btn--primary {
-  background: var(--gold-600);
+  background: var(--gold-500);
   color: var(--forest-950);
 }
 
 .hero__actions .btn--primary:hover {
-  background: #c38f22;
+  background: var(--gold-400);
   color: var(--forest-950);
 }
 

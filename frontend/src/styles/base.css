@@ -108,6 +108,11 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+  }
+
   *,
   *::before,
   *::after {

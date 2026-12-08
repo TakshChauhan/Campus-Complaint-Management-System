@@ -164,7 +164,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
       const user = userEvent.setup();
 
       const select = await screen.findByLabelText('Filter by hostel');
-      await screen.findByRole('button', { name: /#41/ });
+      await screen.findByRole('button', { name: /CMP-41\b/ });
       expect(lastQueueCall(api).url.searchParams.has('hostel_id')).toBe(false);
 
       await user.selectOptions(select, 'Hostel B');
@@ -194,7 +194,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
       expect(api.callsTo('GET /api/v1/staff/complaints')).toHaveLength(0);
 
       releaseScope();
-      expect(await screen.findByRole('button', { name: /#41/ })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /CMP-41\b/ })).toBeInTheDocument();
       expect(queueCalls(api)).toHaveLength(1);
     });
   });
@@ -222,7 +222,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
       const user = userEvent.setup();
 
       const select = await screen.findByLabelText('Filter by hostel');
-      expect(await screen.findByRole('button', { name: /#42/ })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /CMP-42\b/ })).toBeInTheDocument();
 
       await user.selectOptions(select, 'Hostel C');
       await waitFor(() => expect(lastQueueCall(api).url.searchParams.get('hostel_id')).toBe('3'));
@@ -275,7 +275,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
       });
       const user = userEvent.setup();
 
-      await user.click(await screen.findByRole('button', { name: /#41/ }));
+      await user.click(await screen.findByRole('button', { name: /CMP-41\b/ }));
 
       expect(
         await screen.findByText(/This complaint is not in your assigned hostels, or it no longer exists/),
@@ -295,7 +295,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
       });
       const user = userEvent.setup();
 
-      await user.click(await screen.findByRole('button', { name: /#41/ }));
+      await user.click(await screen.findByRole('button', { name: /CMP-41\b/ }));
       await user.type(await screen.findByLabelText('Remark (required)'), 'Electrician assigned.');
       const queueCallsBefore = api.callsTo('GET /api/v1/staff/complaints').length;
       await user.click(screen.getByRole('button', { name: 'Save status update' }));
@@ -344,7 +344,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
 
       expect(await screen.findByText("Couldn't load your assigned hostels")).toBeInTheDocument();
       // The backend still scopes the queue, so it loads without a hostel filter.
-      expect(await screen.findByRole('button', { name: /#41/ })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /CMP-41\b/ })).toBeInTheDocument();
       expect(screen.queryByLabelText('Filter by hostel')).not.toBeInTheDocument();
       expect(lastQueueCall(api).url.searchParams.has('hostel_id')).toBe(false);
 
@@ -363,7 +363,7 @@ describe('S4-14 hostel-scoped staff screens', () => {
         complaints: [{ ...complaint(51, null), department_id: 2, department_name: 'IT Services' }],
       });
 
-      expect(await screen.findByRole('button', { name: /#51/ })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /CMP-51\b/ })).toBeInTheDocument();
       expect(screen.queryByLabelText('Filter by hostel')).not.toBeInTheDocument();
       expect(screen.queryByText('Assigned hostels:')).not.toBeInTheDocument();
       expect(screen.queryByText('No hostels assigned to you yet')).not.toBeInTheDocument();

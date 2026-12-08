@@ -216,7 +216,7 @@ export default function ProfilePage() {
 
   return (
     <div>
-      <PageHeader title="Profile" />
+      <PageHeader eyebrow="Account" title="Profile" />
 
       {linkingSuccess ? (
         <div style={{ marginBottom: 'var(--space-4)' }}>

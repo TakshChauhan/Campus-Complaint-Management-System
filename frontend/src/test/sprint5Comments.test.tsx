@@ -511,7 +511,7 @@ describe('ComplaintComments: on the staff detail view', () => {
     const user = userEvent.setup();
 
     // Nothing is requested until a complaint is opened.
-    await user.click(await screen.findByRole('button', { name: /#12/ }));
+    await user.click(await screen.findByRole('button', { name: /CMP-12\b/ }));
 
     expect(await screen.findByText('Is anyone coming?')).toBeInTheDocument();
     expect(screen.getByText('Student')).toBeInTheDocument();

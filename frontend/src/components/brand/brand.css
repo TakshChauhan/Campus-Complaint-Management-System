@@ -1,0 +1,45 @@
+/* CCMS brand lockup: mark + "CCMS" + one secondary line. */
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.brand-lockup svg {
+  flex: none;
+}
+
+.brand-lockup__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.brand-lockup__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.45em;
+  letter-spacing: 0.04em;
+  color: var(--forest-900);
+}
+
+.brand-lockup__secondary {
+  margin-top: 3px;
+  font-size: 0.68em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-700);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-lockup--dark .brand-lockup__name {
+  color: #fff;
+}
+
+.brand-lockup--dark .brand-lockup__secondary {
+  color: var(--gold-400);
+}

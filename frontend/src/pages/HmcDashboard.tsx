@@ -1,3 +1,4 @@
+import { complaintReference } from '../lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { errorMessage } from '../api/client';
@@ -198,6 +199,7 @@ export default function HmcDashboard() {
   const header = (
     <>
       <PageHeader
+        eyebrow="Hostel Management Committee"
         title="HMC Complaints"
         actions={
           <Button size="sm" variant="secondary" icon="refresh" disabled={loading} onClick={() => void loadList()}>
@@ -269,7 +271,7 @@ export default function HmcDashboard() {
               <tr key={c.id} className={selectedId === c.id ? 'is-selected' : undefined}>
                 <td>
                   <button type="button" className="ws-row-btn" onClick={() => void openComplaint(c.id)}>
-                    <span className="ws-ref">#{c.id}</span> — {c.title}
+                    <span className="ws-ref">{complaintReference(c.id)}</span> — {c.title}
                     <span className="ws-row-sub">{c.description_preview}</span>
                     <span className="ws-row-sub">
                       <strong>Location:</strong> {locationText(c)} {!c.is_public && '· Private'}
@@ -308,7 +310,7 @@ export default function HmcDashboard() {
     ) : detail ? (
       <div className="staff-detail">
         <h3 className="ws-detail__title">
-          #{detail.id} — {detail.title}
+          {complaintReference(detail.id)} — {detail.title}
         </h3>
         <div className="ws-detail__badges">
           <StatusBadge status={detail.status} /> <LevelTag level={detail.handling_level} />

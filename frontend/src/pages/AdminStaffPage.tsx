@@ -76,6 +76,7 @@ export default function AdminStaffPage() {
   return (
     <div className="ws-page">
       <PageHeader
+        eyebrow="Administration"
         title="Staff & hostels"
         actions={
           <Button size="sm" variant="secondary" icon="refresh" onClick={() => load()}>

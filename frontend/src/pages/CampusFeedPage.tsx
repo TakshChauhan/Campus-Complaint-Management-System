@@ -317,6 +317,7 @@ export default function CampusFeedPage() {
   return (
     <div>
       <PageHeader
+        eyebrow="Campus"
         title="Campus Public Feed"
         actions={
           <Button

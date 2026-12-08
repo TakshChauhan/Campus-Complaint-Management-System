@@ -23,7 +23,7 @@ import {
   locationText,
 } from '../components/workspace';
 import { useDocumentTitle } from '../hooks/useMediaState';
-import { statusLabel } from '../lib/format';
+import { statusLabel, complaintReference } from '../lib/format';
 
 const PAGE_SIZE = 20;
 type SortOrder = 'newest' | 'oldest' | 'updated';
@@ -172,7 +172,7 @@ export default function AdminComplaintsPage() {
               <tr key={c.id} className={selectedId === c.id ? 'is-selected' : undefined}>
                 <td>
                   <button type="button" className="ws-row-btn" onClick={() => void open(c.id)}>
-                    <span className="ws-ref">#{c.id}</span> — {c.title}
+                    <span className="ws-ref">{complaintReference(c.id)}</span> — {c.title}
                     <span className="ws-row-sub">
                       {c.student_name}
                       {locationText(c) ? ` · ${locationText(c)}` : ''}
@@ -213,7 +213,7 @@ export default function AdminComplaintsPage() {
     ) : detail ? (
       <div>
         <h2 className="ws-detail__title">
-          #{detail.id} — {detail.title}
+          {complaintReference(detail.id)} — {detail.title}
         </h2>
         <div className="ws-detail__badges">
           <StatusBadge status={detail.status} />
@@ -285,6 +285,7 @@ export default function AdminComplaintsPage() {
   return (
     <div className="ws-page">
       <PageHeader
+        eyebrow="Administration"
         title="Complaints"
         actions={
           <Button size="sm" variant="secondary" icon="refresh" disabled={loading} onClick={() => void load()}>

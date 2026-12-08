@@ -1,3 +1,4 @@
+import { complaintReference } from '../lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../context/AuthContext';
@@ -568,6 +569,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
   const header = (
     <>
       <PageHeader
+        eyebrow="Staff workspace"
         title={view === 'residences' ? 'Residence requests' : 'Complaints'}
         actions={
           <Button
@@ -839,7 +841,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
               <tr key={complaint.id} className={selectedComplaintId === complaint.id ? 'is-selected' : undefined}>
                 <td>
                   <button type="button" className="ws-row-btn" onClick={() => void openComplaint(complaint.id)}>
-                    <span className="ws-ref">#{complaint.id}</span> — {complaint.title}
+                    <span className="ws-ref">{complaintReference(complaint.id)}</span> — {complaint.title}
                     <span className="ws-row-sub">{complaint.description_preview}</span>
                     {isHostelStaff && (
                       <span className="ws-row-sub">
@@ -894,7 +896,7 @@ export default function StaffDashboard({ view = 'complaints' }: { view?: 'compla
     ) : complaintDetail ? (
       <div className="staff-detail">
         <h3 className="ws-detail__title">
-          #{complaintDetail.id} — {complaintDetail.title}
+          {complaintReference(complaintDetail.id)} — {complaintDetail.title}
         </h3>
         <div className="ws-detail__badges">
           <StatusBadge status={complaintDetail.status} />

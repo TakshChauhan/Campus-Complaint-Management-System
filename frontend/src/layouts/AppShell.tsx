@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from '../lib/router';
 import { useAuth } from '../context/AuthContext';
 import { Alert, Button, Icon, IconName } from '../components/ui';
+import { BrandLockup } from '../components/brand/BrandMark';
 import { getMyHostelScopeApi } from '../api/staff';
 import { ROLE_LABELS } from '../lib/format';
 import { UserRole } from '../types';
@@ -15,6 +16,8 @@ interface NavItem {
   match?: (path: string) => boolean;
   /** Staff only: shown only once the backend confirms Hostel-department scope. */
   hostelStaffOnly?: boolean;
+  /** The role's main action, drawn as the gold call-to-action. */
+  cta?: boolean;
 }
 
 const STAFF_RESIDENCES = '/staff/residences';
@@ -25,7 +28,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   student: [
     { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
     { to: '/feed', label: 'Campus Feed', icon: 'building' },
-    { to: '/complaints/new', label: 'Raise Complaint', icon: 'plus' },
+    { to: '/complaints/new', label: 'Raise Complaint', icon: 'plus', cta: true },
     {
       to: '/complaints',
       label: 'My Complaints',
@@ -128,7 +131,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <li key={item.to}>
               <Link
                 to={item.to}
-                className={['shell-nav__link', isActive(item) && 'is-active'].filter(Boolean).join(' ')}
+                className={['shell-nav__link', item.cta && 'shell-nav__link--cta', isActive(item) && 'is-active']
+                  .filter(Boolean)
+                  .join(' ')}
                 aria-current={isActive(item) ? 'page' : undefined}
               >
                 <Icon name={item.icon} size={20} />
@@ -171,16 +176,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <aside className="shell-sidebar">
         <Link to={items[0].to} className="shell-brand" aria-label="CCMS home">
-          <img src="/dau-logo-light.png" alt="" width={84} height={44} />
-          <span className="shell-brand__name">Campus Complaints</span>
+          <BrandLockup tone="dark" size={40} secondary="Dhirubhai Ambani University" />
         </Link>
         {nav}
       </aside>
 
       <header className="shell-topbar">
         <Link to={items[0].to} className="shell-brand shell-brand--compact" aria-label="CCMS home">
-          <img src="/dau-logo-light.png" alt="" width={64} height={34} />
-          <span className="shell-brand__name">Campus Complaints</span>
+          <BrandLockup tone="dark" size={32} secondary="DAU campus complaints" />
         </Link>
         <button
           ref={menuButtonRef}
@@ -208,7 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         hidden={!drawerOpen}
       >
         <div className="shell-drawer__head">
-          <span className="shell-brand__name">Campus Complaints</span>
+          <BrandLockup tone="dark" size={34} />
           <button type="button" className="shell-menu-btn" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
             <Icon name="close" size={22} />
           </button>

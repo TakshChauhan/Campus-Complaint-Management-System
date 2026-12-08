@@ -124,6 +124,7 @@ export default function AdminDashboard() {
   return (
     <div className="ws-page">
       <PageHeader
+        eyebrow="Administration"
         title="Admin metrics & system overview"
         actions={
           <Button size="sm" variant="secondary" icon="refresh" onClick={() => load()}>

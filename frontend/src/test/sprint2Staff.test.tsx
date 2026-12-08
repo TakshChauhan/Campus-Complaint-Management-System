@@ -80,11 +80,11 @@ describe('Sprint 2 staff dashboard', () => {
       const user = userEvent.setup();
 
       await user.click(
-        await screen.findByRole('button', { name: /#23/ })
+        await screen.findByRole('button', { name: /CMP-23\b/ })
       );
 
       await screen.findByRole('heading', {
-        name: /#23.*Hostel lighting issue/,
+        name: /CMP-23\b.*Hostel lighting issue/,
       });
 
       const select = screen.getByLabelText('New status');
@@ -101,7 +101,7 @@ describe('Sprint 2 staff dashboard', () => {
     const user = userEvent.setup();
 
     await user.click(
-      await screen.findByRole('button', { name: /#23/ })
+      await screen.findByRole('button', { name: /CMP-23\b/ })
     );
 
     expect(
@@ -116,7 +116,7 @@ describe('Sprint 2 staff dashboard', () => {
     const user = userEvent.setup();
 
     await user.click(
-      await screen.findByRole('button', { name: /#23/ })
+      await screen.findByRole('button', { name: /CMP-23\b/ })
     );
 
     await screen.findByLabelText('New status');
@@ -275,16 +275,16 @@ describe('Staff complaint selection race protection', () => {
     const user = userEvent.setup();
 
     await user.click(
-      await screen.findByRole('button', { name: /#23/ })
+      await screen.findByRole('button', { name: /CMP-23\b/ })
     );
 
     await user.click(
-      screen.getByRole('button', { name: /#24/ })
+      screen.getByRole('button', { name: /CMP-24\b/ })
     );
 
     expect(
       await screen.findByRole('heading', {
-        name: /#24.*Second complaint/,
+        name: /CMP-24\b.*Second complaint/,
       })
     ).toBeInTheDocument();
 
@@ -298,13 +298,13 @@ describe('Staff complaint selection race protection', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: /#24.*Second complaint/,
+        name: /CMP-24\b.*Second complaint/,
       })
     ).toBeInTheDocument();
 
     expect(
       screen.queryByRole('heading', {
-        name: /#23.*First complaint/,
+        name: /CMP-23\b.*First complaint/,
       })
     ).not.toBeInTheDocument();
   });

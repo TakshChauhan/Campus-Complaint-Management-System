@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" role="img" aria-labelledby="t">
+  <title id="t">CCMS: Report. Resolve. Improve.</title>
+  <g transform="translate(4 8)"><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#fff"/><path fill="none" stroke="#000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M15 27l9 9L58 5"/></mask><path fill="#1f4d3a" mask="url(#cut)" d="M14 10h24a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H22l-10 10V43.4A10 10 0 0 1 4 34V20a10 10 0 0 1 10-10z"/><path fill="none" stroke="#c38f22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M15 27l9 9L58 5"/></g>
+  <text x="80" y="42" fill="#163a2c" font-family="Spectral, 'Iowan Old Style', Georgia, serif" font-size="34" font-weight="600" letter-spacing="1">CCMS</text>
+  <text x="81" y="64" fill="#8c6413" font-family="'Public Sans', 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="1.6">REPORT. RESOLVE. IMPROVE.</text>
+</svg>

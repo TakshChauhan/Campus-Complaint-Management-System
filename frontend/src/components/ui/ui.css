@@ -489,50 +489,85 @@
 }
 
 /* ---------------------------------------------------------------- page header */
+/*
+ * An open context bar, not a card: section label, title and actions sit on the
+ * page background. Once the page scrolls it becomes a frosted band with a
+ * shadow. Its height never changes on scroll, so nothing below it jumps.
+ */
 .page-header {
   position: sticky;
   top: var(--page-header-top, 0px);
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4);
-  /* Pull up to the top of the content area so the band reads as the page's header. */
-  margin: calc(-1 * var(--content-pad-top, 0px)) 0 var(--space-8);
-  padding: var(--space-6) var(--space-6) var(--space-5);
-  background: rgba(255, 255, 255, 0.86);
+  /* Pull up to the top of the content area so the bar reads as the page's header. */
+  margin: calc(-1 * var(--content-pad-top, 0px)) calc(-1 * var(--space-4)) var(--space-8);
+  padding: var(--space-8) var(--space-4) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background: transparent;
+  transition: background-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+.page-header--scrolled {
+  background: var(--surface-glass);
   -webkit-backdrop-filter: saturate(140%) blur(10px);
   backdrop-filter: saturate(140%) blur(10px);
-  border: 1px solid var(--line);
-  border-top: 0;
-  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
-  box-shadow: var(--shadow-panel);
-  transition: box-shadow 180ms var(--ease-out);
+  border-bottom-color: transparent;
+  box-shadow: var(--shadow-raised);
 }
 
-/* Gold accent under the title */
-.page-header__title {
-  position: relative;
-  font-size: var(--text-xl);
-  padding-bottom: var(--space-2);
+.page-header__text {
+  min-width: 0;
 }
 
-.page-header__title::after {
+.page-header__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-700);
+}
+
+.page-header__eyebrow::before {
   content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 44px;
-  height: 3px;
+  width: 18px;
+  height: 2px;
   border-radius: 2px;
   background: var(--gold-600);
 }
 
-.page-header--scrolled {
-  box-shadow: var(--shadow-raised);
+.page-header__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
 }
 
+.page-header__description {
+  margin: var(--space-2) 0 0;
+  max-width: 62ch;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 600px) {
+  .page-header {
+    padding-top: var(--space-5);
+  }
+
+  .page-header__title {
+    font-size: var(--text-xl);
+  }
+}
 
 .page-header__actions {
   display: flex;

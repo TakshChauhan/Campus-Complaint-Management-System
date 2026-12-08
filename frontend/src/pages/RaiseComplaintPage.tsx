@@ -301,6 +301,7 @@ export default function RaiseComplaintPage() {
   return (
     <div>
       <PageHeader
+        eyebrow="Student"
         title="Raise a complaint"
       />
 

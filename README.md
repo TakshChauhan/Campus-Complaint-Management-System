@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/branding/ccms-logo.svg" alt="CCMS: Report. Resolve. Improve." width="360">
+</p>
+
 # Campus Complaint Management System (CCMS)
 
 A full-stack campus grievance management portal developed for Dhirubhai Ambani University (DAU, formerly DA-IICT) as part of IT314 — Software Engineering, Autumn 2026.

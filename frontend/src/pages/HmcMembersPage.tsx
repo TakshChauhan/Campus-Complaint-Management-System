@@ -7,7 +7,7 @@ export default function HmcMembersPage() {
   useDocumentTitle('HMC Members');
   return (
     <div className="ws-page">
-      <PageHeader title="HMC Members" />
+      <PageHeader eyebrow="Hostel staff" title="HMC Members" />
       <HmcMembersPanel />
     </div>
   );
