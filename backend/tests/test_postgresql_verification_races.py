@@ -131,3 +131,91 @@ def test_postgresql_link_cannot_be_used_with_the_old_password_after_a_reset(pg_s
     assert refused.value.status_code == 400
     user = _user(pg_session_factory, unverified["id"])
     assert user.email_verified is True and verify_password("Reclaimed1!", user.password_hash)
+
+
+def _unused_verification_links(factory, user_id):
+    return _run(factory, lambda s: s.query(EmailVerificationToken).filter(
+        EmailVerificationToken.user_id == user_id,
+        EmailVerificationToken.used_at.is_(None),
+        EmailVerificationToken.expires_at > datetime.now(timezone.utc),
+    ).count())
+
+
+def test_postgresql_two_resends_leave_one_valid_verification_link(pg_session_factory, unverified, monkeypatch):
+    """Serialize replacement even when the initial link has already been invalidated."""
+    user_id = unverified["id"]
+    email = _user(pg_session_factory, user_id).email
+    _run(pg_session_factory, lambda s: _invalidate_verification_links(s, user_id))
+    pause = Pause("first-resend")
+    real_hash = auth_service.hash_token
+
+    def paused_hash(raw):
+        pause()
+        return real_hash(raw)
+
+    monkeypatch.setattr(auth_service, "hash_token", paused_hash)
+    def resend():
+        return _run(pg_session_factory, lambda s: auth_service.resend_verification_email(s, email))
+
+    first, first_box = _start("first-resend", resend)
+    assert pause.reached["first-resend"].wait(PAUSE_TIMEOUT)
+    second, second_box = _start("second-resend", resend)
+    try:
+        time.sleep(SETTLE_SECONDS)
+        waited = second.is_alive()
+    finally:
+        pause.release()
+        _join(first, second)
+    assert waited, "resend did not wait for the account lock"
+    assert "error" not in first_box and "error" not in second_box, (first_box, second_box)
+    assert _unused_verification_links(pg_session_factory, user_id) == 1
+
+
+def _invalidate_verification_links(session, user_id):
+    session.query(EmailVerificationToken).filter(
+        EmailVerificationToken.user_id == user_id,
+    ).update({EmailVerificationToken.used_at: datetime.now(timezone.utc)}, synchronize_session=False)
+    session.commit()
+
+
+@pytest.mark.parametrize("winner", ["verify", "reset"])
+def test_postgresql_resend_waits_and_rechecks_after_account_activation(
+    pg_session_factory, unverified, monkeypatch, winner,
+):
+    """A resend queued behind activation must not issue a new verification link."""
+    user_id = unverified["id"]
+    email = _user(pg_session_factory, user_id).email
+    pause = Pause("activate")
+    real_lock = auth_service.lock_account if winner == "verify" else prs._lock_account
+
+    def paused_lock(session, uid):
+        user = real_lock(session, uid)
+        pause()
+        return user
+
+    if winner == "verify":
+        monkeypatch.setattr(auth_service, "lock_account", paused_lock)
+        def activate():
+            return _run(pg_session_factory, lambda s: auth_service.verify_email_token(
+                s, unverified["link"], REGISTERED))
+    else:
+        reset_link = _issue_link(pg_session_factory, user_id)
+        monkeypatch.setattr(prs, "_lock_account", paused_lock)
+        def activate():
+            return _run(pg_session_factory, lambda s: prs.reset_password_with_token(
+                s, reset_link, "Reclaimed1!"))
+
+    first, first_box = _start("activate", activate)
+    assert pause.reached["activate"].wait(PAUSE_TIMEOUT)
+    second, second_box = _start("resend", lambda: _run(
+        pg_session_factory, lambda s: auth_service.resend_verification_email(s, email)))
+    try:
+        time.sleep(SETTLE_SECONDS)
+        waited = second.is_alive()
+    finally:
+        pause.release()
+        _join(first, second)
+    assert waited, "resend did not wait for account activation"
+    assert "error" not in first_box and "error" not in second_box, (first_box, second_box)
+    assert _user(pg_session_factory, user_id).email_verified is True
+    assert _unused_verification_links(pg_session_factory, user_id) == 0

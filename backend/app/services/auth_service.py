@@ -280,13 +280,19 @@ def resend_verification_email(db: Session, email: str) -> None:
     normalized_email = email.strip().lower()
     user = db.query(User).filter(User.email == normalized_email).first()
 
-    # Neutral return if user doesn't exist, is inactive, or doesn't need verification
+    # Recheck eligibility under the same lock used by verification and password
+    # recovery. A queued resend must not issue a link after the owner has
+    # verified or reset, and two resends must not create two live links.
+    if not user:
+        return
+    user = lock_account(db, user.id)
     if (
         not user
         or not user.is_active
         or not getattr(user, "email_verification_required", False)
         or user.email_verified
     ):
+        db.rollback()
         return
 
     now = datetime.now(timezone.utc)
