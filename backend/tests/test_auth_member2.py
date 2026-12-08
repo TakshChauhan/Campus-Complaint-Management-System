@@ -102,7 +102,7 @@ def test_registration_requires_explicit_login(client, db, monkeypatch):
     # Simulate clicking the verification link
     verify = client.post(
         "/api/v1/auth/verify-email",
-        json={"token": token},
+        json={"token": token, "password": password},
     )
     assert verify.status_code == 200
 

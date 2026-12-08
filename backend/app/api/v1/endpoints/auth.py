@@ -117,11 +117,16 @@ def register_staff(
     "/verify-email",
     response_model=VerifyEmailResponse,
     status_code=status.HTTP_200_OK,
-    summary="Verify student email address using single-use token",
-    description="Atomically consumes the verification token and sets email_verified=True without issuing a JWT.",
+    summary="Verify student email address using single-use token and registration password",
+    description=(
+        "Checks the password chosen at registration, then atomically consumes the "
+        "verification token and sets email_verified=True without issuing a JWT. "
+        "A wrong password leaves the token unused."
+    ),
     responses={
         200: {"description": "Email verified successfully"},
-        400: {"description": "Invalid, expired, or previously consumed token"},
+        400: {"description": "Invalid, expired or used token, or wrong registration password"},
+        422: {"description": "Token or password missing"},
         429: {"description": "Too many requests. Rate limit exceeded"},
     },
 )
@@ -131,7 +136,7 @@ def verify_email(
     db: Session = Depends(get_db),
 ) -> VerifyEmailResponse:
     auth_rate_limiter.check(request)
-    user = verify_email_token(db=db, raw_token=payload.token)
+    user = verify_email_token(db=db, raw_token=payload.token, password=payload.password)
     return VerifyEmailResponse(
         message="Your email address has been verified successfully. You may now sign in.",
         email=user.email,
