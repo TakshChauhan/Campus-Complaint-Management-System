@@ -1,3 +1,5 @@
+import { getReadinessApi } from '../api/system';
+import { SlowServerHint } from '../components/SlowServerHint';
 import React, { useEffect, useRef, useState } from 'react';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { homePathForRole, useAuth } from '../context/AuthContext';
@@ -38,6 +40,18 @@ export default function LoginPage() {
   const [busy, setBusy] = useState<'password' | 'google' | null>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+
+  // Start waking an idle server while the user types. Never gate login on this probe.
+  useEffect(() => {
+    const controller = new AbortController();
+    const start = setTimeout(() => void getReadinessApi(controller.signal).catch(() => {}), 0);
+    const stop = setTimeout(() => controller.abort(), 75_000);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(stop);
+      controller.abort();
+    };
+  }, []);
 
   // After registration the email is prefilled, so put the cursor in the password field.
   useEffect(() => {
@@ -115,6 +129,7 @@ export default function LoginPage() {
         {notice === 'signed_out_elsewhere' && !state.flash ? (
           <Alert tone="info">You were signed out in another tab. Sign in again to continue.</Alert>
         ) : null}
+        {busy === 'password' && <SlowServerHint />}
         {formError ? (
           <div id="login-error">
             <Alert tone="error">{formError}</Alert>

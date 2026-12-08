@@ -1,3 +1,4 @@
+import { SlowServerHint } from '../components/SlowServerHint';
 import React from 'react';
 import { homePathForRole, useAuth } from '../context/AuthContext';
 import { Navigate, useLocation } from '../lib/router';
@@ -12,6 +13,7 @@ export function SessionLoading() {
     <div className="session-loading" role="status" aria-live="polite">
       <Spinner size={28} />
       <span>Checking your session…</span>
+      <SlowServerHint />
     </div>
   );
 }
