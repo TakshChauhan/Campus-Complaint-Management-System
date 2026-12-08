@@ -84,7 +84,7 @@ def test_3_valid_token_verifies_correct_user(client, db, mock_email):
     client.post("/api/v1/auth/register", json=payload)
     raw_token = mock_email.sent_emails[0]["token"]
 
-    verify_res = client.post("/api/v1/auth/verify-email", json={"token": raw_token})
+    verify_res = client.post("/api/v1/auth/verify-email", json={"token": raw_token, "password": "StrongPassword123!"})
     assert verify_res.status_code == 200
     verify_data = verify_res.json()
     assert "verified successfully" in verify_data["message"].lower()
@@ -117,7 +117,7 @@ def test_4_expired_tokens_are_rejected(client, db, mock_email):
     token_record.expires_at = datetime.now(timezone.utc) - timedelta(minutes=10)
     db.commit()
 
-    verify_res = client.post("/api/v1/auth/verify-email", json={"token": raw_token})
+    verify_res = client.post("/api/v1/auth/verify-email", json={"token": raw_token, "password": "StrongPassword123!"})
     assert verify_res.status_code == 400
     assert "expired" in verify_res.json()["detail"].lower()
 
@@ -137,11 +137,11 @@ def test_5_consumed_tokens_cannot_be_reused_deterministic_conditional_update(cli
     raw_token = mock_email.sent_emails[0]["token"]
 
     # First attempt: succeeds
-    res1 = client.post("/api/v1/auth/verify-email", json={"token": raw_token})
+    res1 = client.post("/api/v1/auth/verify-email", json={"token": raw_token, "password": "StrongPassword123!"})
     assert res1.status_code == 200
 
     # Second sequential attempt: rejected
-    res2 = client.post("/api/v1/auth/verify-email", json={"token": raw_token})
+    res2 = client.post("/api/v1/auth/verify-email", json={"token": raw_token, "password": "StrongPassword123!"})
     assert res2.status_code == 400
     assert "already been used" in res2.json()["detail"].lower()
 
@@ -180,7 +180,7 @@ def test_6_token_cannot_verify_another_users_account(client, db, mock_email):
     token_beta = mock_email.sent_emails[1]["token"]
 
     # Verify using Token Alpha
-    res = client.post("/api/v1/auth/verify-email", json={"token": token_alpha})
+    res = client.post("/api/v1/auth/verify-email", json={"token": token_alpha, "password": "Password123!"})
     assert res.status_code == 200
 
     # Check Student Alpha is verified
@@ -242,12 +242,12 @@ def test_8_resend_creates_new_token_and_invalidates_previous_unused_token(client
     assert t1_record.used_at is not None
 
     # Attempting to use old token 1 fails
-    fail_res = client.post("/api/v1/auth/verify-email", json={"token": token_1})
+    fail_res = client.post("/api/v1/auth/verify-email", json={"token": token_1, "password": "StrongPassword123!"})
     assert fail_res.status_code == 400
     assert "already been used" in fail_res.json()["detail"].lower()
 
     # Using fresh token 2 succeeds
-    success_res = client.post("/api/v1/auth/verify-email", json={"token": token_2})
+    success_res = client.post("/api/v1/auth/verify-email", json={"token": token_2, "password": "StrongPassword123!"})
     assert success_res.status_code == 200
     db.refresh(user)
     assert user.email_verified is True
@@ -275,7 +275,7 @@ def test_10_verified_accounts_can_log_in_normally(client, db, mock_email):
         json={"name": "Verified Student", "email": email, "password": "StrongPassword123!"},
     )
     raw_token = mock_email.sent_emails[0]["token"]
-    client.post("/api/v1/auth/verify-email", json={"token": raw_token})
+    client.post("/api/v1/auth/verify-email", json={"token": raw_token, "password": "StrongPassword123!"})
 
     login_res = client.post("/api/v1/auth/login", json={"email": email, "password": "StrongPassword123!"})
     assert login_res.status_code == 200

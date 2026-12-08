@@ -13,7 +13,9 @@ from app.core.config import settings
 from app.core.rate_limit import password_reset_rate_limiter
 from app.core.security import get_password_hash, hash_token, verify_password
 from app.models.password_reset_token import PasswordResetToken
+from app.models.verification_token import EmailVerificationToken
 from app.models.user import User
+from app.services.account_lock import lock_account as _lock_account
 from app.services.email_service import get_email_sender
 
 logger = logging.getLogger("ccms.password_reset")
@@ -106,25 +108,6 @@ def dispatch_password_reset_email_background(
 # than any request's "now", so the consuming UPDATE below always rejects it.
 # Session revocation reads only used_at, so this does not affect sign-out.
 VOIDED_EXPIRY = datetime(2000, 1, 1, tzinfo=timezone.utc)
-
-
-def _lock_account(db: Session, user_id: int) -> Optional[User]:
-    """Lock the user's row and reload it from the database.
-
-    Every path that issues, consumes or voids reset links, or changes the
-    password, takes this lock first. That makes them run one at a time per
-    account, and always locks `users` before `password_reset_tokens`, so two
-    of them can never deadlock. populate_existing() replaces any copy loaded
-    earlier in the request (for example by get_current_user) with the stored row.
-    No-op on SQLite, which serialises writes anyway.
-    """
-    return (
-        db.query(User)
-        .filter(User.id == user_id)
-        .populate_existing()
-        .with_for_update()
-        .first()
-    )
 
 
 def _void_outstanding_tokens(db: Session, user_id: int, now: datetime, keep_id: int | None = None) -> None:
@@ -278,7 +261,15 @@ def reset_password_with_token(db: Session, raw_token: str, new_password: str) ->
 
     # Update password using existing bcrypt hash utility
     user.password_hash = get_password_hash(new_password)
-    user.email_verified = True
+    if not user.email_verified:
+        user.email_verified = True
+        user.email_verified_at = now
+    # Old verification links must not outlive a reset: the person who reset
+    # proved they own the inbox, and any pending registration is now theirs.
+    db.query(EmailVerificationToken).filter(
+        EmailVerificationToken.user_id == user.id,
+        EmailVerificationToken.used_at.is_(None),
+    ).update({EmailVerificationToken.used_at: now}, synchronize_session=False)
 
     # Invalidate any other outstanding reset tokens for this user by expiring them
     _void_outstanding_tokens(db, user.id, now, keep_id=token_record.id)

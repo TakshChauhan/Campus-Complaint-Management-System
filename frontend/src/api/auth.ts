@@ -95,9 +95,10 @@ export interface ResendVerificationResponse {
 }
 
 /** Verifies an emailed, single-use token; does NOT create an authenticated session. */
-export function verifyEmailApi(token: string): Promise<VerifyEmailResponse> {
+/** CCMS-09: the registration password is required alongside the emailed token. */
+export function verifyEmailApi(token: string, password: string): Promise<VerifyEmailResponse> {
   return apiFetch<VerifyEmailResponse>('/auth/verify-email', {
-    method: 'POST', body: { token }, auth: false,
+    method: 'POST', body: { token, password }, auth: false,
   });
 }
 

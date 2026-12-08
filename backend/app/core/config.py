@@ -1,6 +1,6 @@
 import json
 from typing import List, Optional, Union
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
+    # How many reverse proxies sit in front of the API (see app/core/client_ip.py).
+    # Unset: 1 on Render (RENDER=true), 0 elsewhere.
+    TRUSTED_PROXY_HOPS: Optional[int] = Field(default=None, ge=0, le=5)
     DEBUG: bool = False
 
     # Database Configuration:
