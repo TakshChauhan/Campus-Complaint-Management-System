@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import { getStaffSignupOptionsApi, StaffSignupOptions } from '../api/auth';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from '../lib/router';
@@ -164,6 +165,29 @@ export default function RegisterPage() {
   useDocumentTitle('Create account');
   const [tab, setTab] = useState<SignupTab>(() =>
     new URLSearchParams(window.location.search).get('as') === 'staff' ? 'staff' : 'student');
+  // Share only unfinished work. Re-entering after a response must check current admin settings.
+  const pending = useRef<{ controller: AbortController; promise: Promise<StaffSignupOptions> } | null>(null);
+  useEffect(() => () => {
+    pending.current?.controller.abort();
+    pending.current = null;
+  }, []);
+  const loadOptions = useCallback(() => {
+    if (pending.current) return pending.current.promise;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 75_000);
+    const promise = getStaffSignupOptionsApi(controller.signal)
+      .catch(error => {
+        if (controller.signal.aborted) throw new Error('Loading sign-up options timed out. Please retry.');
+        throw error;
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        if (pending.current?.controller === controller) pending.current = null;
+      });
+    pending.current = { controller, promise };
+    return promise;
+  }, []);
+
   const tabs: { id: SignupTab; label: string }[] = [
     { id: 'student', label: 'Student' },
     { id: 'staff', label: 'Staff / HMC' },
@@ -197,7 +221,7 @@ export default function RegisterPage() {
         ))}
       </div>
       <div id="signup-panel" role="tabpanel" aria-labelledby={`signup-tab-${tab}`}>
-        {tab === 'student' ? <StudentSignupForm /> : <StaffSignupForm />}
+        {tab === 'student' ? <StudentSignupForm /> : <StaffSignupForm loadOptions={loadOptions} />}
       </div>
 
       <p className="auth-switch">
