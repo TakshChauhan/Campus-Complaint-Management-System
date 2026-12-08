@@ -254,7 +254,16 @@ describe('Sprint 2 Admin Workflow — Admin Metrics Dashboard', () => {
     // System health indicators from Sprint 1
     expect(await screen.findByText('Healthy')).toBeInTheDocument();
     expect(screen.getByText('Ready')).toBeInTheDocument();
+    expect(screen.queryByText('2.0.0')).not.toBeInTheDocument();
+    const details = screen.getByRole('button', { name: /^Technical details$/ });
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.setup().click(details);
+    expect(details).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('2.0.0')).toBeInTheDocument();
+    expect(screen.getByText('production')).toBeInTheDocument();
+    await userEvent.setup().click(details);
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('2.0.0')).not.toBeInTheDocument();
 
     // Administrator identity
     expect(screen.getAllByText('Admin Officer').length).toBeGreaterThan(0);
@@ -299,6 +308,21 @@ it('retries failed complaint metrics from the inline alert and shows deployed co
   const retry = await screen.findByRole('button', { name: /^Retry metrics$/ });
   await userEvent.setup().click(retry);
   expect(await within(screen.getByTestId('stat-total')).findByText('42')).toBeInTheDocument();
+  expect(screen.queryByText('a'.repeat(40))).not.toBeInTheDocument();
+  await userEvent.setup().click(screen.getByRole('button', { name: /^Technical details$/ }));
   expect(await screen.findByText('a'.repeat(40))).toBeInTheDocument();
   expect(calls).toBe(2);
+});
+
+it('keeps degraded service status visible without expanding technical details', async () => {
+  mockApi({
+    ...baseAdmin,
+    'GET /health': () => ({ body: { status: 'degraded', project: 'CCMS', version: '1.0.0', environment: 'staging', database: 'unavailable' } }),
+    'GET /health/ready': () => ({ status: 503, body: { ready: false, database: 'unavailable' } }),
+  });
+  renderAt('/admin');
+  expect(await screen.findByText('Degraded')).toBeInTheDocument();
+  expect(await screen.findByText('Not reachable')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^Technical details$/ })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByText('1.0.0')).not.toBeInTheDocument();
 });
