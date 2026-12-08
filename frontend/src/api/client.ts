@@ -242,6 +242,7 @@ export interface RequestOptions {
   /** Treat non-2xx statuses in this list as successful responses (e.g. 503 readiness). */
   acceptStatuses?: number[];
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
 
 export interface ApiResult<T> {
@@ -251,6 +252,28 @@ export interface ApiResult<T> {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
+  if (!options.timeoutMs) return sendRequest<T>(path, options);
+
+  // Keep the deadline active through response body consumption.
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const timer = setTimeout(cancel, options.timeoutMs);
+  if (options.signal?.aborted) cancel();
+  else options.signal?.addEventListener('abort', cancel);
+  try {
+    return await sendRequest<T>(path, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted && !options.signal?.aborted) {
+      throw new ApiClientError(0, 'The server took too long to respond. Please try again.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', cancel);
+  }
+}
+
+async function sendRequest<T>(path: string, options: RequestOptions): Promise<ApiResult<T>> {
   const { method = 'GET', body, auth = true, versioned = true, acceptStatuses = [], signal } = options;
   const headers = new Headers({ Accept: 'application/json' });
   if (body !== undefined) headers.set('Content-Type', 'application/json');
@@ -290,7 +313,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   let data: unknown = null;
   try {
     data = isJson ? await response.json() : await response.text();
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (response.ok && options.timeoutMs) {
+      throw new ApiClientError(0, 'The response was incomplete. Please try again.');
+    }
     data = null;
   }
 

@@ -17,9 +17,11 @@ export interface GoogleAuthStartResponse {
   state: string;
 }
 
+const SIGN_IN_TIMEOUT = 75_000;
+
 /** POST /auth/login — returns a token; the caller (AuthContext) decides whether to store it. */
 export function loginApi(payload: LoginPayload): Promise<TokenResponse> {
-  return apiFetch<TokenResponse>('/auth/login', { method: 'POST', body: payload, auth: false });
+  return apiFetch<TokenResponse>('/auth/login', { timeoutMs: SIGN_IN_TIMEOUT, method: 'POST', body: payload, auth: false });
 }
 
 /**
@@ -32,6 +34,7 @@ export function registerApi(payload: RegisterPayload): Promise<UserSafeResponse>
 
 export function startGoogleAuthApi(client_challenge: string): Promise<GoogleAuthStartResponse> {
   return apiFetch<GoogleAuthStartResponse>('/auth/google/start', {
+    timeoutMs: SIGN_IN_TIMEOUT,
     method: 'POST',
     body: { client_challenge },
     auth: false,
@@ -40,6 +43,7 @@ export function startGoogleAuthApi(client_challenge: string): Promise<GoogleAuth
 
 export function exchangeGoogleTicketApi(ticket: string, client_verifier: string): Promise<TokenResponse> {
   return apiFetch<TokenResponse>('/auth/google/exchange', {
+    timeoutMs: SIGN_IN_TIMEOUT,
     method: 'POST',
     body: { ticket, client_verifier },
     auth: false,
@@ -78,7 +82,7 @@ export function getGoogleStatusApi(): Promise<GoogleLinkStatusResponse> {
 
 /** `token`: verify this token instead of the tab's session token (used before adopting it). */
 export function getCurrentUserApi(token?: string | null): Promise<UserSafeResponse> {
-  return apiFetch<UserSafeResponse>('/users/me', { token });
+  return apiFetch<UserSafeResponse>('/users/me', { token, timeoutMs: SIGN_IN_TIMEOUT });
 }
 
 export interface VerifyEmailResponse {
