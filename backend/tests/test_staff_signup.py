@@ -8,12 +8,15 @@
 Run just this file:   pytest tests/test_staff_signup.py -v
 """
 import pytest
+from sqlalchemy import event
 
 from app.core.rate_limit import auth_rate_limiter
 from app.models.hmc_group import HMCGroup
 from app.models.hmc_group_moderator import HMCGroupModerator
 from app.models.staff_signup_code import StaffSignupCode
 from app.models.user import User
+from app.services.staff_signup_service import signup_options
+from app.services.public_feed_service import valid_hmc_group
 from sprint3_hmc_world import headers_for, make_user, submit
 from test_hmc_escalation import group_of
 from test_hmc_final_policy import floor, init_groups, load_structure
@@ -111,6 +114,68 @@ def test_options_are_empty_when_nothing_is_open(client, db, s):
     db.query(StaffSignupCode).delete()
     db.commit()
     assert client.get(OPTIONS).json() == {"staff_signup_open": False, "hmc_signup_open": False, "departments": [], "hostels": []}
+
+
+@pytest.mark.parametrize("enabled, expected_queries", [
+    (("staff", "hmc"), 3),
+    (("hmc",), 2),
+    (("staff",), 2),
+    ((), 1),
+])
+def test_signup_options_query_budget(client, db, s, enabled, expected_queries):
+    for code in db.query(StaffSignupCode).all():
+        if code.account_type not in enabled:
+            db.delete(code)
+    db.commit()
+    statements = []
+
+    def count_selects(conn, cursor, statement, parameters, context, executemany):
+        if statement.lstrip().upper().startswith("SELECT"):
+            statements.append(statement)
+
+    connection = db.connection()
+    event.listen(connection, "before_cursor_execute", count_selects)
+    try:
+        options = signup_options(db)
+    finally:
+        event.remove(connection, "before_cursor_execute", count_selects)
+
+    assert len(statements) == expected_queries, statements
+    assert options.staff_signup_open == ("staff" in enabled)
+    assert options.hmc_signup_open == ("hmc" in enabled)
+    assert len(options.departments) == (3 if "staff" in enabled else 0)
+    total = sum(len(pair.floors) for hostel in options.hostels for pair in hostel.wing_pairs)
+    assert total == (23 if "hmc" in enabled else 0)
+
+
+@pytest.mark.parametrize("invalid_part", ["group", "hostel", "wing", "floor", "mapping"])
+def test_signup_options_exclude_invalid_group(client, db, s, invalid_part):
+    group = s["ab2"]
+    group_id = group.id
+    assignment = group.floor_assignments[0]
+    if invalid_part == "mapping":
+        # A single remaining wing is not a canonical pair at this hostel.
+        db.delete(assignment)
+    else:
+        target = {
+            "group": group,
+            "hostel": group.hostel,
+            "wing": assignment.floor.wing,
+            "floor": assignment.floor,
+        }[invalid_part]
+        target.is_active = False
+    db.commit()
+    assert not valid_hmc_group(db, group)
+    options = client.get(OPTIONS)
+    assert options.status_code == 200, options.text
+    ids = {
+        f["hmc_group_id"]
+        for h in options.json()["hostels"]
+        for p in h["wing_pairs"]
+        for f in p["floors"]
+    }
+    assert group_id not in ids
+    assert ids  # Other active, valid groups remain selectable.
 
 
 # --- Staff sign-up -----------------------------------------------------------------
