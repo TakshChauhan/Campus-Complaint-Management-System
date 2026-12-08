@@ -56,7 +56,7 @@ def test_registered_user_must_login_explicitly(client, mock_verification_email_s
     assert login.status_code == 403  # new student must verify email first
     assert len(mock_verification_email_sender.sent_emails) == 1
     token = mock_verification_email_sender.sent_emails[0]["token"]
-    assert client.post("/api/v1/auth/verify-email", json={"token": token}).status_code == 200
+    assert client.post("/api/v1/auth/verify-email", json={"token": token, "password": "LongEnough123"}).status_code == 200
     login = client.post(
         "/api/v1/auth/login", json={"email": "202499998@dau.ac.in", "password": "LongEnough123"}
     )

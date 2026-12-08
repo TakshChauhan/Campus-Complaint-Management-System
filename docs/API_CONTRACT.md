@@ -46,7 +46,7 @@ This document was prepared by reading the route, schema and service code on `mai
 | MAIN | GET | `/health` | Public | API liveness + DB state; `200` even if degraded |
 | MAIN | GET | `/health/ready` | Public | Readiness; `200` ready or `503` unavailable |
 | MAIN | POST | `/api/v1/auth/register` | Public | Create student account; `201` |
-| MAIN | POST | `/api/v1/auth/verify-email` | Public | Consume email verification token; `200` |
+| MAIN | POST | `/api/v1/auth/verify-email` | Public | Confirm registration password, then consume email verification token; `200` |
 | MAIN | POST | `/api/v1/auth/resend-verification` | Public | Request verification email resend; `200` |
 | MAIN | POST | `/api/v1/auth/login` | Public | Password login; `200` |
 | MAIN | POST | `/api/v1/auth/google/start` | Public | Start Google sign-in with client challenge; `200` |
@@ -278,10 +278,12 @@ On successful registration, profile indicates email verification is required; **
 **`POST /api/v1/auth/verify-email`** — Public, `200`:
 
 ```json
-{"token":"single-use-token-from-email-link"}
+{"token":"single-use-token-from-email-link","password":"the-password-chosen-at-registration"}
 ```
 
-Response: `{"message":"Your email address has been verified successfully. You may now sign in.","email":"aarav.patel@dau.ac.in"}`. Failure `400` for invalid/expired/used token. The **frontend email link** opens `/verify-email?token=...` on the configured frontend origin; the frontend then calls this **POST** API. This is *not* a GET backend verification route.
+Response: `{"message":"Your email address has been verified successfully. You may now sign in.","email":"aarav.patel@dau.ac.in"}`. Failures: `400` for an invalid, expired or used token, or for a password that does not match the registration password; `422` if `token` or `password` is missing; `429` rate limiting. The **frontend email link** opens `/verify-email?token=...` on the configured frontend origin. The page does **not** verify on load: the student enters their registration password and submits, and the frontend then calls this **POST** API. This is *not* a GET backend verification route.
+
+Security (CCMS-09): the token proves inbox access; the password proves that the inbox owner is the person who registered. A wrong or missing password never consumes the token or activates the account. If someone else registered a student's address, the owner reclaims it with `POST /auth/forgot-password` + `POST /auth/reset-password`: the reset sets the owner's password, marks the email verified, voids all outstanding verification and reset links, and revokes existing sessions. Verification, reset and password change lock the user row before any token row, so concurrent attempts run one at a time per account.
 
 **`POST /api/v1/auth/resend-verification`** — Public, `200`:
 

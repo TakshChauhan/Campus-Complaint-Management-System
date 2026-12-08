@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.security import create_access_token, get_password_hash, hash_token, verify_password
 from app.models.user import User
 from app.models.verification_token import EmailVerificationToken
+from app.services.account_lock import lock_account
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
 from app.schemas.user import UserSafeResponse
 from app.services.email_service import EmailDeliveryError, get_email_sender
@@ -164,21 +165,39 @@ def authenticate_user(db: Session, login_in: LoginRequest) -> TokenResponse:
     )
 
 
-def verify_email_token(db: Session, raw_token: str) -> User:
+WRONG_VERIFICATION_PASSWORD = (
+    "That password does not match the one used to register this account. "
+    "If you did not register it, use Forgot password to secure your email address."
+)
+
+
+def verify_email_token(db: Session, raw_token: str, password: str) -> User:
     """
-    Atomically validates and consumes email verification token, setting email_verified=True.
-    Rejects missing, expired, or previously consumed tokens safely.
+    Verify a student's email. Needs the single-use token from the inbox AND the
+    password chosen at registration (CCMS-09).
+
+    The token only proves inbox access. The password proves the inbox owner is
+    the person who registered. Without it, someone could register another
+    student's address with their own password and wait for the owner to click
+    the link. A missing or wrong password never consumes the token.
+
+    Lock order matches password reset and change: user row first, then tokens.
     """
     if not raw_token or not raw_token.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Verification token is required.",
         )
+    if not password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter the password you chose when you registered.",
+        )
 
     token_h = hash_token(raw_token.strip())
     now = datetime.now(timezone.utc)
 
-    # 1. Inspect token state
+    # 1. Inspect token state (cheap checks before taking any lock)
     token_record = (
         db.query(EmailVerificationToken)
         .filter(EmailVerificationToken.token_hash == token_h)
@@ -206,7 +225,26 @@ def verify_email_token(db: Session, raw_token: str) -> User:
             detail="This verification link has expired. Please request a new verification email.",
         )
 
-    # 2. Atomic conditional consumption: UPDATE ... WHERE token_hash = :h AND used_at IS NULL AND expires_at > :now
+    # 2. Lock the account and check the password against the stored hash.
+    # A concurrent reset or change finishes first; we then see its result.
+    user = lock_account(db, token_record.user_id)
+    if not user:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification link.",
+        )
+    if user.password_hash is None or not verify_password(password, user.password_hash):
+        if user.password_hash is None:
+            verify_password(password, DUMMY_BCRYPT_HASH)
+        # Nothing was written, so the token stays unused. The row lock is
+        # released when the request's session closes right after this error.
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=WRONG_VERIFICATION_PASSWORD,
+        )
+
+    # 3. Atomic conditional consumption: UPDATE ... WHERE token_hash = :h AND used_at IS NULL AND expires_at > :now
     stmt = (
         update(EmailVerificationToken)
         .where(
@@ -226,15 +264,7 @@ def verify_email_token(db: Session, raw_token: str) -> User:
             detail="This verification link has already been used or expired.",
         )
 
-    # 3. Mark user verified in the same transaction
-    user = db.query(User).filter(User.id == token_record.user_id).first()
-    if not user:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User account associated with this verification link was not found.",
-        )
-
+    # 4. Mark user verified in the same transaction
     user.email_verified = True
     user.email_verified_at = now
     db.commit()
